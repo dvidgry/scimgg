@@ -2,11 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getArenaAllowUnboundedFallback, getArenaConfig, setArenaConfig } from '../../../core/constants';
 import type { ReplayDisplayFrame } from '../../../core/ReplayRecorder';
 import { SimulationEngine } from '../../../core/SimulationEngine';
+import { ALL_ENCOUNTER_KINDS, encounterRegistry } from '../../../encounters/registry';
 import { YAMA_SPAWN_FIREBALL_COMMAND, YAMA_SPAWN_VOID_FLARE_COMMAND } from '../../../encounters/yamaP3/commands';
 import { YAMA_ENCOUNTER_RENDER_CONFIG } from '../../../encounters/yamaP3/renderConfig';
 import { YAMA_ATTACK_PRELOAD_IDS } from '../../../encounters/yamaP3/spotAnims';
 import { YamaEncounter } from '../../../encounters/yamaP3/YamaEncounter';
 import { YAMA_NPC_ID } from '../../../rs/model/NpcModelLoader';
+import { UNBOOTSTRAPPED_CACHE_MANAGER } from '../../../test/helpers/encounterScene';
 import { legacyYamaRecording } from '../../../test/helpers/legacyEncounterRecordings';
 import {
   activeWindows,
@@ -25,7 +27,8 @@ import type { Projection2D } from '../../core/camera';
 import type { RenderQueue } from '../../core/commands';
 import type { FightStartCountdownPhase, SceneObjectFrameContext } from '../../graphics/sceneObjectTypes';
 import { NpcInstanceManager, PRIMARY_NPC_ACTOR_ID } from '../../npc/NpcInstanceManager';
-import type { SceneCompositor } from '../SceneCompositor';
+import { SceneCompositor } from '../SceneCompositor';
+import { createSceneBuilderForKind } from '../sceneBuilderFactory';
 import type { SceneOptions } from '../types';
 import { YamaSceneCompositor } from '../YamaSceneCompositor';
 
@@ -201,6 +204,131 @@ describe('SceneCompositor terrain loading', () => {
     await load;
 
     expect(yama.isTerrainLoaded()).toBe(false);
+  });
+});
+
+describe('Yama Melee Counter plugin', () => {
+  const BESIDE_YAMA: [number, number] = [31, 33];
+  const YAMA_KINDS = ALL_ENCOUNTER_KINDS.filter((kind) => kind.startsWith('yama_p3'));
+  const built: SceneCompositor[] = [];
+  afterEach(() => {
+    for (const scene of built.splice(0)) scene.dispose();
+  });
+
+  function engineFor(kind: string): SimulationEngine {
+    const encounter = encounterRegistry.create(kind);
+    if (!encounter) throw new Error(`No encounter for ${kind}`);
+    return new SimulationEngine({ encounter, startPos: BESIDE_YAMA });
+  }
+
+  function numbersOver(
+    scene: SceneCompositor,
+    state: SimulationState,
+    showYamaMeleeCounter: boolean,
+    topChromeRects?: SceneOptions['topChromeRects'],
+  ) {
+    const context = {
+      simulationState: state,
+      events: [],
+      interpolatedTick: state.currentTick,
+      speedMultiplier: 1,
+      options: { ...SCENE_OPTIONS, renderMode: '2d' as const, showYamaMeleeCounter, topChromeRects },
+      interaction: { hoveredTile: null, targetTile: null },
+    };
+    return scene.build(context, projection, { width: 800, height: 600, dpr: 1 }).tickCounters ?? [];
+  }
+
+  function yamaScene(): YamaSceneCompositor {
+    const scene = new YamaSceneCompositor();
+    scene.setEncounterRenderConfig(YAMA_ENCOUNTER_RENDER_CONFIG);
+    built.push(scene);
+    return scene;
+  }
+
+  it.each(YAMA_KINDS)('%s: counts over his head, red on the 1 and green on the rest', (kind) => {
+    const engine = engineFor(kind);
+    const scene = yamaScene();
+    const drawn: string[] = [];
+    // Tick 0 to his first attack on 4, then a whole count to the one on 11.
+    for (let tick = 0; tick <= 11; tick++) {
+      if (tick > 0) engine.advanceTick(BESIDE_YAMA);
+      const state = engine.getState();
+      const [number, ...others] = numbersOver(scene, state, true);
+      expect(others).toEqual([]);
+      drawn.push(`${number?.text} ${number?.textColor}`);
+      // Centred on his footprint, clear above the place his health bar hangs from.
+      const [x, y] = state.primaryNpcPosition;
+      expect(number?.screenX).toBe((x + 2.5) * 10);
+      expect((number?.screenY ?? 0) + (number?.fontSize ?? 0) / 2).toBeLessThan((y + 2.5) * 10);
+    }
+    const green = [2, 3, 4, 5, 6, 7].map((count) => `${count} #00ff00`);
+    const cycle = [...green].reverse();
+    expect(drawn).toEqual([...cycle.slice(3), '1 #ff0000', ...cycle, '1 #ff0000', '7 #00ff00']);
+  });
+
+  describe('where the interface or the edge of the view is over his head', () => {
+    const state = () => engineFor('yama_p3').getState();
+    function box(topChromeRects?: SceneOptions['topChromeRects']) {
+      const [number] = numbersOver(yamaScene(), state(), true, topChromeRects);
+      if (!number) throw new Error('Expected a counter');
+      return { x: number.screenX, top: number.screenY - number.fontSize / 2, height: number.fontSize };
+    }
+
+    it('comes down to just under the boss bar, and under what is below that', () => {
+      const { x, top, height } = box();
+      const bossBar = { x: x - 100, y: top - 10, width: 200, height: 42 };
+      const below = { x: x - 100, y: bossBar.y + bossBar.height + height / 2, width: 200, height: 20 };
+
+      expect(box([bossBar]).top).toBe(bossBar.y + bossBar.height + 2);
+      // Whichever way round they are given.
+      expect(box([below, bossBar]).top).toBe(below.y + below.height + 2);
+      expect(box([bossBar, below]).top).toBe(below.y + below.height + 2);
+    });
+
+    it('stays over his head beside, above and below what does not cover it', () => {
+      const { x, top, height } = box();
+      expect(
+        box([
+          { x: x - 300, y: top, width: 200, height },
+          { x: x + 100, y: top, width: 200, height },
+          { x: x - 100, y: top - 30, width: 200, height: 20 },
+          { x: x - 100, y: top + height + 10, width: 200, height: 20 },
+        ]).top,
+      ).toBe(top);
+    });
+
+    it('stays in the view when his head is above it', () => {
+      const scene = yamaScene();
+      const fight = state();
+      const offTop = { ...projection, tileToScreen: () => ({ x: 400, y: -120 }) };
+      const queue = scene.build(
+        {
+          simulationState: fight,
+          events: [],
+          interpolatedTick: fight.currentTick,
+          speedMultiplier: 1,
+          options: { ...SCENE_OPTIONS, renderMode: '2d', showYamaMeleeCounter: true },
+          interaction: { hoveredTile: null, targetTile: null },
+        },
+        offTop,
+        { width: 800, height: 600, dpr: 1 },
+      );
+      expect(queue.tickCounters).toMatchObject([{ screenX: 400, screenY: 26, fontSize: 48, bold: true }]);
+    });
+  });
+
+  it('draws nothing while the plugin is off', () => {
+    expect(numbersOver(yamaScene(), engineFor('yama_p3').getState(), false)).toEqual([]);
+  });
+
+  // The lobby has no fight and a scene that draws no NPC overheads.
+  const OTHER_FIGHTS = ALL_ENCOUNTER_KINDS.filter((kind) => kind !== 'lobby' && !kind.startsWith('yama_p3'));
+  it.each(OTHER_FIGHTS)('%s: has no such counter', (kind) => {
+    const scene = createSceneBuilderForKind(kind, { cacheManager: UNBOOTSTRAPPED_CACHE_MANAGER });
+    if (!(scene instanceof SceneCompositor)) throw new Error(`Expected ${kind} to build a SceneCompositor`);
+    built.push(scene);
+    const state = engineFor(kind).getState();
+    expect(scene['npcOverheadNumbers'](state, { ...SCENE_OPTIONS, showYamaMeleeCounter: true })).toEqual([]);
   });
 });
 

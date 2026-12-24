@@ -18,14 +18,14 @@ describe('isEncounterPluginShown', () => {
     expect(shownIn('leviathan')).toEqual(['leviathanAdditions']);
     expect(shownIn('vardorvis')).toEqual(['vardorvisAdditions']);
     expect(shownIn('verzik')).toEqual(['tobMistakes']);
-    expect(shownIn('yama_p3')).toEqual([]);
+    expect(shownIn('yama_p3')).toEqual(['yamaMeleeCounter']);
     expect(shownIn('lobby')).toEqual([]);
     expect(shownIn(null)).toEqual([]);
   });
 
   it('answers a variant or retired kind for the encounter it belongs to', () => {
     expect(shownIn('zuk')).toEqual(shownIn('inferno'));
-    expect(shownIn('yama_p3_bloodied')).toEqual([]);
+    expect(shownIn('yama_p3_bloodied')).toEqual(['yamaMeleeCounter']);
   });
 
   it('names only catalog encounters', () => {
@@ -61,7 +61,7 @@ describe('encounterPluginSectionName', () => {
     expect(encounterPluginSectionName('sol_heredit')).toBe('Colosseum');
     expect(encounterPluginSectionName('leviathan')).toBe('Leviathan');
     expect(encounterPluginSectionName('vardorvis')).toBe('Vardorvis');
-    expect(encounterPluginSectionName('yama_p3')).toBeNull();
+    expect(encounterPluginSectionName('yama_p3')).toBe('Yama');
     expect(encounterPluginSectionName('lobby')).toBeNull();
     expect(encounterPluginSectionName(null)).toBeNull();
   });

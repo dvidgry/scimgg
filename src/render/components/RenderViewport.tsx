@@ -12,6 +12,7 @@ import type { SimulationEngine } from '../../core/SimulationEngine';
 import { useClickAnimation } from '../../hooks/useClickAnimation';
 import { useDevicePixelRatio } from '../../hooks/useDevicePixelRatio';
 import { REPLAY_CLICK_OWNERSHIP_PROPS, type WorldClickType } from '../../input/replayClickFeedback';
+import type { Rect } from '../../layout/osrsClientLayout';
 import { MAP_SQUARE_SIZE } from '../../rs/map/MapLoader';
 import { WATCH_INPUT_GATED_ATTR } from '../../tutorial/runtime/tutorialInputBoundary';
 import type { EntityHiderOptions } from '../../types/entityHider';
@@ -120,6 +121,9 @@ interface RenderViewportProps {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  showYamaMeleeCounter?: boolean;
+  /** Where the interface covers the top of the scene, in the viewport's pixels. */
+  topChromeRects?: readonly Rect[];
   /** The Animation Smoothing plugin is on. */
   animationSmoothing?: boolean;
   /** Entity Hider plugin's options; null while it is off. */
@@ -186,6 +190,8 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   playerOverheadNumbers,
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
+  showYamaMeleeCounter = false,
+  topChromeRects,
   animationSmoothing = false,
   entityHider = null,
   tzhaarHpTracker = null,
@@ -421,7 +427,6 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
         textEl = document.createElement('span');
         textEl.style.position = 'absolute';
         textEl.style.pointerEvents = 'none';
-        textEl.style.fontFamily = "'RuneScape Small', monospace";
         textEl.style.fontWeight = 'normal';
         textEl.style.lineHeight = '1';
         textEl.style.transform = 'translate(-50%, -50%)';
@@ -433,6 +438,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
 
       // Unchanged text is left alone: rewriting it replaces the text node and restyles every frame.
       if (textEl.textContent !== tickCounter.text) textEl.textContent = tickCounter.text;
+      textEl.style.fontFamily = `'RuneScape ${tickCounter.bold ? 'Bold 12' : 'Small'}', monospace`;
       textEl.style.left = `${tickCounter.screenX}px`;
       textEl.style.top = `${tickCounter.screenY}px`;
       textEl.style.color = tickCounter.textColor;
@@ -895,7 +901,11 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   const showAttackTimerMetronomeRef = useRef(showAttackTimerMetronome);
   showAttackTimerMetronomeRef.current = showAttackTimerMetronome;
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
+  const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
+  const topChromeRectsRef = useRef(topChromeRects);
   showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
+  showYamaMeleeCounterRef.current = showYamaMeleeCounter;
+  topChromeRectsRef.current = topChromeRects;
   const animationSmoothingRef = useRef(animationSmoothing);
   animationSmoothingRef.current = animationSmoothing;
   const entityHiderRef = useRef(entityHider);
@@ -1050,6 +1060,8 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
           playerOverheadNumbers: playerOverheadNumbersRef.current,
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
+          showYamaMeleeCounter: showYamaMeleeCounterRef.current,
+          topChromeRects: topChromeRectsRef.current,
           animationSmoothing: animationSmoothingRef.current,
           entityHider: entityHiderRef.current,
           tzhaarHpTracker: tzhaarHpTrackerRef.current,

@@ -810,6 +810,7 @@ export interface GridProps {
   /** Attack Timer Metronome's cooldown number; null when hidden. */
   attackCooldownTicks?: OverheadNumberPlacement | null;
   showNpcAttackTimerMetronome?: boolean;
+  showYamaMeleeCounter?: boolean;
   /** The Animation Smoothing plugin is on. */
   animationSmoothing?: boolean;
   /** Entity Hider plugin's options; null while it is off. */
@@ -1603,6 +1604,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     showAttackTimerMetronome,
     attackCooldownTicks = null,
     showNpcAttackTimerMetronome,
+    showYamaMeleeCounter,
     animationSmoothing = false,
     entityHider = null,
     tzhaarHpTracker = null,
@@ -2303,6 +2305,23 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
       framePlacement,
     ],
   );
+  // The launchers, Plugins and the boss HP bar, in the scene's own pixels, for what the scene hangs over heads.
+  const topChromeRects = useMemo(() => {
+    // As sceneViewportStyle places it.
+    const { x, y } = fixedSceneRect ?? { x: isFixedLayout ? 0 : viewportOffsetX, y: 0 };
+    return [launcherRowInWindow, pluginsInWindow, bossBarInWindow]
+      .filter((rect): rect is Rect => rect !== null)
+      .map((rect) => windowToFrame(rect, framePlacement))
+      .map((rect) => ({ ...rect, x: rect.x - x, y: rect.y - y }));
+  }, [
+    launcherRowInWindow,
+    pluginsInWindow,
+    bossBarInWindow,
+    framePlacement,
+    fixedSceneRect,
+    isFixedLayout,
+    viewportOffsetX,
+  ]);
   // Reported in window pixels through the frame's measured placement, not measured again.
   useEffect(() => {
     if (!onVisibleSceneRectChange) return;
@@ -3363,6 +3382,8 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showYamaMeleeCounter={showYamaMeleeCounter}
+                        topChromeRects={topChromeRects}
                         animationSmoothing={animationSmoothing}
                         entityHider={entityHider}
                         tzhaarHpTracker={tzhaarHpTracker}
@@ -3443,6 +3464,8 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showYamaMeleeCounter={showYamaMeleeCounter}
+                        topChromeRects={topChromeRects}
                         animationSmoothing={animationSmoothing}
                         entityHider={entityHider}
                         tzhaarHpTracker={tzhaarHpTracker}

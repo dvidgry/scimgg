@@ -222,6 +222,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   entityHider: PERSISTED_SETTINGS_DEFAULTS.entityHider,
   onEntityHiderOptionToggle: noop,
   tzhaarHpTrackerEnabled: PERSISTED_SETTINGS_DEFAULTS.tzhaarHpTrackerEnabled,
+  yamaMeleeCounterEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaMeleeCounterEnabled,
+  onYamaMeleeCounterToggle: noop,
   tobMistakesEnabled: PERSISTED_SETTINGS_DEFAULTS.tobMistakesEnabled,
   onTobMistakesToggle: noop,
   onTzhaarHpTrackerToggle: noop,
@@ -1727,6 +1729,21 @@ describe('PluginsPanel groups', () => {
     expect(screen.queryByRole('switch', { name: 'ToB Mistake Tracker' })).toBeNull();
   });
 
+  it.each([
+    'yama_p3',
+    'yama_p3_sensory',
+  ])('shows the Yama Melee Counter, on by default, in %s and nowhere else', (kind) => {
+    const onToggle = vi.fn();
+    const view = render(<PluginsPanel {...baseProps} encounterKind={kind} onYamaMeleeCounterToggle={onToggle} />);
+    expect(outline(view.container).slice(0, 3)).toEqual(['# Yama', 'Yama Melee Counter', '# General']);
+    const toggle = screen.getByRole('switch', { name: 'Yama Melee Counter' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalledOnce();
+    view.rerender(<PluginsPanel {...baseProps} encounterKind="verzik" />);
+    expect(screen.queryByRole('switch', { name: 'Yama Melee Counter' })).toBeNull();
+  });
+
   const setTimer = { enabled: false, onToggle: noop };
 
   it('leads the Inferno with its plugins under its name, each saying where it acts, then the general list', () => {
@@ -1771,8 +1788,8 @@ describe('PluginsPanel groups', () => {
 
   it.each([
     'lobby',
-    'yama_p3',
-    'yama_p3_bloodied',
+    'duke',
+    'zulrah',
     null,
   ])('lists no encounter plugins and no group headings in %s', (encounterKind) => {
     const { container } = render(<PluginsPanel {...baseProps} encounterKind={encounterKind} setTimer={setTimer} />);
@@ -1786,6 +1803,7 @@ describe('PluginsPanel groups', () => {
       'TzHaar HP Tracker',
       'Zuk Set Timer',
       'Vardorvis Additions',
+      'Yama Melee Counter',
     ]) {
       expect(items).not.toContain(name);
     }
@@ -2080,6 +2098,7 @@ describe('PluginsPanel settings-search anchors', () => {
     collect(render(<PluginsPanel {...baseProps} encounterKind="leviathan" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="vardorvis" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="verzik" />).container);
+    collect(render(<PluginsPanel {...baseProps} encounterKind="yama_p3" />).container);
     return anchors;
   }
 

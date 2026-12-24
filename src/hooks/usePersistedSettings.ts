@@ -526,6 +526,7 @@ export interface PersistedSettings {
   /** Prayer Flick Helper overlay position. `null` = its default slot. */
   prayerFlickPosition: UIPosition | null;
   /** Visual Ticks plugin (the plugin-hub one): a shape per tick of a cycle, the current one lit. */
+  yamaMeleeCounterEnabled: boolean;
   visualTicksEnabled: boolean;
   visualTicks: VisualTicksOptions;
   /** Visual Ticks overlay position. `null` = its default slot. */
@@ -856,6 +857,7 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   tileGridOpacity: DEFAULT_TILE_GRID_OPACITY,
   tileGridWidth: DEFAULT_TILE_GRID_WIDTH,
   prayerFlickPosition: DEFAULT_PRAYER_FLICK_POSITION,
+  yamaMeleeCounterEnabled: true,
   visualTicksEnabled: false,
   visualTicks: DEFAULT_VISUAL_TICKS_OPTIONS,
   visualTicksPosition: null,
@@ -1391,6 +1393,7 @@ const PersistedSettingsShape = {
     .catch(PERSISTED_SETTINGS_DEFAULTS.tileGridOpacity),
   tileGridWidth: z.number().finite().transform(clampTileGridWidth).catch(PERSISTED_SETTINGS_DEFAULTS.tileGridWidth),
   prayerFlickPosition: z.unknown().transform(parseStoredPosition),
+  yamaMeleeCounterEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaMeleeCounterEnabled),
   visualTicksEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.visualTicksEnabled),
   visualTicks: z.unknown().transform(parseVisualTicksOptions),
   visualTicksPosition: z.unknown().transform(parseStoredPosition),

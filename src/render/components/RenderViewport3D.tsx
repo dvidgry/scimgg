@@ -21,6 +21,7 @@ import { REPLAY_CLICK_OWNERSHIP_PROPS, type WorldClickType } from '../../input/r
 import { isTouchPointer } from '../../input/touchHold';
 import { useTouchCamera } from '../../input/useTouchCamera';
 import { makeWheelDetentReader } from '../../input/wheelDetents';
+import type { Rect } from '../../layout/osrsClientLayout';
 import type { OverlayTypeLoader, UnderlayTypeLoader } from '../../rs/config/flotype/FloTypeLoader';
 import type { LocModelLoader } from '../../rs/config/loctype/LocModelLoader';
 import type { LocTypeInfo, LocTypeInfoLoader, MapLoader } from '../../rs/map/MapLoader';
@@ -289,6 +290,9 @@ interface RenderViewport3DProps {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  showYamaMeleeCounter?: boolean;
+  /** Where the interface covers the top of the scene, in the viewport's pixels. */
+  topChromeRects?: readonly Rect[];
   /** The Animation Smoothing plugin is on. */
   animationSmoothing?: boolean;
   /** Entity Hider plugin's options; null while it is off. */
@@ -409,6 +413,8 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   playerOverheadNumbers,
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
+  showYamaMeleeCounter = false,
+  topChromeRects,
   animationSmoothing = false,
   entityHider = null,
   tzhaarHpTracker = null,
@@ -570,6 +576,8 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   const playerOverheadNumbersRef = useRef(playerOverheadNumbers);
   const showAttackTimerMetronomeRef = useRef(showAttackTimerMetronome);
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
+  const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
+  const topChromeRectsRef = useRef(topChromeRects);
   const animationSmoothingRef = useRef(animationSmoothing);
   const entityHiderRef = useRef(entityHider);
   const tzhaarHpTrackerRef = useRef(tzhaarHpTracker);
@@ -749,7 +757,9 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   }, [showAttackTimerMetronome]);
   useEffect(() => {
     showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
-  }, [showNpcAttackTimerMetronome]);
+    showYamaMeleeCounterRef.current = showYamaMeleeCounter;
+    topChromeRectsRef.current = topChromeRects;
+  }, [showNpcAttackTimerMetronome, showYamaMeleeCounter, topChromeRects]);
   useEffect(() => {
     animationSmoothingRef.current = animationSmoothing;
   }, [animationSmoothing]);
@@ -1401,7 +1411,6 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
         textEl = document.createElement('span');
         textEl.style.position = 'absolute';
         textEl.style.pointerEvents = 'none';
-        textEl.style.fontFamily = "'RuneScape Small', monospace";
         textEl.style.fontWeight = 'normal';
         textEl.style.lineHeight = '1';
         textEl.style.transform = 'translate(-50%, -50%)';
@@ -1413,6 +1422,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
 
       // Unchanged text is left alone: rewriting it replaces the text node and restyles every frame.
       if (textEl.textContent !== tickCounter.text) textEl.textContent = tickCounter.text;
+      textEl.style.fontFamily = `'RuneScape ${tickCounter.bold ? 'Bold 12' : 'Small'}', monospace`;
       textEl.style.left = `${tickCounter.screenX}px`;
       textEl.style.top = `${tickCounter.screenY}px`;
       textEl.style.color = tickCounter.textColor;
@@ -2211,6 +2221,8 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
           playerOverheadNumbers: playerOverheadNumbersRef.current,
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
+          showYamaMeleeCounter: showYamaMeleeCounterRef.current,
+          topChromeRects: topChromeRectsRef.current,
           animationSmoothing: animationSmoothingRef.current,
           entityHider: entityHiderRef.current,
           tzhaarHpTracker: tzhaarHpTrackerRef.current,

@@ -375,6 +375,8 @@ interface PluginsPanelProps {
   entityHider: EntityHiderOptions;
   onEntityHiderOptionToggle: (option: keyof EntityHiderOptions) => void;
   tzhaarHpTrackerEnabled: boolean;
+  yamaMeleeCounterEnabled: boolean;
+  onYamaMeleeCounterToggle: () => void;
   tobMistakesEnabled: boolean;
   onTobMistakesToggle: () => void;
   onTzhaarHpTrackerToggle: () => void;
@@ -1292,6 +1294,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   entityHider,
   onEntityHiderOptionToggle,
   tzhaarHpTrackerEnabled,
+  yamaMeleeCounterEnabled,
+  onYamaMeleeCounterToggle,
   tobMistakesEnabled,
   onTobMistakesToggle,
   onTzhaarHpTrackerToggle,
@@ -1359,6 +1363,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showLeviathanAdditions = isEncounterPluginShown('leviathanAdditions', encounterKind);
   const showVardorvisAdditions = isEncounterPluginShown('vardorvisAdditions', encounterKind);
   const showTobMistakes = isEncounterPluginShown('tobMistakes', encounterKind);
+  const showYamaMeleeCounter = isEncounterPluginShown('yamaMeleeCounter', encounterKind);
   const hasEncounterPlugins =
     showHpTracker ||
     showInfernoAdditions ||
@@ -1366,7 +1371,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showSetTimer ||
     showLeviathanAdditions ||
     showVardorvisAdditions ||
-    showTobMistakes;
+    showTobMistakes ||
+    showYamaMeleeCounter;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
   // A pick made before the layout changed would otherwise sit armed behind the disabled slots and
   // complete a swap on the first click after switching back.
@@ -1695,6 +1701,18 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
               >
                 <VardorvisAdditionsSettings options={vardorvisAdditions} onChange={onVardorvisAdditionsChange} />
               </PluginRow>
+            )}
+
+            {showYamaMeleeCounter && (
+              <PluginRow
+                label="Yama Melee Counter"
+                pluginKey="yamaMeleeCounter"
+                scope={ENCOUNTER_PLUGINS.yamaMeleeCounter.label}
+                isOn={yamaMeleeCounterEnabled}
+                onToggle={onYamaMeleeCounterToggle}
+                expanded={expandedPlugins.yamaMeleeCounter}
+                onToggleExpand={() => toggleExpand('yamaMeleeCounter')}
+              />
             )}
 
             {encounterSectionName && <h3 className="plugins-group-label">General</h3>}

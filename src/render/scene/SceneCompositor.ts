@@ -137,7 +137,7 @@ import {
 } from '../npc/NpcInstanceManager';
 import { isNpcStandingAt } from '../npc/npcStanding';
 import { speechLineAt } from '../overlay/overheadSpeech';
-import { UIOverlayRenderer } from '../overlay/UIOverlayRenderer';
+import { type NpcOverheadNumber, UIOverlayRenderer } from '../overlay/UIOverlayRenderer';
 import { applyColorOverride, type ColorOverride } from '../player/colorOverride';
 import { type PlayerAnimatedMeshPair, PlayerAnimationController } from '../player/PlayerAnimationController';
 import {
@@ -1565,6 +1565,14 @@ export class SceneCompositor {
     _simulationState: SimulationState,
   ): void {}
 
+  /** Numbers this encounter shows over its NPCs' heads this frame. */
+  protected npcOverheadNumbers(
+    _simulationState: SimulationState,
+    _options: SceneOptions,
+  ): readonly NpcOverheadNumber[] {
+    return [];
+  }
+
   /** Turns NPCs toward their targets on the NPC clock: by the displayed cycles since it last advanced. */
   private updateEncounterNpcFacing(playerVisualPosition: [number, number]): number {
     const elapsed = this.npcAnimationCycle === null ? 0 : Math.max(0, this.primaryCycle - this.npcAnimationCycle);
@@ -2906,6 +2914,15 @@ export class SceneCompositor {
       npcOverlayState.npcs,
       this.npcInterpFraction,
       simulationState.currentTick,
+    );
+    this.uiOverlayRenderer.buildNpcOverheadNumbers(
+      queue,
+      projection,
+      npcOverlayState.npcs,
+      this.npcOverheadNumbers(simulationState, options),
+      this.npcInterpFraction,
+      simulationState.currentTick,
+      options.topChromeRects,
     );
     if (options.showNpcAttackTimerMetronome) {
       this.uiOverlayRenderer.buildNpcAttackTimerBars(

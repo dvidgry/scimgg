@@ -7,6 +7,7 @@ import {
   type OverheadTextSegment,
 } from '../../core/events/types';
 import type { EncounterPluginKey } from '../../data/encounterPlugins';
+import type { Rect } from '../../layout/osrsClientLayout';
 import type { NpcSnapshot, SimulationState } from '../../types/simulation';
 import { PrayerType } from '../../types/simulation';
 import { type TzhaarHpTrackerOptions, tzhaarHpLocationFor, tzhaarHpTextColor } from '../../types/tzhaarHpTracker';
@@ -135,6 +136,13 @@ export interface PlayerOverheadNumbers {
   readonly attackCooldown: OverheadNumberPlacement | null;
 }
 
+/** A number an encounter's scene hangs over an NPC's head. */
+export interface NpcOverheadNumber {
+  readonly npcId: string;
+  readonly text: string;
+  readonly textColor: string;
+}
+
 interface OverheadNumberEntry {
   placement: OverheadNumberPlacement;
   text: string;
@@ -190,6 +198,8 @@ export class UIOverlayRenderer {
   private static readonly OSRS_OVERHEAD_TEXT_COLOR = '#ffff00';
   private static readonly OSRS_OVERHEAD_TEXT_FONT_SIZE = 16;
   private static readonly OVERHEAD_NUMBER_GAP = 2;
+  /** Three times the RuneScape fonts' 16px, so their pixels stay whole. */
+  private static readonly NPC_OVERHEAD_NUMBER_FONT_SIZE = 48;
   /** TzHaar HP's "Above HP bar" clearance over the bar: 25 model units (logical height + 40 vs + 15). */
   private static readonly HP_TEXT_ABOVE_BAR_HEIGHT = 25 / 128;
   // The Attack Timer Metronome plugin-hub default color.
@@ -1069,6 +1079,47 @@ export class UIOverlayRenderer {
         key: `npc-head-icon-${npc.id}`,
         width: iconSize,
         height: iconSize,
+      });
+    }
+  }
+
+  /**
+   * Each number given, standing a gap above its NPC's health bar place; none for an NPC not in `npcs` or dead.
+   * A tall boss's head reaches the top of the view, so there the number comes down to the first place that is in
+   * the view and clear of `covered`.
+   */
+  buildNpcOverheadNumbers(
+    queue: RenderQueue,
+    projection: Projection2D,
+    npcs: readonly NpcSnapshot[],
+    numbers: readonly NpcOverheadNumber[],
+    interpFraction = 0,
+    currentTick = 0,
+    covered: readonly Rect[] = [],
+  ): void {
+    const fontSize = UIOverlayRenderer.NPC_OVERHEAD_NUMBER_FONT_SIZE;
+    const gap = UIOverlayRenderer.OVERHEAD_NUMBER_GAP;
+    const downward = [...covered].sort((a, b) => a.y - b.y);
+    for (const { npcId, text, textColor } of numbers) {
+      const npc = npcs.find(({ id }) => id === npcId);
+      if (!npc?.alive) continue;
+      const anchor = this.npcBarAnchor(npc, projection, interpFraction, currentTick);
+      if (!anchor) continue;
+      let top = Math.max(gap, anchor.y - gap - fontSize);
+      for (const rect of downward) {
+        const beside = anchor.x + fontSize / 2 <= rect.x || anchor.x - fontSize / 2 >= rect.x + rect.width;
+        if (!beside && top < rect.y + rect.height && top + fontSize > rect.y) top = rect.y + rect.height + gap;
+      }
+      if (!queue.tickCounters) queue.tickCounters = [];
+      queue.tickCounters.push({
+        screenX: anchor.x,
+        // Numbers render centered on their y.
+        screenY: top + fontSize / 2,
+        text,
+        textColor,
+        fontSize,
+        bold: true,
+        key: `npc-overhead-number-${npcId}`,
       });
     }
   }

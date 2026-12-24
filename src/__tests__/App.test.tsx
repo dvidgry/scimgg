@@ -1606,6 +1606,44 @@ describe('App offers Practice a fight restart only where there is a fight', () =
   });
 });
 
+describe('App Yama Melee Counter plugin', () => {
+  afterEach(() => {
+    cleanup();
+    cacheBootstrapTestState.isFullyLoaded = false;
+    localStorage.removeItem('osrs-yama-settings');
+    window.history.replaceState(null, '', '/');
+    setArenaConfig({ bounds: null, walkableTiles: null, collisionMap: null }, true);
+  });
+
+  async function enter(path: string) {
+    cacheBootstrapTestState.isFullyLoaded = true;
+    window.history.replaceState(null, '', path);
+    const source: { ref: { readonly current: DevHarnessSource | null } | null } = { ref: null };
+    render(<HarnessApp devHarness={{ onReady: (ref) => (source.ref = ref) }} />);
+    await waitFor(() => expect(source.ref?.current?.sceneKind).toBe('encounter'));
+  }
+  const shown = () => arenaProps.current?.grid?.showYamaMeleeCounter;
+
+  it('shows in a Yama fight until its switch is turned off, and again once it is on, saving each', async () => {
+    await enter('/yama');
+    await waitFor(() => expect(shown()).toBe(true));
+    fireEvent.click(screen.getByTitle('Open Plugins'));
+    const toggle = within(
+      document.querySelector<HTMLElement>('[data-search-id="plugins.yamaMeleeCounter"]') ?? expect.fail('Missing row'),
+    ).getAllByRole('switch')[0];
+    for (const on of [false, true]) {
+      fireEvent.click(toggle);
+      expect(shown()).toBe(on);
+      expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}').yamaMeleeCounterEnabled).toBe(on);
+    }
+  }, 30000);
+
+  it('is off in another fight, whatever its switch says', async () => {
+    await enter('/awakened-vardorvis/');
+    expect(shown()).toBe(false);
+  }, 30000);
+});
+
 describe('App preserves edited encounter loadouts', () => {
   const preset = Object.values(EQUIPMENT_PRESETS.sol_heredit)[0];
   const stripped = { weapon: preset.equipment.weapon };
