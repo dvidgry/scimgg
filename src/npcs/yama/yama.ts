@@ -10,7 +10,7 @@ import type { AttackKind } from '../../core/events/types';
 import { createNpcDefinition } from '../../core/npcs';
 import type { WorldState } from '../../core/WorldState';
 import { getMonsterFormulaStats } from '../../data/monsterData';
-import type { Coordinate, TickNumber } from '../../types/simulation';
+import type { Coordinate, MechanicsConfig, TickNumber } from '../../types/simulation';
 import {
   getAttackKindForStyle,
   getYamaBeatInfo,
@@ -53,6 +53,16 @@ export type YamaAttackMechanics = {
    */
   readonly attackOnShadowCrashBeats?: boolean;
 };
+
+/** The attacks a run's mechanics leave Yama. */
+export function yamaAttackMechanics(mechanics: Readonly<Partial<MechanicsConfig>>): YamaAttackMechanics {
+  return {
+    meleeEnabled: mechanics.yamaMelee === true,
+    rangedMagicEnabled: mechanics.yamaMageRange === true,
+    // Only in place of a Shadow Crash that is switched off: with it on, the beat is the crash.
+    attackOnShadowCrashBeats: mechanics.yamaAttackOnShadowCrashBeats === true && mechanics.fireballs !== true,
+  };
+}
 
 export type YamaDefinitionConfig = {
   readonly attackPattern: ResolvedYamaAttackPattern;
@@ -134,7 +144,10 @@ export const yamaDefinition = createNpcDefinition<YamaActorState, YamaDefinition
     const beatInfo = getYamaBeatInfo(context.tick, config.attackPattern);
     if ((!mechanics.meleeEnabled && !mechanics.rangedMagicEnabled) || !beatInfo.isBeat) return [];
 
-    if (mechanics.meleeEnabled && isPlayerInMeleeRange(actor, context.world)) {
+    if (
+      yamaMeleesInRangeOn(context.tick, config.attackPattern, mechanics) &&
+      isPlayerInMeleeRange(actor, context.world)
+    ) {
       actor.state.queuedAttack = { style: 'melee', attackKind: 'melee_crush' };
       actor.state.didPlanMelee = true;
     } else if (
@@ -156,6 +169,42 @@ export const yamaDefinition = createNpcDefinition<YamaActorState, YamaDefinition
   },
   onDefeated: ({ actor }) => resetYamaAttackState(actor),
 });
+
+/**
+ * Whether Yama picks his melee on `tick` against a player in melee range, whatever else that beat
+ * would have been. `postTick` decides by this, and {@link yamaMeleeCounter} warns by it.
+ */
+function yamaMeleesInRangeOn(
+  tick: number,
+  pattern: ResolvedYamaAttackPattern,
+  mechanics: YamaAttackMechanics,
+): boolean {
+  return mechanics.meleeEnabled && getYamaBeatInfo(tick, pattern).isBeat;
+}
+
+/** The count over Yama's head: when he next picks an attack, and whether being beside him then is a melee. */
+export type YamaMeleeCounter = {
+  /** Ticks until he next picks an attack: 7 on the tick he picks one, down to 1. */
+  readonly ticks: number;
+  /**
+   * A player in melee range after the NEXT tick's movement is meleed. That tick's movement comes from
+   * the clicks made while this one shows, so it is the last tick to step out on.
+   */
+  readonly melee: boolean;
+};
+
+/** Null while he has no attack to count to: both his melee and his magic and ranged attacks are off. */
+export function yamaMeleeCounter(
+  tick: number,
+  pattern: ResolvedYamaAttackPattern,
+  mechanics: YamaAttackMechanics,
+): YamaMeleeCounter | null {
+  if (!mechanics.meleeEnabled && !mechanics.rangedMagicEnabled) return null;
+  return {
+    ticks: nextYamaBeatTick(tick, pattern) - tick,
+    melee: yamaMeleesInRangeOn(tick + 1, pattern, mechanics),
+  };
+}
 
 export function createYamaActor(input: CreateYamaActorInput) {
   const baseStats = getMonsterFormulaStats(YAMA_NPC_ID, 'Phase 3');

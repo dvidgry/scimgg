@@ -403,6 +403,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickOrbEnabled,
     prayerFlickAlwaysOn,
     prayerFlickEnabled,
+    yamaMeleeCounterEnabled,
     visualTicksEnabled,
     visualTicks,
     visualTicksPosition,
@@ -3593,6 +3594,10 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             entityHider={entityHiderEnabled ? entityHider : null}
                             tzhaarHpTracker={activeTzhaarHpTracker}
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
+                            showYamaMeleeCounter={
+                              yamaMeleeCounterEnabled &&
+                              isEncounterPluginShown('yamaMeleeCounter', settledEncounterKind)
+                            }
                             pillarAdditions={pillarAdditions}
                             displayEdits={displayEdits}
                             customMenuSwapsEnabled={customMenuSwapsEnabled}
@@ -3973,6 +3978,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onTickAudioMetronomeTockToggle={() => updateSetting('tickAudioMetronomeTock', !tickAudioMetronomeTock)}
             tickAudioMetronomeVolume={tickAudioMetronomeVolume}
             onTickAudioMetronomeVolumeChange={(volume) => updateSetting('tickAudioMetronomeVolume', volume)}
+            yamaMeleeCounterEnabled={yamaMeleeCounterEnabled}
+            onYamaMeleeCounterToggle={() => updateSetting('yamaMeleeCounterEnabled', !yamaMeleeCounterEnabled)}
             visualTicksEnabled={visualTicksEnabled}
             onVisualTicksToggle={() => updateSetting('visualTicksEnabled', !visualTicksEnabled)}
             visualTicks={visualTicks}

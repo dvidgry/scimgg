@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { encounterRegistry } from '../../../encounters/registry';
+import { ALL_ENCOUNTER_KINDS, encounterRegistry } from '../../../encounters/registry';
 import { YAMA_SPAWN_FIREBALL_COMMAND, YAMA_SPAWN_VOID_FLARE_COMMAND } from '../../../encounters/yamaP3/commands';
 import {
   ARENA_ENTRANCE_Y,
@@ -17,6 +17,7 @@ import {
 } from '../../../encounters/yamaP3/contractConfig';
 import { buildYamaControls } from '../../../encounters/yamaP3/controls';
 import { getFireballPhasesForTick } from '../../../encounters/yamaP3/fireball';
+import { yamaMeleeCounterFor } from '../../../encounters/yamaP3/meleeCounter';
 import { isWaveTile } from '../../../encounters/yamaP3/waves';
 import { YamaEncounter } from '../../../encounters/yamaP3/YamaEncounter';
 import { voidFlareExplosionHeal } from '../../../npcs/yama/voidFlare';
@@ -1811,5 +1812,110 @@ describe('duo side setting', () => {
         .map((a) => a.angle)
         .slice(0, 3),
     ).toEqual(['vertical', 'diagonal-alt', 'horizontal']);
+  });
+});
+
+describe("the melee counter over Yama's head", () => {
+  const YAMA_KINDS = ALL_ENCOUNTER_KINDS.filter((kind) => kind.startsWith('yama_p3'));
+  const LAST_TICK = PATTERN.beatStartTick + PATTERN.beatIntervalTicks * PATTERN.beatsPerCycle * 2;
+
+  /** The kind's own fight, as a player starts it: every default mechanic on, but no death or empty stamina ends it. */
+  function startFight(kind: string, startPos: Coordinate): SimulationEngine {
+    const encounter = encounterRegistry.create(kind);
+    if (!encounter) throw new Error(`No encounter for ${kind}`);
+    const engine = new SimulationEngine({ encounter, startPos });
+    engine.setMechanicsConfig({ ...engine.getState().mechanicsConfig, infiniteHealth: true, infiniteStamina: true });
+    return engine;
+  }
+
+  const counterOf = (engine: SimulationEngine) => yamaMeleeCounterFor(engine.getState());
+
+  const meleeTicks = (events: readonly GameEvent[]) =>
+    yamaAttackTrace(events).flatMap(({ style, tick }) => (style === 'melee' ? [tick] : []));
+
+  it('covers the base fight and all five contracts', () => {
+    expect(YAMA_KINDS).toHaveLength(6);
+  });
+
+  it.each(YAMA_KINDS)('%s: turns red for exactly the swings a player beside him takes, specials included', (kind) => {
+    const engine = startFight(kind, ADJACENT_NORTH);
+    const shown = [{ tick: 0, counter: counterOf(engine) }];
+    const events: GameEvent[] = [];
+    for (let tick = 1; tick <= LAST_TICK + 1; tick++) {
+      engine.advanceTick(ADJACENT_NORTH);
+      events.push(...engine.getLastTickEvents());
+      shown.push({ tick, counter: counterOf(engine) });
+    }
+    expect(engine.getState().currentTick).toBe(LAST_TICK + 1);
+
+    // He picks his melee the tick after red shows, and the axe is seen the tick after that.
+    const redTicks = shown.flatMap(({ tick, counter }) => (counter?.melee ? [tick] : []));
+    expect(redTicks.map((tick) => tick + 2)).toEqual(meleeTicks(events));
+    expect(redTicks).toHaveLength(PATTERN.beatsPerCycle * 2 + 1);
+
+    // 4 to 1 before his first attack, then 7 to 1 without a break; red only ever on the 1.
+    expect(shown.slice(0, 18).map(({ counter }) => counter?.ticks)).toEqual([
+      4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 1,
+    ]);
+    for (const { counter } of shown) expect(counter?.melee).toBe(counter?.ticks === 1);
+  });
+
+  // Clicks out while it is red and back in the moment it is not, as the counter tells a learner to.
+  // Sensory clouding is left out: there he walks after the player, so one step does not leave his range.
+  it.each(
+    YAMA_KINDS.filter((kind) => kind !== 'yama_p3_sensory'),
+  )('%s: a player who steps out on red and back in after it is never meleed', (kind) => {
+    const engine = startFight(kind, ADJACENT_NORTH);
+    const events: GameEvent[] = [];
+    let ticksBeside = 0;
+    for (let tick = 1; tick <= LAST_TICK + 1; tick++) {
+      engine.advanceTick(counterOf(engine)?.melee ? OUTSIDE_MELEE_NORTH : ADJACENT_NORTH);
+      events.push(...engine.getLastTickEvents());
+      if (engine.getState().playerPosition[1] === ADJACENT_NORTH[1]) ticksBeside += 1;
+    }
+
+    expect(meleeTicks(events)).toEqual([]);
+    // Beside him for the other six ticks of every seven: safe is safe, not merely away from him.
+    expect(ticksBeside).toBe(LAST_TICK + 1 - (PATTERN.beatsPerCycle * 2 + 1));
+  });
+
+  it('a click out made once the red has gone is too late', () => {
+    const engine = startFight('yama_p3', ADJACENT_NORTH);
+    advanceThroughTick(engine, SECOND_RAW_BEAT - 1, ADJACENT_NORTH);
+    expect(counterOf(engine)).toEqual({ ticks: 1, melee: true });
+    engine.advanceTick(ADJACENT_NORTH);
+    expect(counterOf(engine)).toEqual({ ticks: 7, melee: false });
+
+    engine.advanceTick(OUTSIDE_MELEE_NORTH);
+
+    expect(engine.getState().playerPosition).toEqual(OUTSIDE_MELEE_NORTH);
+    expect(meleeTicks(engine.getLastTickEvents())).toHaveLength(1);
+  });
+
+  it('keeps counting but never turns red while his melee is off, and stops with both attacks off', () => {
+    const casting = createYamaEngine(ADJACENT_NORTH, { yamaMelee: false });
+    const counters = [];
+    while (casting.getState().currentTick < SECOND_RAW_BEAT) {
+      casting.advanceTick(ADJACENT_NORTH);
+      counters.push(counterOf(casting));
+    }
+    expect(counters.map((counter) => counter?.ticks)).toEqual([3, 2, 1, 7, 6, 5, 4, 3, 2, 1, 7]);
+    expect(counters.some((counter) => counter?.melee)).toBe(false);
+
+    const idle = createYamaEngine(ADJACENT_NORTH, { yamaMelee: false, yamaMageRange: false });
+    idle.advanceTick(ADJACENT_NORTH);
+    expect(counterOf(idle)).toBeNull();
+  });
+
+  it('is gone once he is defeated', () => {
+    const engine = createYamaEngine(FAR_NORTH);
+    engine.advanceTick(FAR_NORTH);
+    expect(counterOf(engine)).not.toBeNull();
+
+    queueLethalHit(engine, 'yama', engine.getState().currentTick + 1);
+    engine.advanceTick(FAR_NORTH);
+
+    expect(engine.getState().npcs.find(({ id }) => id === 'yama')?.alive ?? false).toBe(false);
+    expect(counterOf(engine)).toBeNull();
   });
 });

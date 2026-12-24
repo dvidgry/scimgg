@@ -323,6 +323,8 @@ export interface TickCounterOverlay {
   text: string;
   textColor: string;
   fontSize: number;
+  /** In the bold font, to stand out over a busy scene. */
+  bold?: boolean;
   key: string;
 }
 

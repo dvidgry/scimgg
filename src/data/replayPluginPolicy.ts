@@ -23,6 +23,8 @@ export const REPLAY_PLUGIN_POLICY = {
   tzhaarHpTracker: 'snapshot',
   setTimer: 'unavailable',
   vardorvisAdditions: 'snapshot',
+  // Any recorded Yama fight can be counted; whether to show it is the viewer's.
+  yamaMeleeCounter: 'viewer',
   animationSmoothing: 'viewer',
   antiDrag: 'viewer',
   attackTimerMetronome: 'snapshot',

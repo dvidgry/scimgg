@@ -20,6 +20,8 @@ export const ENCOUNTER_PLUGINS = {
   vardorvisAdditions: { encounters: ['vardorvis'], label: 'Vardorvis' },
   // The timer itself runs on wave 69 only (useZukSetTimer).
   setTimer: { encounters: ['inferno'], label: 'Inferno, Zuk wave' },
+  // Counts from the attack pattern only Yama's snapshot publishes (encounters/yamaP3/meleeCounter.ts).
+  yamaMeleeCounter: { encounters: ['yama_p3'], label: 'Yama' },
 } as const satisfies Record<string, { readonly encounters: readonly string[]; readonly label: string }>;
 
 export type EncounterPluginKey = keyof typeof ENCOUNTER_PLUGINS;
@@ -35,6 +37,7 @@ const ENCOUNTER_PLUGIN_SECTION_NAMES: Readonly<Record<string, string>> = {
   // Players name the fight by its boss; his arena has no other name in use.
   vardorvis: 'Vardorvis',
   verzik: 'Verzik Vitur',
+  yama_p3: 'Yama',
 };
 
 /** Whether `plugin` applies in the loaded encounter (a variant counts as its base encounter). */

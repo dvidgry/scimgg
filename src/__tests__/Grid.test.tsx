@@ -1929,6 +1929,52 @@ describe('Grid', () => {
       expect(slot?.zoom).toBe(2 / FIT);
     });
 
+    it.each([
+      { layout: 'modern', scene: { x: -160, y: 0 } },
+      { layout: 'fixed', scene: { x: 4, y: 4 } },
+    ] as const)("hands the scene the chrome over it in the scene's own pixels, shifted by a sidebar or not: $layout", ({
+      layout,
+      scene,
+    }) => {
+      const size = layout === 'fixed' ? { width: 765, height: 503 } : FRAME;
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(size.width);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(size.height);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const frameRef = topChromeProps.current?.frameRef as { current: HTMLElement | null } | undefined;
+        if (this === frameRef?.current) {
+          return new DOMRect(ORIGIN.x, ORIGIN.y, size.width * FIT, size.height * FIT);
+        }
+        return new DOMRect(0, 0, 0, 0);
+      });
+      render(
+        <Grid
+          simulationState={mockState}
+          {...gridProps}
+          rendererType="webgl"
+          clientLayoutMode={layout}
+          viewportOffsetX={-160}
+          topChrome={{
+            settings: { open: false, inset: 0 },
+            menu: { items: null, pinned: false },
+            plugins: null,
+            showFps: false,
+          }}
+          mechanicsConfig={defaultMechanicsConfig}
+          onMechanicsConfigChange={vi.fn()}
+          mechanicsToggles={[]}
+          debugActions={[]}
+          onExecuteEncounterCommand={vi.fn()}
+        />,
+      );
+      act(() => {
+        (topChromeProps.current?.onRowChange as (rect: Rect | null) => void)({ x: 48, y: 28, width: 300, height: 40 });
+      });
+
+      expect(viewportProps.current?.topChromeRects).toEqual([
+        { x: 16 - scene.x, y: 16 - scene.y, width: 600, height: 80 },
+      ]);
+    });
+
     it("centers the boss bar's default on the part of the scene the sidebars leave visible", () => {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(FRAME.width);
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(FRAME.height);

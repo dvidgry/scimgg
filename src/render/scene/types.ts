@@ -2,6 +2,7 @@ import type { LocWithType } from '../../cache/CacheManager';
 import type { GameEvent } from '../../core/events/types';
 import type { ReplayDisplayFrame } from '../../core/ReplayRecorder';
 import type { EncounterPluginKey } from '../../data/encounterPlugins';
+import type { Rect } from '../../layout/osrsClientLayout';
 import type { OverlayTypeLoader, UnderlayTypeLoader } from '../../rs/config/flotype/FloTypeLoader';
 import type { LocModelLoader } from '../../rs/config/loctype/LocModelLoader';
 import type { LocationData, LocTypeInfoLoader, MapLoader } from '../../rs/map/MapLoader';
@@ -53,6 +54,10 @@ export interface SceneOptions {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  /** The Yama Melee Counter plugin, on in a Yama fight. */
+  showYamaMeleeCounter?: boolean;
+  /** Where the interface covers the top of the scene, in its pixels: numbers over NPCs' heads keep clear of it. */
+  topChromeRects?: readonly Rect[];
   brightness: number;
   contrast: number;
   saturation: number;

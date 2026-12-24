@@ -26,6 +26,7 @@ import {
   getYamaState,
   markYamaFireballAttack,
   type YamaAttackMechanics,
+  yamaAttackMechanics,
   yamaDefinition,
 } from '../../npcs/yama/yama';
 import { CLIENT_CYCLES_PER_TICK } from '../../render/core/animation';
@@ -457,12 +458,7 @@ export class YamaEncounter implements Encounter {
   }
 
   private setAttackMechanics(mechanics: Partial<MechanicsConfig>): void {
-    this.attackMechanics = {
-      meleeEnabled: mechanics.yamaMelee === true,
-      rangedMagicEnabled: mechanics.yamaMageRange === true,
-      // Only in place of a Shadow Crash that is switched off: with it on, the beat is the crash.
-      attackOnShadowCrashBeats: mechanics.yamaAttackOnShadowCrashBeats === true && mechanics.fireballs !== true,
-    };
+    this.attackMechanics = yamaAttackMechanics(mechanics);
   }
 
   private toNpcDefinitionContext(ctx: EncounterContext): NpcDefinitionContext {

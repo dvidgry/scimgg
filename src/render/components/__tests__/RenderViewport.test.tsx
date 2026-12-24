@@ -1403,6 +1403,8 @@ function createState(): SimulationState {
 
 type ViewportOptionProps = {
   showNpcAttackTimerMetronome?: boolean;
+  showYamaMeleeCounter?: boolean;
+  topChromeRects?: RenderContext['options']['topChromeRects'];
   playerOverheadNumbers?: PlayerOverheadNumbers;
   ghostActor?: GhostActorInput | null;
 };
@@ -1604,6 +1606,41 @@ describe.each(VIEWPORT_HARNESSES)('$label NPC attack timer metronome option', ({
 
     expect(build).toHaveBeenCalled();
     expect(build.mock.lastCall?.[0].options.showNpcAttackTimerMetronome).toBe(forwarded);
+  });
+});
+
+describe.each(VIEWPORT_HARNESSES)('$label Yama melee counter options', ({ renderViewport }) => {
+  const advanceFrame = installFrameQueue();
+
+  it.each([
+    { prop: undefined, forwarded: false },
+    { prop: true, forwarded: true },
+  ])('forwards showYamaMeleeCounter=$prop to the scene as $forwarded, with the chrome over it', ({
+    prop,
+    forwarded,
+  }) => {
+    const build = vi.fn((_context: RenderContext) => createQueue());
+    const topChromeRects = [{ x: 400, y: 4, width: 208, height: 42 }];
+
+    renderViewport(build, { showYamaMeleeCounter: prop, topChromeRects });
+    advanceFrame();
+
+    expect(build.mock.lastCall?.[0].options).toMatchObject({ showYamaMeleeCounter: forwarded, topChromeRects });
+  });
+
+  it('draws a bold number in the bold font, and the next one without it in the small', () => {
+    const number = { screenX: 400, screenY: 70, text: '1', textColor: '#ff0000', fontSize: 48, key: 'yama' };
+    let queue: RenderQueue = { ...createQueue(), tickCounters: [{ ...number, bold: true }] };
+    const { container } = renderViewport(() => queue);
+    const drawn = () => container.querySelector<HTMLElement>('[data-tick-counters] span')?.style;
+
+    advanceFrame();
+    expect(drawn()?.fontFamily).toContain('RuneScape Bold 12');
+    expect(drawn()?.color).toBe('#ff0000');
+
+    queue = { ...createQueue(), tickCounters: [number] };
+    advanceFrame();
+    expect(drawn()?.fontFamily).toContain('RuneScape Small');
   });
 });
 
