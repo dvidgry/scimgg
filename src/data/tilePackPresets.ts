@@ -200,6 +200,34 @@ const YAMA_GODFLY: TilePackPreset = {
 };
 
 /**
+ * The tiles the Yama Godfly Guide plugin uses under the Contract of Glyphic Attenuation
+ * (docs/encounters/yama-godfly-method.md), every one and no other. The numbers are the tiles clicked in
+ * turn as the fireballs land, by which way the first line of them runs.
+ */
+const YAMA_GODFLY_GLYPHIC: TilePackPreset = {
+  id: 'yama_p3_godfly_glyphic',
+  name: 'Godfly (Glyphic Attenuation)',
+  description:
+    'The Yama Godfly Guide route for the contract. V and H: dodges when the first fireballs run vertical or horizontal',
+  encounterKind: 'yama_p3',
+  markers: [
+    rl(30, 35, C.SAFE, 'out'),
+    rl(30, 33, C.SAFE, 'hit'),
+    // Out here instead when one arm of a wave is late: they cross on this column
+    rl(29, 35, C.WAVE, 'skip'),
+    rl(31, 35, C.WAVE, 'skip'),
+    // Fireball dodges
+    rl(31, 32, C.CYCLE, 'V1'),
+    rl(32, 34, C.CYCLE, 'V2'),
+    rl(30, 34, C.CYCLE, 'H1'),
+    rl(29, 33, C.CYCLE, 'H2'),
+    // Where a click on Yama steps to
+    rl(31, 33, C.REFERENCE),
+    rl(32, 33, C.REFERENCE),
+  ],
+};
+
+/**
  * "Yama Mage Contract" — OSRS Wiki Phase 3 mage strategy tile pack.
  * Tile module: https://oldschool.runescape.wiki/w/Module:Tile_markers/Yama_mage_contract.json
  */
@@ -290,6 +318,7 @@ const YAMA_P3_PRESETS: TilePackPreset[] = [
   YAMA_DONOFLY,
   YAMA_NO_FLY,
   YAMA_GODFLY,
+  YAMA_GODFLY_GLYPHIC,
   YAMA_ROBOSPEAR,
   YAMA_MAGE_CONTRACT,
 ];
