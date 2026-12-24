@@ -377,6 +377,8 @@ interface PluginsPanelProps {
   tzhaarHpTrackerEnabled: boolean;
   yamaGodflyGuideEnabled: boolean;
   onYamaGodflyGuideToggle: () => void;
+  yamaGodflyGuideAuto: boolean;
+  onYamaGodflyGuideAutoToggle: () => void;
   yamaMeleeCounterEnabled: boolean;
   onYamaMeleeCounterToggle: () => void;
   tobMistakesEnabled: boolean;
@@ -1298,6 +1300,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   tzhaarHpTrackerEnabled,
   yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle,
+  yamaGodflyGuideAuto,
+  onYamaGodflyGuideAutoToggle,
   yamaMeleeCounterEnabled,
   onYamaMeleeCounterToggle,
   tobMistakesEnabled,
@@ -1718,7 +1722,20 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 onToggle={onYamaGodflyGuideToggle}
                 expanded={expandedPlugins.yamaGodflyGuide}
                 onToggleExpand={() => toggleExpand('yamaGodflyGuide')}
-              />
+              >
+                <SettingRow
+                  isModified={yamaGodflyGuideAuto}
+                  onReset={onYamaGodflyGuideAutoToggle}
+                  searchId={pluginSearchId('yamaGodflyGuide', 'Auto mode')}
+                >
+                  <OsrsCheckbox
+                    label="Auto mode"
+                    checked={yamaGodflyGuideAuto}
+                    onChange={onYamaGodflyGuideAutoToggle}
+                  />
+                </SettingRow>
+                <p className="tick-metronome-hint">Plays the route for you. Use the Melee loadout.</p>
+              </PluginRow>
             )}
 
             {showYamaMeleeCounter && (

@@ -62,6 +62,9 @@ vi.mock('../components/CollapsibleSection', async (importOriginal) => {
   };
   return { ...actual, CollapsibleSection };
 });
+const godflyAutoplay = vi.hoisted(() => vi.fn());
+vi.mock('../hooks/useYamaGodflyAutoplay', () => ({ useYamaGodflyAutoplay: godflyAutoplay }));
+
 vi.mock('../hooks/useAutoOverlayScale', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../hooks/useAutoOverlayScale')>();
   const useAutoOverlayScales: typeof actual.useAutoOverlayScales = (...args) => {
@@ -1644,6 +1647,31 @@ describe('App Yama plugins', () => {
       expect(shown(option)).toBe(on);
       expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}')[`${key}Enabled`]).toBe(on);
     }
+  }, 30000);
+
+  it("plays the Godfly guide's clicks only at Yama, with the guide and its auto mode both on", async () => {
+    const playing = () => godflyAutoplay.mock.lastCall?.[0].enabled;
+    localStorage.setItem('osrs-yama-settings', JSON.stringify({ yamaGodflyGuideAuto: true }));
+    await enter('/yama');
+    expect(playing()).toBe(false);
+    fireEvent.click(screen.getByTitle('Open Plugins'));
+    const row = within(
+      document.querySelector<HTMLElement>('[data-search-id="plugins.yamaGodflyGuide"]') ?? expect.fail('Missing row'),
+    );
+    fireEvent.click(row.getAllByRole('switch')[0]);
+    expect(playing()).toBe(true);
+    fireEvent.click(row.getByRole('button', { name: /Yama Godfly Guide/ }));
+    fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
+    expect(playing()).toBe(false);
+    expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}').yamaGodflyGuideAuto).toBe(false);
+
+    cleanup();
+    localStorage.setItem(
+      'osrs-yama-settings',
+      JSON.stringify({ yamaGodflyGuideEnabled: true, yamaGodflyGuideAuto: true }),
+    );
+    await enter('/awakened-vardorvis/');
+    expect(playing()).toBe(false);
   }, 30000);
 
   it.each(PLUGINS)('$key is off in another fight, whatever its switch says', async ({ key, option }) => {

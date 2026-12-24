@@ -32,7 +32,10 @@ Ticks are when the step or hit happens, the click being made while the tick befo
   B+7; hit from 32, 33 on B+9 and B+12; out.
 - **Horizontal fireballs first:** hit from 30, 33 on B+2; 30, 34 on B+5; hit from 30, 33 on B+8; 29, 33 on
   B+9; hit on B+11; out.
-- **Early wave skip** (beats 39, 109, ...): 32, 34 on the beat, hit from 32, 33, then across to 30, 33.
+- **Early wave skip** (after the second crash: beats 39, 109, ...): 32, 34 on the beat, 32, 33 a tick
+  later, 30, 33 the tick after that, going round the wave in a square. Always this way, with a hit from
+  32, 33 when one is ready. Both steps are exact: a tick late on either and the wave hits.
+- **The other waves** (beats 95, 116, ...): out on 30, 35 until B+1, then in through the middle for B+2.
 - **Void flares:** from 30, 35 with the preset's staff, gauntlets and occult, then back to Yama.
 
 Each fireball set explodes one tile beside the player, a perfect dodge with Mark of Darkness up, which
@@ -41,12 +44,20 @@ takes a tick off the attack cooldown. The hit ticks above count on it.
 ## How the guide applies it
 
 It replans on every tick from the published state, so a late hit or a missed click moves the cues
-rather than leaving them behind. Only the tiles of a burst are fixed, because each set is aimed at where
-the player stood. A player off the route is sent round the hazards to the step-back tile first.
+rather than leaving them behind. Only the tiles of a burst (each set is aimed at where the player stood)
+and of the early wave skip are fixed. A player off the route is sent round the hazards to the step-back tile first.
 
 It shows the click due now filled in green and the next one outlined in yellow with the ticks left, up to
 three together when they come on ticks in a row. "Wait" on the player's own tile means hold still: no
 click is known yet, as on the tick before a burst shows which way it falls.
+
+## Auto mode
+
+An option under the plugin, off by default (`godflyAutoplay.ts`, `useYamaGodflyAutoplay.ts`). It makes the
+guide's due click as each tick shows, through the handlers the player's own clicks use, and does what the
+guide leaves to the player: Mark of Darkness, the protection prayer against each shot, and the Melee
+loadout's switch for flares. It uses no special attack, boost prayer or food. It needs the clock to run by
+itself, and does nothing in a replay or a lesson.
 
 ## Limits
 

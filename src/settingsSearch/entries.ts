@@ -857,6 +857,12 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
     whenUnavailable: { reason: 'Available at Yama.' },
     keywords: ['yama', 'melee yama', 'godfly', 'fly method', 'where to click', 'tile guide', 'route', 'highlights'],
   }),
+  pluginOption('yamaGodflyGuide', 'Yama Godfly Guide', 'Auto mode', {
+    availability: 'At Yama, without a contract',
+    whenUnavailable: { reason: 'Available at Yama.' },
+    description: 'Plays the Godfly route for you with the Melee loadout: clicks, prayers and gear switches.',
+    keywords: ['auto click', 'autoplay', 'auto play', 'demo', 'watch the route', 'bot'],
+  }),
   plugin('yamaMeleeCounter', 'Yama Melee Counter', {
     availability: 'At Yama',
     whenUnavailable: { reason: 'Available at Yama.' },

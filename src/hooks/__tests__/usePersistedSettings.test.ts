@@ -270,6 +270,7 @@ const MALFORMED_SETTINGS = {
   tileGridWidth: null,
   prayerFlickPosition: { x: 'left', y: 0 },
   yamaGodflyGuideEnabled: 'true',
+  yamaGodflyGuideAuto: 'true',
   yamaMeleeCounterEnabled: 'false',
   visualTicksEnabled: 'true',
   visualTicks: { tickCount: 'four', shape: 'star', tickColor: 'blue', showNumbers: 1 },
