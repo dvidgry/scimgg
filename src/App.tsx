@@ -134,6 +134,7 @@ import { lessonPlaceMarkers, useTraining } from './hooks/useTraining';
 import { useViewportInteraction } from './hooks/useViewportInteraction';
 import { useWorkspaceDockLayout } from './hooks/useWorkspaceDockLayout';
 import { useXpDropSettings } from './hooks/useXpDropSettings';
+import { useYamaGodflyAutoplay } from './hooks/useYamaGodflyAutoplay';
 import { useZukSetTimer } from './hooks/useZukSetTimer';
 import { osmChromeScale, osmSystemStoneRect } from './layout/osmClientLayout';
 import { osmCssRect, osmFrame, osmFramePlaced } from './layout/osmFrame';
@@ -404,6 +405,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickAlwaysOn,
     prayerFlickEnabled,
     yamaGodflyGuideEnabled,
+    yamaGodflyGuideAuto,
     yamaMeleeCounterEnabled,
     visualTicksEnabled,
     visualTicks,
@@ -1972,6 +1974,24 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
   });
   const { handleTileClick, handleTakeGroundItem, handleLocInteraction, armSpell, introFadeFading } =
     viewportInteraction;
+  useYamaGodflyAutoplay({
+    enabled:
+      yamaGodflyGuideEnabled &&
+      yamaGodflyGuideAuto &&
+      isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
+      // Stepping by hand, a click is also the step, so one would set off the next.
+      clockAutoAdvances &&
+      !replay.replayMode &&
+      !tutorialMode &&
+      !training.active,
+    engineRef,
+    runAttempt,
+    simulationState,
+    onTileClick: handleTileClick,
+    onEquipFromInventory: handleEquipFromInventory,
+    onPrayerChange: handlePrayerChange,
+    onMarkOfDarknessCast: handleMarkOfDarknessCast,
+  });
   const simulationStateRef = useRef(simulationState);
   simulationStateRef.current = simulationState;
 
@@ -3984,6 +4004,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onTickAudioMetronomeVolumeChange={(volume) => updateSetting('tickAudioMetronomeVolume', volume)}
             yamaGodflyGuideEnabled={yamaGodflyGuideEnabled}
             onYamaGodflyGuideToggle={() => updateSetting('yamaGodflyGuideEnabled', !yamaGodflyGuideEnabled)}
+            yamaGodflyGuideAuto={yamaGodflyGuideAuto}
+            onYamaGodflyGuideAutoToggle={() => updateSetting('yamaGodflyGuideAuto', !yamaGodflyGuideAuto)}
             yamaMeleeCounterEnabled={yamaMeleeCounterEnabled}
             onYamaMeleeCounterToggle={() => updateSetting('yamaMeleeCounterEnabled', !yamaMeleeCounterEnabled)}
             visualTicksEnabled={visualTicksEnabled}

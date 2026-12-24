@@ -26,7 +26,7 @@ import { isWaveTile } from './waves';
  *
  * It plans afresh from each displayed state, by the rules the encounter itself resolves with: his
  * beats, the waves, the Shadow Crash sets in the air, the player's tile and attack cooldown. Only the
- * tiles stood on during a burst are the method's own, because each set lands where the player stood.
+ * tiles stood on during a burst and in the early wave skip are the method's own.
  */
 export type GodflyTarget =
   | { readonly kind: 'tile'; readonly tile: Coordinate }
@@ -103,6 +103,14 @@ const LAST_BURST_TILE_OFFSET = FIRST_AIM_OFFSET + BURST_TILES.vertical.length - 
 /** Both axes hold the hit tile this long, so a plan reaches this far into a burst whose axis is not out yet. */
 const AXIS_FREE_OFFSET = 4;
 
+/**
+ * The early wave skip after the second crash: where to end his beat and the two ticks after it, going
+ * round the wave in a square. The method takes it whether or not an attack is ready on the way.
+ */
+const EARLY_SKIP_TILES: readonly Coordinate[] = [[32, 34], [32, 33], HIT_TILE];
+/** That beat, after the crash's. */
+const EARLY_SKIP_BURST_OFFSET = 14;
+
 /** How many clicks ahead to show at most, when they come on ticks in a row. */
 const MAX_CUES = 3;
 
@@ -172,6 +180,8 @@ interface Situation {
   readonly meleeEnabled: boolean;
   readonly sets: readonly CrashSet[];
   readonly burst: Burst | null;
+  /** His beat the early wave skip starts on, while the player can still take it. */
+  readonly earlySkipBeat: number | null;
   readonly yamaId: ActorId;
   readonly flares: readonly NpcSnapshot[];
   /** From this tick on, flares come before Yama. */
@@ -235,6 +245,8 @@ function readSituation(state: SimulationState): Situation | null {
     )
     .sort((a, b) => (a.despawnTick ?? 0) - (b.despawnTick ?? 0));
   const burst = mechanics.fireballs ? readBurst(state, pattern, liveSets, flares.length > 0) : null;
+  const isWave = (tile: Coordinate, onTick: number): boolean =>
+    mechanics.waves === true && isWaveTile(tile[0], tile[1], onTick, waveConfig);
   const burstUnderWay = burst?.onMethod && tick >= burst.beat + FIRST_AIM_OFFSET;
 
   return {
@@ -250,6 +262,7 @@ function readSituation(state: SimulationState): Situation | null {
     meleeEnabled: mechanics.yamaMelee === true,
     sets: [...liveSets, ...(burst ? comingSets(burst, tick) : [])],
     burst,
+    earlySkipBeat: flares.length === 0 ? readEarlySkip(state, pattern, isWave) : null,
     yamaId: yama.id,
     flares,
     flaresFromTick:
@@ -258,7 +271,7 @@ function readSituation(state: SimulationState): Situation | null {
         : burstUnderWay
           ? burst.beat + LAST_BURST_TILE_OFFSET + 1
           : Number.NEGATIVE_INFINITY,
-    isWave: (tile, onTick) => mechanics.waves === true && isWaveTile(tile[0], tile[1], onTick, waveConfig),
+    isWave,
   };
 }
 
@@ -297,6 +310,27 @@ function readBurst(
   return offset > LAST_AIM_OFFSET ? null : { beat, axis: null, onMethod: false };
 }
 
+/** The beat of the early wave skip ahead or under way, or null while none is near or it can no longer be made. */
+function readEarlySkip(
+  { currentTick: tick, playerPosition, isRunEnabled }: SimulationState,
+  pattern: ResolvedYamaAttackPattern,
+  isWave: Situation['isWave'],
+): number | null {
+  if (!isRunEnabled) return null;
+  const lastStep = EARLY_SKIP_TILES.length - 1;
+  const burstBeat = burstBeatFrom(tick - EARLY_SKIP_BURST_OFFSET - lastStep + 1, pattern);
+  if (burstBeat === null) return null;
+  const beat = burstBeat + EARLY_SKIP_BURST_OFFSET;
+  // Only the wave after the second crash of his cycle crosses the hit tile then.
+  if (beat > tick + PLAN_TICKS || !isWave(HIT_TILE, beat + lastStep)) return null;
+  const step = tick - beat;
+  const canTake =
+    step < 0
+      ? tileDistance(playerPosition, EARLY_SKIP_TILES[0]) <= 2 * -step
+      : sameTile(playerPosition, EARLY_SKIP_TILES[step]);
+  return canTake ? beat : null;
+}
+
 /** The first Shadow Crash beat on or after `tick`. */
 function burstBeatFrom(tick: number, pattern: ResolvedYamaAttackPattern): number | null {
   const from = Math.max(tick, pattern.beatStartTick);
@@ -333,7 +367,9 @@ function comingSets({ beat, axis, onMethod }: Burst, tick: number): CrashSet[] {
 }
 
 /** The tile the method ends `tick` on, or null when it is free to choose. */
-function requiredTile(burst: Burst | null, tick: number): Coordinate | null {
+function requiredTile({ burst, earlySkipBeat }: Situation, tick: number): Coordinate | null {
+  const skipTile = earlySkipBeat === null ? undefined : EARLY_SKIP_TILES[tick - earlySkipBeat];
+  if (skipTile) return skipTile;
   if (!burst?.onMethod) return null;
   const offset = tick - burst.beat;
   if (offset < FIRST_AIM_OFFSET || offset > LAST_BURST_TILE_OFFSET) return null;
@@ -389,7 +425,7 @@ function planClicks(situation: Situation, recovering: boolean): PlanNode {
   ];
   for (let onTick = tick + 1; onTick <= lastTick; onTick++) {
     const reached = new Map<number, PlanNode>();
-    const required = requiredTile(burst, onTick);
+    const required = requiredTile(situation, onTick);
     const flareTime = onTick >= flaresFromTick;
     // Off the method, the sets still to come land wherever the player is: he waits until they are out.
     const yamaTime = !flareTime && (burst === null || burst.onMethod);

@@ -17,6 +17,7 @@ import type { Coordinate, MechanicsConfig } from '../../../types/simulation';
 import { ALL_ENCOUNTER_KINDS } from '../../registry';
 import { createSimulationEngineForNewRun, createSimulationEngineFromRunConfig } from '../../simulationEngineFactory';
 import type { YamaFireballStart } from '../constants';
+import { yamaGodflyInputs } from '../godflyAutoplay';
 import { type GodflyCue, yamaGodflyCues } from '../godflyGuide';
 
 const LOADOUT = EQUIPMENT_PRESETS.yama_p3.melee;
@@ -42,6 +43,8 @@ interface FightSetup {
   readonly voidFlares?: boolean;
   readonly start?: Coordinate;
   readonly kind?: string;
+  /** Mark of Darkness up from the start. */
+  readonly mark?: boolean;
 }
 
 /** What the player does instead of the cue on a tick: nothing, or a click on another tile. */
@@ -79,7 +82,14 @@ describe('yamaGodflyCues', () => {
   });
 
   function startFight(setup: FightSetup = {}): SimulationEngine {
-    const { fireballStart = 'random', seed = 1, voidFlares = false, start = [32, 36], kind = 'yama_p3' } = setup;
+    const {
+      fireballStart = 'random',
+      seed = 1,
+      voidFlares = false,
+      start = [32, 36],
+      kind = 'yama_p3',
+      mark = true,
+    } = setup;
     const drawn = createSimulationEngineForNewRun({
       encounterConfig: {
         kind,
@@ -110,7 +120,7 @@ describe('yamaGodflyCues', () => {
       itemStats,
     );
     if (!engine) throw new Error('A new run could not be rebuilt with its seed');
-    engine.castMarkOfDarkness();
+    if (mark) engine.castMarkOfDarkness();
     return engine;
   }
 
@@ -277,6 +287,43 @@ describe('yamaGodflyCues', () => {
     },
   );
 
+  // Out on his beat, round the wave by its east side, and back to the hit tile.
+  const EARLY_SKIP = [
+    [32, 34],
+    [32, 33],
+    [30, 33],
+    [30, 33],
+  ];
+
+  it.runIf(available).each([
+    { why: 'with an attack ready', mark: true },
+    // No tick off for a dodge, so the attack is not ready until the wave has passed.
+    { why: 'with none ready', mark: false },
+  ])('goes round the wave after the second crash in a square, $why', ({ mark }) => {
+    for (const fireballStart of ['vertical', 'horizontal'] as const) {
+      const run = follow(startFight({ fireballStart, mark }), TWO_CYCLES);
+
+      for (const beat of [39, 109]) expect(run.tiles.slice(beat, beat + 4)).toEqual(EARLY_SKIP);
+      expect(run.hits.includes(40)).toBe(mark || fireballStart === 'vertical');
+      expect(run.melees).toEqual([]);
+      expect(run.hazards).toEqual([]);
+    }
+  });
+
+  it.runIf(available)('sends a player who is late for the square through the middle of the wave instead', () => {
+    // The click out to 32, 34 for the beat on tick 39.
+    const run = follow(startFight({ fireballStart: 'horizontal' }), 60, (tick) => (tick === 39 ? 'nothing' : null));
+
+    expect(due(run.cues[38])).toBe('32,34');
+    expect(run.tiles.slice(39, 42)).toEqual([
+      [30, 35],
+      [30, 35],
+      [30, 33],
+    ]);
+    expect(run.melees).toEqual([]);
+    expect(run.hazards).toEqual([]);
+  });
+
   it.runIf(available)('sends a player who missed the click out to the next tile, not back to the one he left', () => {
     // The click out to the step-back tile for the beat on tick 18 is due while tick 16 shows.
     const run = follow(startFight({ fireballStart: 'vertical' }), 40, (tick) => (tick === 17 ? 'nothing' : null));
@@ -364,6 +411,56 @@ describe('yamaGodflyCues', () => {
     }
     // Mistakes do cost, or this shows nothing.
     expect(hurt).toBeGreaterThan(0);
+  });
+
+  it.runIf(available).each([1, 2, 3, 4])(
+    'auto mode wins the fight, hurt by nothing but shots it prayed against: seed %i',
+    (seed) => {
+      const engine = startFight({ seed, voidFlares: true, mark: false });
+      let walkTo = engine.getState().playerPosition;
+      const hurt: string[] = [];
+      const marks: number[] = [];
+      let shotsPrayed = 0;
+      let state = engine.getState();
+      while (state.npcs.some((npc) => npc.id === 'yama' && npc.alive) && state.currentTick < 600) {
+        for (const input of yamaGodflyInputs(state)) {
+          if (input.type === 'castMarkOfDarkness') {
+            marks.push(state.currentTick);
+            engine.castMarkOfDarkness();
+          } else if (input.type === 'protect') {
+            engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
+          } else if (input.type === 'equip') {
+            const slot = [...MAGIC_GEAR, ...MELEE_GEAR].find(({ itemId }) => itemId === input.itemId)?.slot;
+            if (!slot) throw new Error(`Unexpected switch: ${input.itemId}`);
+            engine.applyAction({ ...input, type: 'equipFromInventory', slot });
+          } else if (input.target.kind === 'npc') {
+            engine.applyAction({ type: 'attackTarget', targetId: input.target.npcId });
+          } else {
+            engine.applyAction({ type: 'attackTarget', targetId: null });
+            walkTo = input.target.tile;
+          }
+        }
+        engine.advanceTick(walkTo);
+        state = engine.getState();
+        if (state.attackTarget !== null) walkTo = state.playerPosition;
+        for (const { tick, source, targetId, prayedCorrectly, effectiveDamage } of state.damageHistory) {
+          if (tick !== state.currentTick || targetId !== 'player') continue;
+          // His magic and ranged attacks do a little through the right prayer.
+          if (source === 'YamaAttack' && prayedCorrectly) shotsPrayed += 1;
+          else hurt.push(`${tick} ${source} ${effectiveDamage}`);
+        }
+      }
+
+      expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
+      expect(hurt).toEqual([]);
+      expect(shotsPrayed).toBeGreaterThan(10);
+      expect(marks[0]).toBe(0);
+    },
+  );
+
+  it('auto mode does nothing where the guide does not guide', () => {
+    expect(yamaGodflyInputs(startFight({ mark: false }).getState())).not.toEqual([]);
+    expect(yamaGodflyInputs(startFight({ mark: false, kind: 'yama_p3_bloodied' }).getState())).toEqual([]);
   });
 
   it('is for the normal phase 3 fight alone, while both sides live', () => {

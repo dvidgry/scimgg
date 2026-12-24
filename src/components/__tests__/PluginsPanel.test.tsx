@@ -224,6 +224,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   tzhaarHpTrackerEnabled: PERSISTED_SETTINGS_DEFAULTS.tzhaarHpTrackerEnabled,
   yamaGodflyGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle: noop,
+  yamaGodflyGuideAuto: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto,
+  onYamaGodflyGuideAutoToggle: noop,
   yamaMeleeCounterEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaMeleeCounterEnabled,
   onYamaMeleeCounterToggle: noop,
   tobMistakesEnabled: PERSISTED_SETTINGS_DEFAULTS.tobMistakesEnabled,
@@ -1754,6 +1756,23 @@ describe('PluginsPanel groups', () => {
     }
     view.rerender(<PluginsPanel {...baseProps} encounterKind="verzik" />);
     expect(screen.queryByRole('switch', { name: /^Yama/ })).toBeNull();
+  });
+
+  it("offers the Godfly guide's auto mode under its row, off by default", () => {
+    const onYamaGodflyGuideAutoToggle = vi.fn();
+    render(
+      <PluginsPanel
+        {...baseProps}
+        encounterKind="yama_p3"
+        yamaGodflyGuideEnabled
+        onYamaGodflyGuideAutoToggle={onYamaGodflyGuideAutoToggle}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Yama Godfly Guide/ }));
+    const auto = screen.getByRole('checkbox', { name: 'Auto mode' });
+    expect(auto.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(auto);
+    expect(onYamaGodflyGuideAutoToggle).toHaveBeenCalledOnce();
   });
 
   const setTimer = { enabled: false, onToggle: noop };
