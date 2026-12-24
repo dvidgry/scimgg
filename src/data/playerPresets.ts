@@ -1691,6 +1691,54 @@ export const EQUIPMENT_PRESETS: Record<string, Record<string, EncounterPreset>> 
       ]),
       supplies: YAMA_SUPPLIES,
     },
+    // `melee` above with the Obligator, the page's first choice of melee weapon here, in place of the mace and
+    // defender. Not in the base fight: his crush defence there, +449, turns nearly every hit.
+    obligator: {
+      name: 'Obligator',
+      equipment: {
+        head: 28933, // Sunfire fanatic helm
+        cape: 13124, // Ardougne cloak 4
+        amulet: 22986, // Bonecrusher necklace
+        weapon: 34715, // Obligator
+        body: 28936, // Sunfire fanatic cuirass
+        legs: 28939, // Sunfire fanatic chausses
+        hands: 22981, // Ferocious gloves
+        boots: 22954, // Devout boots
+        ring: 13202, // Ring of the gods (i)
+      },
+      inventory: parseInventoryFromSetup([
+        // As `melee`, with one more anglerfish in the slot kept free for the defender there.
+        { id: 21003 }, // Elder maul
+        { id: 11806 }, // Saradomin godsword
+        { id: 12695 }, // Super combat potion(4)
+        { id: 29594 }, // Purging staff (one-way magic switch)
+        { id: 13441 }, // Anglerfish
+        { id: 12695 }, // Super combat potion(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 6685 }, // Saradomin brew(4)
+        { id: 6685 }, // Saradomin brew(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 6685 }, // Saradomin brew(4)
+        { id: 6685 }, // Saradomin brew(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 6685 }, // Saradomin brew(4)
+        { id: 6685 }, // Saradomin brew(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 13441 }, // Anglerfish
+        { id: 13441 }, // Anglerfish
+        { id: 10925 }, // Sanfew serum(4)
+        { id: 13441 }, // Anglerfish
+        { id: 13441 }, // Anglerfish
+        { id: 13441 }, // Anglerfish
+        { id: 25818 }, // Book of the dead
+        { id: 27281 }, // Divine rune pouch
+      ]),
+      supplies: YAMA_SUPPLIES,
+    },
     naked: NO_EQUIPMENT_FALLBACK,
   },
   yama_p3_sensory: {

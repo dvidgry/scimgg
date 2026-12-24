@@ -1750,7 +1750,9 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                     onChange={onYamaGodflyGuideGlyphicToggle}
                   />
                 </SettingRow>
-                <p className="tick-metronome-hint">Guides that contract too, with its own Melee loadout.</p>
+                <p className="tick-metronome-hint">
+                  Guides that contract too, with its own Melee or Obligator loadout. Set the Obligator to Thrust.
+                </p>
               </PluginRow>
             )}
 

@@ -1,5 +1,6 @@
 import type { ActorId } from '../../core/actors/types';
 import { chebyshevDistanceToRect } from '../../core/combat/distance';
+import { isObligator } from '../../core/combat/player/obligator';
 import { isYamaSnapshot } from '../../core/encounters/snapshot';
 import { findPath } from '../../core/pathfinder';
 import type { ResolvedYamaAttackPattern } from '../../npcs/yama/timing';
@@ -30,6 +31,8 @@ import { isWaveTile } from './waves';
  *
  * Under the Contract of Glyphic Attenuation his beats and bursts are the same but the waves after the
  * first of each group come later and jittered, so their skip is a simpler one of its own.
+ *
+ * With an Obligator, which attacks every 5 ticks and not the method's 4, a burst has a dodge of its own.
  */
 export type GodflyTarget =
   | { readonly kind: 'tile'; readonly tile: Coordinate }
@@ -59,13 +62,14 @@ const METHOD_TILES: readonly { readonly tile: Coordinate; readonly cost: number 
 ];
 
 type BurstAxis = 'vertical' | 'horizontal';
+type BurstTiles = Readonly<Record<BurstAxis, readonly Coordinate[]>>;
 
 /**
  * Where to end each tick of a burst, from 2 ticks after its beat (the first set's aim) to 12 after it
  * (the last tick before the third explodes). Every set explodes one tile beside the player, which with
  * Mark of Darkness up is a perfect dodge.
  */
-const BURST_TILES: Readonly<Record<BurstAxis, readonly Coordinate[]>> = {
+const BURST_TILES: BurstTiles = {
   vertical: [
     HIT_TILE,
     HIT_TILE,
@@ -93,6 +97,27 @@ const BURST_TILES: Readonly<Record<BurstAxis, readonly Coordinate[]>> = {
     [29, 33],
     [29, 33],
   ],
+};
+/**
+ * The Obligator's. The method's vertical dodge is three clicks on ticks in a row, under his edge and out, for
+ * a hit a 5-tick weapon is seldom ready for. This one is chosen for being easier, though it hits a little
+ * less: no two clicks in a row, on the horizontal dodge's three tiles.
+ */
+const OBLIGATOR_BURST_TILES: BurstTiles = {
+  vertical: [
+    HIT_TILE,
+    HIT_TILE,
+    HIT_TILE,
+    [29, 33],
+    [29, 33],
+    [30, 34],
+    [30, 34],
+    [30, 34],
+    HIT_TILE,
+    HIT_TILE,
+    HIT_TILE,
+  ],
+  horizontal: BURST_TILES.horizontal,
 };
 /** The solo burst: its opening axis, the NW-SE diagonal, then the other axis. */
 const BURST_ANGLES: Readonly<Record<BurstAxis, readonly FireballAngle[]>> = {
@@ -157,6 +182,7 @@ interface CrashSet {
 
 interface Burst {
   readonly beat: number;
+  readonly tiles: BurstTiles;
   /** Null until its first set is out. */
   readonly axis: BurstAxis | null;
   /** The player has kept to the method's tiles, or still can. */
@@ -285,6 +311,11 @@ function readSituation(state: SimulationState): Situation | null {
   };
 }
 
+/** Worn, or put away for the staff while there are flares to kill. */
+export function hasObligator({ playerEquipment, inventory }: SimulationState): boolean {
+  return isObligator(playerEquipment.weapon) || inventory.some((item) => isObligator(item?.id));
+}
+
 /** The burst whose tiles matter now or next, or null while none is near or every set of the last one is out. */
 function readBurst(
   state: SimulationState,
@@ -296,11 +327,12 @@ function readBurst(
   const beat = burstBeatFrom(tick - LAST_BURST_TILE_OFFSET + 1, pattern);
   if (beat === null || beat > tick + PLAN_TICKS) return null;
   const offset = tick - beat;
-  if (offset < 0) return flaresUp ? null : { beat, axis: null, onMethod: true };
+  const tiles = hasObligator(state) ? OBLIGATOR_BURST_TILES : BURST_TILES;
+  if (offset < 0) return flaresUp ? null : { beat, tiles, axis: null, onMethod: true };
   if (crashReplacedByMelee(state, beat)) return null;
   if (offset <= FIRST_AIM_OFFSET) {
     const canStart = tileDistance(state.playerPosition, HIT_TILE) <= 2 * (FIRST_AIM_OFFSET - offset);
-    return { beat, axis: null, onMethod: canStart && !flaresUp };
+    return { beat, tiles, axis: null, onMethod: canStart && !flaresUp };
   }
 
   const burstSets = liveSets.filter((set) => set.startTick > beat);
@@ -308,16 +340,16 @@ function readBurst(
   const axis = BURST_AXES.find((candidate) =>
     burstSets.every((live) => {
       const index = FIREBALL_SET_OFFSETS.indexOf(live.startTick - beat - YAMA_FIREBALL_DELAY);
-      const planned = index === -1 ? null : methodSet(beat, candidate, index);
+      const planned = index === -1 ? null : methodSet(beat, tiles[candidate], candidate, index);
       return planned !== null && planned.angle === live.angle && sameTile(planned.center, live.center);
     }),
   );
   const isAimed = AIM_OFFSETS.includes(offset);
-  if (axis && (!isAimed || sameTile(state.playerPosition, burstTile(axis, offset)))) {
-    return { beat, axis, onMethod: true };
+  if (axis && (!isAimed || sameTile(state.playerPosition, burstTile(tiles[axis], offset)))) {
+    return { beat, tiles, axis, onMethod: true };
   }
   // With the last set out, what is in the air is all there is: plan around it like any other tick.
-  return offset > LAST_AIM_OFFSET ? null : { beat, axis: null, onMethod: false };
+  return offset > LAST_AIM_OFFSET ? null : { beat, tiles, axis: null, onMethod: false };
 }
 
 /**
@@ -402,22 +434,24 @@ function crashReplacedByMelee(state: SimulationState, beat: number): boolean {
   return lastAttackKind === 'melee_crush' && lastAttackTick === beat + 1;
 }
 
-function burstTile(axis: BurstAxis, offset: number): Coordinate {
-  return BURST_TILES[axis][offset - FIRST_AIM_OFFSET];
+function burstTile(tiles: readonly Coordinate[], offset: number): Coordinate {
+  return tiles[offset - FIRST_AIM_OFFSET];
 }
 
-function methodSet(beat: number, axis: BurstAxis, index: number): CrashSet {
+function methodSet(beat: number, tiles: readonly Coordinate[], axis: BurstAxis, index: number): CrashSet {
   return {
-    center: burstTile(axis, AIM_OFFSETS[index]),
+    center: burstTile(tiles, AIM_OFFSETS[index]),
     angle: BURST_ANGLES[axis][index],
     startTick: beat + YAMA_FIREBALL_DELAY + FIREBALL_SET_OFFSETS[index],
   };
 }
 
 /** The sets still to be aimed, at the tiles the method will be standing on. */
-function comingSets({ beat, axis, onMethod }: Burst, tick: number): CrashSet[] {
+function comingSets({ beat, tiles, axis, onMethod }: Burst, tick: number): CrashSet[] {
   if (!axis || !onMethod) return [];
-  return FIREBALL_SET_OFFSETS.map((_, index) => methodSet(beat, axis, index)).filter((set) => set.startTick > tick);
+  return FIREBALL_SET_OFFSETS.map((_, index) => methodSet(beat, tiles[axis], axis, index)).filter(
+    (set) => set.startTick > tick,
+  );
 }
 
 /** The tile the method ends `tick` on, or null when it is free to choose. */
@@ -427,7 +461,7 @@ function requiredTile({ burst, skipTiles }: Situation, tick: number): Coordinate
   if (!burst?.onMethod) return null;
   const offset = tick - burst.beat;
   if (offset < FIRST_AIM_OFFSET || offset > LAST_BURST_TILE_OFFSET) return null;
-  return burstTile(burst.axis ?? 'vertical', offset);
+  return burstTile(burst.tiles[burst.axis ?? 'vertical'], offset);
 }
 
 function isMethodTile(tile: Coordinate): boolean {

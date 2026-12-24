@@ -72,7 +72,8 @@ source gives the method's route there, so this one is the guide's own, planned b
   30, 35 when both are on time or both late, 29, 35 or 31, 35 when one is. The step in is on B+4, or B+3 when
   both arms are on time. It is chosen for being easy, over a quicker route that steps in for a hit first and
   makes the fight about a tenth shorter. Of all the ways through in one step, none allows a click a tick late.
-- **Tiles:** the tile marker preset `yama_p3_godfly_glyphic` marks every tile this route uses.
+- **Tiles:** the tile marker preset `yama_p3_godfly_glyphic` marks every tile this route uses, and
+  `yama_p3_godfly_glyphic_obligator` the Obligator's.
 - **Flares:** the loadout's purging staff alone kills each in one cast with Mark of Darkness up, through the
   contract's damage bonus.
 
@@ -80,6 +81,22 @@ The fight is about 650 to 1200 ticks without boosts, too long for the player's o
 auto mode also drinks the loadout's potions, which cost no attack time: Saradomin brews when low, and Sanfew
 serums for prayer and after each brew. Two brews in a row leave less than the 82 Magic that Dark Demonbane
 needs, and the flares then explode.
+
+### With the Obligator
+
+The contract's Obligator loadout. The guide goes by the weapon, worn or put away for the staff, and plans for
+its 5-tick Thrust. The simulator starts it on the 3-tick Smash: auto mode changes that, a player has to.
+
+- **Vertical fireballs first:** 29, 33 on B+5; 30, 34 on B+7; hit from 30, 33 on B+10; out. RedEyeJedi's own
+  dodge is three clicks on ticks in a row, under Yama and out again, for a hit a 5-tick weapon is seldom ready
+  for. This one is chosen for being easier: three clicks, none on ticks in a row. It costs about three hits in
+  43, and auto mode took a median 861 ticks to win against 808 (40 fights each).
+- **Horizontal fireballs first:** the same tiles as with a 4-tick weapon. No other dodge hits more.
+- **The rest,** wave skips included, is the same.
+
+The mace took a median 930 ticks. The Obligator is only for this contract: in the normal fight his phase 3
+crush defence is +449, not +108, and nine Thrusts in ten do no damage. The guide still leads a player who
+wears one there, but auto mode runs out of prayer long before the kill.
 
 ## Limits
 

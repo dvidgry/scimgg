@@ -866,8 +866,8 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
   pluginOption('yamaGodflyGuide', 'Yama Godfly Guide', 'Glyphic Attenuation', {
     availability: 'At Yama',
     whenUnavailable: { reason: 'Available at Yama.' },
-    description: 'Guides the Contract of Glyphic Attenuation too, auto mode included.',
-    keywords: ['contract', 'glyphic', 'crush', 'sigil'],
+    description: 'Guides the Contract of Glyphic Attenuation too, with the mace or the Obligator, auto mode included.',
+    keywords: ['contract', 'glyphic', 'crush', 'sigil', 'obligator'],
   }),
   plugin('yamaMeleeCounter', 'Yama Melee Counter', {
     availability: 'At Yama',

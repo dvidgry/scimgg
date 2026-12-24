@@ -26,6 +26,7 @@ const YAMA_PRESETS = [
   { encounter: 'yama_p3', key: 'learner-mage' },
   { encounter: 'yama_p3_forfeit_breath', key: 'mage' },
   { encounter: 'yama_p3_glyphic', key: 'melee' },
+  { encounter: 'yama_p3_glyphic', key: 'obligator' },
   { encounter: 'yama_p3_sensory', key: 'mage' },
   { encounter: 'yama_p3_divine', key: 'mage' },
   { encounter: 'yama_p3_bloodied', key: 'mage' },
@@ -37,6 +38,13 @@ type YamaPreset = (typeof YAMA_PRESETS)[number];
 const ACCEPTED_WEAPON_GAPS: Readonly<Record<number, readonly string[]>> = {
   24417: ['Spike attacks unverified.'], // Inquisitor's mace: Glyphic leaves its stab style unused
   27665: ['Landed attacks unverified.'], // Accursed sceptre: carried for its verified Condemn special
+  // Obligator: accepted with these limitations; Glyphic's Yama is alone and prays nothing.
+  34715: [
+    'Charges not tracked; always charged.',
+    'Pierce ignores Protect from Melee.',
+    'Pierce targets and large-target tiles approximated.',
+    'Smash seen twice; sounds from two swings.',
+  ],
   // Blue Moon spear: accepted with these limitations; Robospear needs only its Break Shackles.
   28988: ['Frostweaver set effect not simulated.', 'Jab and Swipe not observed; animations and sounds assumed.'],
 };
@@ -78,7 +86,7 @@ const find = (encounter: YamaPreset['encounter'], key: string) =>
   CASES.find((entry) => entry.encounter === encounter && entry.key === key)!;
 
 describe('Yama loadouts', () => {
-  it('keeps the five base presets, one per contract, and the automatic fallbacks', () => {
+  it('keeps the five base presets, one per contract and two for Glyphic, and the automatic fallbacks', () => {
     expect(Object.keys(EQUIPMENT_PRESETS.yama_p3)).toEqual([
       'max-mage',
       'melee',
@@ -97,7 +105,7 @@ describe('Yama loadouts', () => {
       'yama_p3_divine',
       'yama_p3_bloodied',
     ]) {
-      expect(Object.keys(EQUIPMENT_PRESETS[encounter])).toHaveLength(2);
+      expect(Object.keys(EQUIPMENT_PRESETS[encounter])).toHaveLength(encounter === 'yama_p3_glyphic' ? 3 : 2);
     }
   });
 
@@ -322,6 +330,16 @@ describe('Yama loadouts', () => {
       // under it, and the godsword at the next zig-zag stop.
       expect(names(entry, [ZIG_ZAG[0], ZIG_ZAG[2], 3])).toEqual(['Elder maul', 'Saradomin godsword', 'Purging staff']);
       expect(preset.inventory.indexOf(null)).toBe(ZIG_ZAG[1]);
+    });
+
+    it('Glyphic Attenuation has the mace set with the Obligator in place of the mace and defender', () => {
+      const mace = presetOf(find('yama_p3_glyphic', 'melee'));
+      const obligator = presetOf(find('yama_p3_glyphic', 'obligator'));
+      expect(itemName(obligator.equipment.weapon!)).toBe('Obligator');
+      expect(obligator.equipment).toEqual({ ...mace.equipment, weapon: 34715, shield: undefined });
+      // An anglerfish in the defender's free slot.
+      expect(obligator.inventory).toEqual(mace.inventory.map((item) => item ?? expect.objectContaining({ id: 13441 })));
+      expect(obligator.supplies).toEqual(mace.supplies);
     });
 
     it('Sensory Clouding carries the Scorching bow bind in column 4, with arrows it fires', () => {

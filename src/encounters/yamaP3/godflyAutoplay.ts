@@ -1,13 +1,16 @@
+import { obligatorMotion } from '../../core/combat/player/obligator';
 import type { YamaSnapshot } from '../../core/encounters/snapshot';
 import { isYamaSnapshot } from '../../core/encounters/snapshot';
 import { getAttackKindForStyle } from '../../npcs/yama/timing';
+import { getWeaponCategory } from '../../types/attackStyles';
 import { PrayerType, type SimulationState } from '../../types/simulation';
-import { type GodflyCue, type GodflyTarget, yamaGodflyCues } from './godflyGuide';
+import { type GodflyCue, type GodflyTarget, hasObligator, yamaGodflyCues } from './godflyGuide';
 
 /** One input of the guide's auto mode, as the player would make it. */
 export type GodflyInput =
   | { readonly type: 'castMarkOfDarkness' }
   | { readonly type: 'protect'; readonly prayer: PrayerType }
+  | { readonly type: 'attackStyle'; readonly index: number }
   | { readonly type: 'use'; readonly inventoryIndex: number }
   | { readonly type: 'equip'; readonly inventoryIndex: number; readonly itemId: number }
   | { readonly type: 'click'; readonly target: GodflyTarget };
@@ -18,6 +21,8 @@ export type GodflyInput =
  */
 const FLARE_GEAR: readonly number[] = [29594, 31106, 12002];
 const YAMA_GEAR: readonly number[] = [29589, 24417, 22981, 29804];
+/** The Obligator loadout's: the one melee weapon, so another carried beside it is left alone. */
+const OBLIGATOR_GEAR: readonly number[] = [34715, 22981, 29804];
 /** Cast again before the plan ahead runs past the end of the last one. */
 const MARK_RECAST_TICKS = 15;
 
@@ -31,7 +36,7 @@ const RESTORE_AT_PRAYER = 60;
 /**
  * What the Yama Godfly Guide's auto mode does while this tick shows, in order: the guide's own due
  * click, and what the guide leaves to the player (Mark of Darkness, the protection prayer against the
- * shot in the air, the switch for flares, and potions under the contract). Empty whenever the
+ * shot in the air, the Obligator's 5-tick Thrust, the switch for flares, and potions under the contract). Empty whenever the
  * guide is not guiding.
  */
 export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[] {
@@ -44,6 +49,13 @@ export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[]
   const prayer = protectionAgainst(state.encounter);
   if (prayer && prayer !== state.activePrayer) inputs.push({ type: 'protect', prayer });
 
+  const { weapon } = state.playerEquipment;
+  if (obligatorMotion(weapon, state.selectedAttackStyleIndex) === 'smash') {
+    const { styles } = getWeaponCategory(weapon);
+    const index = styles.findIndex(({ name, combatStyle }) => name === 'Thrust' && combatStyle === 'Aggressive');
+    inputs.push({ type: 'attackStyle', index });
+  }
+
   // Before the click, which a switch or a sip made after it would cancel.
   if (state.encounter.kind === 'yama_p3_glyphic') {
     const inventoryIndex = potionToDrink(state, cues);
@@ -52,7 +64,8 @@ export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[]
   const npcId = cues[0]?.target.kind === 'npc' ? cues[0].target.npcId : null;
   if (npcId !== null) {
     const isBoss = state.npcs.some((npc) => npc.id === npcId && npc.role === 'boss');
-    const gear = isBoss ? YAMA_GEAR : FLARE_GEAR;
+    const yamaGear = hasObligator(state) ? OBLIGATOR_GEAR : YAMA_GEAR;
+    const gear = isBoss ? yamaGear : FLARE_GEAR;
     state.inventory.forEach((item, inventoryIndex) => {
       if (item && gear.includes(item.id)) inputs.push({ type: 'equip', inventoryIndex, itemId: item.id });
     });

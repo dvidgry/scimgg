@@ -12,6 +12,7 @@ interface UseYamaGodflyAutoplayParams {
   readonly onTileClick: (tile: Coordinate, ctrlKey?: boolean, npcId?: string | null, action?: 'Attack') => void;
   readonly onEquipFromInventory: (inventoryIndex: number) => void;
   readonly onUseItem: (inventoryIndex: number) => void;
+  readonly onAttackStyleChange: (index: number) => void;
   readonly onPrayerChange: (prayer: PrayerType) => void;
   readonly onMarkOfDarknessCast: () => void;
 }
@@ -36,10 +37,12 @@ export function useYamaGodflyAutoplay(params: UseYamaGodflyAutoplayParams): void
     if (played?.engine === engine && played.runAttempt === runAttempt && played.tick === tick) return;
     playedRef.current = { engine, runAttempt, tick };
 
-    const { onTileClick, onEquipFromInventory, onUseItem, onPrayerChange, onMarkOfDarknessCast } = paramsRef.current;
+    const { onTileClick, onEquipFromInventory, onUseItem, onAttackStyleChange, onPrayerChange, onMarkOfDarknessCast } =
+      paramsRef.current;
     for (const input of yamaGodflyInputs(simulationState)) {
       if (input.type === 'castMarkOfDarkness') onMarkOfDarknessCast();
       else if (input.type === 'protect') onPrayerChange(input.prayer);
+      else if (input.type === 'attackStyle') onAttackStyleChange(input.index);
       else if (input.type === 'use') onUseItem(input.inventoryIndex);
       else if (input.type === 'equip') onEquipFromInventory(input.inventoryIndex);
       else if (input.target.kind === 'tile') onTileClick(input.target.tile);
