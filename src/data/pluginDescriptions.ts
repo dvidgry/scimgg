@@ -23,6 +23,7 @@ export const PLUGIN_DESCRIPTIONS = {
   tzhaarHpTracker: "Writes each monster's hitpoints over it and marks it alive or dead.",
   setTimer: "Times Zuk's sets by hand.",
   vardorvisAdditions: "Hides Vardorvis' pillars and floor clutter, and restyles his head's projectiles.",
+  yamaGodflyGuide: 'Marks where and when to click for the Godfly melee method.',
   yamaMeleeCounter: "Counts down to Yama's next attack, red when standing beside him means a melee.",
   // The general list, in panel order.
   animationSmoothing: 'Smooths the animations of players, NPCs and objects.',

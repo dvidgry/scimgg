@@ -1,6 +1,7 @@
 import { isYamaSnapshot } from '../../core/encounters/snapshot';
 import type { GameEvent } from '../../core/events/types';
 import { getFireballDangerTiles } from '../../encounters/yamaP3/fireball';
+import { yamaGodflyCues } from '../../encounters/yamaP3/godflyGuide';
 import { yamaMeleeCounterFor } from '../../encounters/yamaP3/meleeCounter';
 import { YAMA_ENCOUNTER_RENDER_CONFIG } from '../../encounters/yamaP3/renderConfig';
 import { VOID_FLARE_PRELOAD_IDS } from '../../encounters/yamaP3/spotAnims';
@@ -20,7 +21,7 @@ import type { NpcOverheadNumber } from '../overlay/UIOverlayRenderer';
 import { npcGroundZ } from '../shared/renderUtils';
 import type { NpcRenderConfig } from './encounterRenderConfig';
 import { SceneCompositor, Z_LAYERS } from './SceneCompositor';
-import type { RenderContext, SceneOptions } from './types';
+import type { ClickCue, RenderContext, SceneOptions } from './types';
 import { describeYamaPrimaries, YamaReplayIndex } from './yamaReplayIndex';
 
 const YAMA_COLORS = {
@@ -62,6 +63,7 @@ export class YamaSceneCompositor extends SceneCompositor {
   private _fadedDamageHistoryLen = 0;
   private cachedWaveConfig: WaveConfig | undefined = undefined;
   private flareFrame: number | undefined;
+  private godflyCues: { readonly key: string; readonly cues: readonly ClickCue[] } | null = null;
 
   constructor() {
     super();
@@ -234,6 +236,27 @@ export class YamaSceneCompositor extends SceneCompositor {
     if (debugFlags?.fireballDangerTiles) {
       this.buildFireballDangerTileOverlays(queue, projection, simulationState, is2D);
     }
+  }
+
+  /**
+   * The Yama Godfly Guide plugin's clicks, planned once a tick: a click made while the tick shows changes
+   * the attack target at once, and must not move the cue it answers before the tick acts on it.
+   */
+  protected override clickCues(simulationState: SimulationState, options: SceneOptions): readonly ClickCue[] {
+    if (!options.showYamaGodflyGuide) return [];
+    const { currentTick, playerPosition, playerNextAttackTick, npcs, encounter, isAlive } = simulationState;
+    const sets = isYamaSnapshot(encounter) ? encounter.visuals.fireballStates : [];
+    const key = JSON.stringify([
+      encounter.kind,
+      currentTick,
+      playerPosition,
+      playerNextAttackTick,
+      isAlive,
+      npcs.map(({ id, alive }) => [id, alive]),
+      sets.map(({ centerPosition, angle }) => [centerPosition, angle]),
+    ]);
+    if (this.godflyCues?.key !== key) this.godflyCues = { key, cues: yamaGodflyCues(simulationState) ?? [] };
+    return this.godflyCues.cues;
   }
 
   /** The Yama Melee Counter plugin: ticks to his next attack, red when it is time to be out of his melee range. */

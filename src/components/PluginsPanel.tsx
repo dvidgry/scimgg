@@ -375,6 +375,8 @@ interface PluginsPanelProps {
   entityHider: EntityHiderOptions;
   onEntityHiderOptionToggle: (option: keyof EntityHiderOptions) => void;
   tzhaarHpTrackerEnabled: boolean;
+  yamaGodflyGuideEnabled: boolean;
+  onYamaGodflyGuideToggle: () => void;
   yamaMeleeCounterEnabled: boolean;
   onYamaMeleeCounterToggle: () => void;
   tobMistakesEnabled: boolean;
@@ -1294,6 +1296,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   entityHider,
   onEntityHiderOptionToggle,
   tzhaarHpTrackerEnabled,
+  yamaGodflyGuideEnabled,
+  onYamaGodflyGuideToggle,
   yamaMeleeCounterEnabled,
   onYamaMeleeCounterToggle,
   tobMistakesEnabled,
@@ -1363,6 +1367,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showLeviathanAdditions = isEncounterPluginShown('leviathanAdditions', encounterKind);
   const showVardorvisAdditions = isEncounterPluginShown('vardorvisAdditions', encounterKind);
   const showTobMistakes = isEncounterPluginShown('tobMistakes', encounterKind);
+  const showYamaGodflyGuide = isEncounterPluginShown('yamaGodflyGuide', encounterKind);
   const showYamaMeleeCounter = isEncounterPluginShown('yamaMeleeCounter', encounterKind);
   const hasEncounterPlugins =
     showHpTracker ||
@@ -1372,6 +1377,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showLeviathanAdditions ||
     showVardorvisAdditions ||
     showTobMistakes ||
+    showYamaGodflyGuide ||
     showYamaMeleeCounter;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
   // A pick made before the layout changed would otherwise sit armed behind the disabled slots and
@@ -1701,6 +1707,18 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
               >
                 <VardorvisAdditionsSettings options={vardorvisAdditions} onChange={onVardorvisAdditionsChange} />
               </PluginRow>
+            )}
+
+            {showYamaGodflyGuide && (
+              <PluginRow
+                label="Yama Godfly Guide"
+                pluginKey="yamaGodflyGuide"
+                scope={ENCOUNTER_PLUGINS.yamaGodflyGuide.label}
+                isOn={yamaGodflyGuideEnabled}
+                onToggle={onYamaGodflyGuideToggle}
+                expanded={expandedPlugins.yamaGodflyGuide}
+                onToggleExpand={() => toggleExpand('yamaGodflyGuide')}
+              />
             )}
 
             {showYamaMeleeCounter && (

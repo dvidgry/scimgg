@@ -1,0 +1,54 @@
+# The Godfly method (Yama phase 3, melee)
+
+What the Yama Godfly Guide plugin (`src/encounters/yamaP3/godflyGuide.ts`) tells the player to do.
+The method is RedEyeJedi's; the fight's own rules are in [yama-facts-spec.md](yama-facts-spec.md).
+
+## Sources
+
+- Video: <https://www.youtube.com/watch?v=jQhK99clzaA>, the explanation (0:48 to 6:57) and an unpaused
+  run (from 14:10), read one frame a tick.
+- Tiles: <https://pastebin.com/AXCGF6EW>, also in the app as the tile pack `yama_p3_godfly`.
+- Wiki: <https://oldschool.runescape.wiki/w/Yama/Strategies>, the Godfly tab.
+
+## Tiles
+
+Yama covers x 29 to 33 and y 28 to 32.
+
+| Tile | Use |
+| --- | --- |
+| 30, 33 | Hit spot |
+| 30, 35 | Step-back, out of his melee range |
+| 31, 32 | Inside his north edge: a click on him from here steps out to 31, 33 and hits |
+| 32, 34 | Second dodge tile, and the early wave skip |
+| 30, 34 | One back from the hit spot |
+| 29, 33 | One west of the hit spot |
+
+## Route
+
+Ticks are when the step or hit happens, the click being made while the tick before shows. B is his beat.
+
+- **Between crashes:** out on 30, 35 at B, in for hits 4 ticks apart, out again by the next beat.
+- **Vertical fireballs first:** hit from 30, 33 on B+2; 31, 32 on B+5; hit from 31, 33 on B+6; 32, 34 on
+  B+7; hit from 32, 33 on B+9 and B+12; out.
+- **Horizontal fireballs first:** hit from 30, 33 on B+2; 30, 34 on B+5; hit from 30, 33 on B+8; 29, 33 on
+  B+9; hit on B+11; out.
+- **Early wave skip** (beats 39, 109, ...): 32, 34 on the beat, hit from 32, 33, then across to 30, 33.
+- **Void flares:** from 30, 35 with the preset's staff, gauntlets and occult, then back to Yama.
+
+Each fireball set explodes one tile beside the player, a perfect dodge with Mark of Darkness up, which
+takes a tick off the attack cooldown. The hit ticks above count on it.
+
+## How the guide applies it
+
+It replans on every tick from the published state, so a late hit or a missed click moves the cues
+rather than leaving them behind. Only the tiles of a burst are fixed, because each set is aimed at where
+the player stood. A player off the route is sent round the hazards to the step-back tile first.
+
+## Limits
+
+- It is for the normal fight without a contract, played as Player 1. As Player 2 the crash angles differ,
+  and the guide only keeps the player clear of them.
+- It cues no gear or prayer switches. It assumes a melee weapon is worn when Yama is clicked: with the
+  staff still on, the click casts from range instead of stepping in.
+- A walk already under way to a tile more than one tick off is not in the published state, so a cue given
+  during it can come too late.

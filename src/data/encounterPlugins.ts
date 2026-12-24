@@ -20,6 +20,8 @@ export const ENCOUNTER_PLUGINS = {
   vardorvisAdditions: { encounters: ['vardorvis'], label: 'Vardorvis' },
   // The timer itself runs on wave 69 only (useZukSetTimer).
   setTimer: { encounters: ['inferno'], label: 'Inferno, Zuk wave' },
+  // The Godfly melee method, planned from his fight's own state (encounters/yamaP3/godflyGuide.ts).
+  yamaGodflyGuide: { encounters: ['yama_p3'], label: 'Yama, no contract' },
   // Counts from the attack pattern only Yama's snapshot publishes (encounters/yamaP3/meleeCounter.ts).
   yamaMeleeCounter: { encounters: ['yama_p3'], label: 'Yama' },
 } as const satisfies Record<string, { readonly encounters: readonly string[]; readonly label: string }>;

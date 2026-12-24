@@ -852,6 +852,11 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
     description: "Stops drawing the unnamed decorations on the arena's floor. Tendrils, axes and cracks stay drawn.",
     keywords: ['ground objects', 'floor clutter', 'decorations', 'clean floor', 'object hider'],
   }),
+  plugin('yamaGodflyGuide', 'Yama Godfly Guide', {
+    availability: 'At Yama, without a contract',
+    whenUnavailable: { reason: 'Available at Yama.' },
+    keywords: ['yama', 'melee yama', 'godfly', 'fly method', 'where to click', 'tile guide', 'route', 'highlights'],
+  }),
   plugin('yamaMeleeCounter', 'Yama Melee Counter', {
     availability: 'At Yama',
     whenUnavailable: { reason: 'Available at Yama.' },
