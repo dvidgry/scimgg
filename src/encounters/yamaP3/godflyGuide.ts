@@ -29,7 +29,7 @@ import { isWaveTile } from './waves';
  * tiles stood on during a burst and in the early wave skip are the method's own.
  *
  * Under the Contract of Glyphic Attenuation his beats and bursts are the same but the waves after the
- * first of each group come later and jittered: the square skip never fits them, so they are planned.
+ * first of each group come later and jittered, so their skip is a simpler one of its own.
  */
 export type GodflyTarget =
   | { readonly kind: 'tile'; readonly tile: Coordinate }
@@ -116,6 +116,8 @@ const AXIS_FREE_OFFSET = 4;
 const EARLY_SKIP_TILES: readonly Coordinate[] = [[32, 34], [32, 33], HIT_TILE];
 /** That beat, after the crash's. */
 const EARLY_SKIP_BURST_OFFSET = 14;
+/** Where the arms of the contract's waves can cross: a column over when only one of them is late. */
+const STRAIGHT_SKIP_COLUMNS: readonly number[] = [30, 29, 31];
 
 /** How many clicks ahead to show at most, when they come on ticks in a row. */
 const MAX_CUES = 3;
@@ -189,8 +191,8 @@ interface Situation {
   readonly meleeEnabled: boolean;
   readonly sets: readonly CrashSet[];
   readonly burst: Burst | null;
-  /** His beat the early wave skip starts on, while the player can still take it. */
-  readonly earlySkipBeat: number | null;
+  /** Where to end each tick of a wave skip, by tick. */
+  readonly skipTiles: ReadonlyMap<number, Coordinate>;
   readonly yamaId: ActorId;
   readonly flares: readonly NpcSnapshot[];
   /** From this tick on, flares come before Yama. */
@@ -220,7 +222,7 @@ export function yamaGodflyCues(state: SimulationState): readonly GodflyCue[] | n
     const recovery = planClicks(situation, true);
     if (recovery.cost < plan.cost || !isMethodTile(plan.tile)) plan = recovery;
   }
-  return cuesOf(plan);
+  return cuesOf(plan, situation);
 }
 
 function readSituation(state: SimulationState): Situation | null {
@@ -270,7 +272,7 @@ function readSituation(state: SimulationState): Situation | null {
     meleeEnabled: mechanics.yamaMelee === true,
     sets: [...liveSets, ...(burst ? comingSets(burst, tick) : [])],
     burst,
-    earlySkipBeat: flares.length === 0 ? readEarlySkip(state, pattern, isWave) : null,
+    skipTiles: flares.length === 0 ? readWaveSkips(state, pattern, isWave) : new Map(),
     yamaId: yama.id,
     flares,
     flaresFromTick:
@@ -318,25 +320,69 @@ function readBurst(
   return offset > LAST_AIM_OFFSET ? null : { beat, axis: null, onMethod: false };
 }
 
-/** The beat of the early wave skip ahead or under way, or null while none is near or it can no longer be made. */
-function readEarlySkip(
-  { currentTick: tick, playerPosition, isRunEnabled }: SimulationState,
+/**
+ * The tiles to end each tick on through the wave skips ahead and under way, by tick. A skip that can no
+ * longer be made is left out, for the plan to find another way past the wave.
+ */
+function readWaveSkips(
+  { currentTick: tick, playerPosition, isRunEnabled, encounter }: SimulationState,
   pattern: ResolvedYamaAttackPattern,
   isWave: Situation['isWave'],
-): number | null {
-  if (!isRunEnabled) return null;
+): ReadonlyMap<number, Coordinate> {
+  const skips = new Map<number, Coordinate>();
+  if (!isRunEnabled) return skips;
+  const skipAt = encounter.kind === 'yama_p3_glyphic' ? straightSkip : squareSkip;
+  for (
+    let beat = Math.max(pattern.beatStartTick, tick - pattern.beatIntervalTicks);
+    beat <= tick + PLAN_TICKS;
+    beat++
+  ) {
+    if (!getYamaBeatInfo(beat, pattern).isBeat) continue;
+    const tiles = skipAt(beat, pattern, isWave);
+    const step = tick - beat;
+    if (!tiles || step >= tiles.length - 1) continue;
+    const canTake =
+      step < 0 ? tileDistance(playerPosition, tiles[0]) <= 2 * -step : sameTile(playerPosition, tiles[step]);
+    if (canTake) tiles.forEach((tile, index) => void skips.set(beat + index, tile));
+  }
+  return skips;
+}
+
+/** The method's skip, round the wave after the second crash of his cycle: the one that crosses the hit tile then. */
+function squareSkip(
+  beat: number,
+  pattern: ResolvedYamaAttackPattern,
+  isWave: Situation['isWave'],
+): readonly Coordinate[] | null {
   const lastStep = EARLY_SKIP_TILES.length - 1;
-  const burstBeat = burstBeatFrom(tick - EARLY_SKIP_BURST_OFFSET - lastStep + 1, pattern);
-  if (burstBeat === null) return null;
-  const beat = burstBeat + EARLY_SKIP_BURST_OFFSET;
-  // Only the wave after the second crash of his cycle crosses the hit tile then.
-  if (beat > tick + PLAN_TICKS || !isWave(HIT_TILE, beat + lastStep)) return null;
-  const step = tick - beat;
-  const canTake =
-    step < 0
-      ? tileDistance(playerPosition, EARLY_SKIP_TILES[0]) <= 2 * -step
-      : sameTile(playerPosition, EARLY_SKIP_TILES[step]);
-  return canTake ? beat : null;
+  const followsCrash = getYamaBeatInfo(beat - EARLY_SKIP_BURST_OFFSET, pattern).isFireballBeat;
+  return followsCrash && isWave(HIT_TILE, beat + lastStep) ? EARLY_SKIP_TILES : null;
+}
+
+/**
+ * The contract's skip, the easiest there is for waves whose arms are late at random: out for the beat on the
+ * column where they cross, then one click on Yama straight through. Null on a beat with no wave before the next.
+ */
+function straightSkip(
+  beat: number,
+  pattern: ResolvedYamaAttackPattern,
+  isWave: Situation['isWave'],
+): readonly Coordinate[] | null {
+  const nextBeat = beat + pattern.beatIntervalTicks;
+  const isClear = (tile: Coordinate, from: number, to: number): boolean => {
+    for (let onTick = from; onTick <= to; onTick++) if (isWave(tile, onTick)) return false;
+    return true;
+  };
+  for (const x of STRAIGHT_SKIP_COLUMNS) {
+    const outside: Coordinate = [x, STEP_BACK_TILE[1]];
+    const inside: Coordinate = [x, HIT_TILE[1]];
+    if (isClear(outside, beat + 1, nextBeat)) return null;
+    for (let crossing = beat + 1; crossing < nextBeat; crossing++) {
+      if (!isClear(outside, beat + 1, crossing) || !isClear(inside, crossing + 1, nextBeat)) continue;
+      return [...Array<Coordinate>(crossing - beat).fill(outside), inside];
+    }
+  }
+  return null;
 }
 
 /** The first Shadow Crash beat on or after `tick`. */
@@ -375,8 +421,8 @@ function comingSets({ beat, axis, onMethod }: Burst, tick: number): CrashSet[] {
 }
 
 /** The tile the method ends `tick` on, or null when it is free to choose. */
-function requiredTile({ burst, earlySkipBeat }: Situation, tick: number): Coordinate | null {
-  const skipTile = earlySkipBeat === null ? undefined : EARLY_SKIP_TILES[tick - earlySkipBeat];
+function requiredTile({ burst, skipTiles }: Situation, tick: number): Coordinate | null {
+  const skipTile = skipTiles.get(tick);
   if (skipTile) return skipTile;
   if (!burst?.onMethod) return null;
   const offset = tick - burst.beat;
@@ -548,10 +594,18 @@ function canWalkToStepBack(situation: Situation): boolean {
   }
 }
 
-function cuesOf(plan: PlanNode): GodflyCue[] {
+function cuesOf(plan: PlanNode, { tick, skipTiles }: Situation): GodflyCue[] {
   const path: PlanNode[] = [];
   for (let node: PlanNode | null = plan; node?.previous; node = node.previous) path.unshift(node);
   const clicks = path.flatMap(({ click }, ticks): GodflyCue[] => (click ? [{ target: click, ticks }] : []));
+  // Two steps out to a straight skip's column are one walk: click where it ends, not each tick of the way.
+  const walk = clicks.findIndex(({ target, ticks }, index) => {
+    const next = clicks[index + 1];
+    if (target.kind !== 'tile' || next?.target.kind !== 'tile' || next.ticks !== ticks + 1) return false;
+    const skipTile = skipTiles.get(tick + next.ticks + 1);
+    return !isMethodTile(next.target.tile) && skipTile !== undefined && sameTile(skipTile, next.target.tile);
+  });
+  if (walk !== -1) clicks.splice(walk, 2, { target: clicks[walk + 1].target, ticks: clicks[walk].ticks });
   const shown = clicks.slice(0, 1);
   for (const click of clicks.slice(1, MAX_CUES)) {
     const before = shown[shown.length - 1];

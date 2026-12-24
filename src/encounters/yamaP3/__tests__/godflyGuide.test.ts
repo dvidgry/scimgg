@@ -490,12 +490,43 @@ describe('yamaGodflyCues', () => {
         expect(run.hazards).toEqual([]);
         expect(run.perfectDodges).toBe(18);
         expect(run.flaresKilled).toBe(4);
-        expect(run.hits.length).toBeGreaterThanOrEqual(30);
+        expect(run.hits.length).toBeGreaterThanOrEqual(28);
         expectCountdownsHeld(run.cues);
       },
     );
 
-    // Seeds 3, 4 and 10 take two brews before a pair of flares.
+    it.runIf(available).each([1, 2, 3, 4, 5, 6, 7, 8])(
+      'skips every later wave the same easy way: out to one tile, wait, one click on Yama: seed %i',
+      (seed) => {
+        for (const fireballStart of ['vertical', 'horizontal'] as const) {
+          const run = follow(startFight({ kind: GLYPHIC, seed, fireballStart }), TWO_CYCLES);
+          for (const beat of [39, 46, 109, 116]) {
+            const why = `seed ${seed}, ${fireballStart}, beat ${beat}`;
+            const outside = run.tiles[beat];
+            const [x, y] = outside;
+            const crossing = run.tiles.findIndex((tile, tick) => tick > beat && tile[1] !== y);
+
+            expect(y, why).toBe(35);
+            // One tile to click on the way out, since the last click on Yama.
+            const clicksOut = clicksShown(run, beat - 4, beat - 1).filter((click) => click !== '-');
+            expect(clicksOut.slice(clicksOut.lastIndexOf('yama') + 1), why).toSatisfy(
+              (clicks: string[]) => clicks.length > 0 && clicks.every((click) => click === `${x},${y}`),
+            );
+            for (const tile of run.tiles.slice(beat, crossing)) expect(tile, why).toEqual(outside);
+            expect(clicksShown(run, beat, crossing - 1), why).toEqual([
+              ...Array<string>(crossing - 1 - beat).fill('-'),
+              'yama',
+            ]);
+            expect(run.tiles[crossing], why).toEqual([x, 33]);
+            expect(run.hits, why).toContain(crossing);
+          }
+          expect(run.melees).toEqual([]);
+          expect(run.hazards).toEqual([]);
+        }
+      },
+    );
+
+    // Fights that take two brews before a pair of flares among them.
     it.runIf(available).each([1, 3, 4, 10])(
       'auto mode wins on the hitpoints, prayer and supplies the loadout has: seed %i',
       (seed) => {

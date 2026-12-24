@@ -66,13 +66,16 @@ source gives the method's route there, so this one is the guide's own, planned b
 
 - **The same:** his beats, and the crash bursts' tiles and dodges.
 - **The waves:** all three come from the first cycle, and the second and third of each group a tick later
-  than normal or two (they cross 30, 33 on ticks 42 or 43 and 49 or 50, +70k). The square skip does not fit
-  them. After the beat it is in for a hit, then round each arm of the wave as it passes, which goes a few
-  different ways depending on which arms are late.
+  than normal or two, each arm by itself. The square skip does not fit them.
+- **The skip for those two** (beats 39 and 46, +70k): out for the beat on the marked tile, stand still, then
+  one click on Yama, which walks straight in through the wave and hits. The tile is where the arms cross:
+  30, 35 when both are on time or both late, 29, 35 or 31, 35 when one is. The step in is on B+4, or B+3 when
+  both arms are on time. It is chosen for being easy, over a quicker route that steps in for a hit first and
+  makes the fight about a tenth shorter. Of all the ways through in one step, none allows a click a tick late.
 - **Flares:** the loadout's purging staff alone kills each in one cast with Mark of Darkness up, through the
   contract's damage bonus.
 
-The fight is about 600 to 1200 ticks without boosts, too long for the player's own hitpoints and prayer, so
+The fight is about 650 to 1200 ticks without boosts, too long for the player's own hitpoints and prayer, so
 auto mode also drinks the loadout's potions, which cost no attack time: Saradomin brews when low, and Sanfew
 serums for prayer and after each brew. Two brews in a row leave less than the 82 Magic that Dark Demonbane
 needs, and the flares then explode.
