@@ -56,12 +56,30 @@ click is known yet, as on the tick before a burst shows which way it falls.
 An option under the plugin, off by default (`godflyAutoplay.ts`, `useYamaGodflyAutoplay.ts`). It makes the
 guide's due click as each tick shows, through the handlers the player's own clicks use, and does what the
 guide leaves to the player: Mark of Darkness, the protection prayer against each shot, and the Melee
-loadout's switch for flares. It uses no special attack, boost prayer or food. It needs the clock to run by
-itself, and does nothing in a replay or a lesson.
+loadout's switch for flares. It uses no special attack or boost prayer, and potions only under the contract
+below. It needs the clock to run by itself, and does nothing in a replay or a lesson.
+
+## Glyphic Attenuation
+
+An option under the plugin, off by default, has the guide and its auto mode work in that contract too. No
+source gives the method's route there, so this one is the guide's own, planned by the simulator's rules:
+
+- **The same:** his beats, and the crash bursts' tiles and dodges.
+- **The waves:** all three come from the first cycle, and the second and third of each group a tick later
+  than normal or two (they cross 30, 33 on ticks 42 or 43 and 49 or 50, +70k). The square skip does not fit
+  them. After the beat it is in for a hit, then round each arm of the wave as it passes, which goes a few
+  different ways depending on which arms are late.
+- **Flares:** the loadout's purging staff alone kills each in one cast with Mark of Darkness up, through the
+  contract's damage bonus.
+
+The fight is about 600 to 1200 ticks without boosts, too long for the player's own hitpoints and prayer, so
+auto mode also drinks the loadout's potions, which cost no attack time: Saradomin brews when low, and Sanfew
+serums for prayer and after each brew. Two brews in a row leave less than the 82 Magic that Dark Demonbane
+needs, and the flares then explode.
 
 ## Limits
 
-- It is for the normal fight without a contract, played as Player 1. As Player 2 the crash angles differ,
+- It is for the normal fight and Glyphic Attenuation, played as Player 1. As Player 2 the crash angles differ,
   and the guide only keeps the player clear of them.
 - It cues no gear or prayer switches. It assumes a melee weapon is worn when Yama is clicked: with the
   staff still on, the click casts from range instead of stepping in.

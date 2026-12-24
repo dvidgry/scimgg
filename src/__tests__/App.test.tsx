@@ -1674,6 +1674,27 @@ describe('App Yama plugins', () => {
     expect(playing()).toBe(false);
   }, 30000);
 
+  it('guides and plays Glyphic Attenuation only with its option on', async () => {
+    const guide = { yamaGodflyGuideEnabled: true, yamaGodflyGuideAuto: true };
+    const playing = () => godflyAutoplay.mock.lastCall?.[0].enabled;
+    localStorage.setItem('osrs-yama-settings', JSON.stringify(guide));
+    await enter('/yama/glyphic-attenuation');
+    expect([shown('showYamaGodflyGuide'), playing()]).toEqual([false, false]);
+    fireEvent.click(screen.getByTitle('Open Plugins'));
+    const row = within(
+      document.querySelector<HTMLElement>('[data-search-id="plugins.yamaGodflyGuide"]') ?? expect.fail('Missing row'),
+    );
+    fireEvent.click(row.getByRole('button', { name: /Yama Godfly Guide/ }));
+    fireEvent.click(row.getByRole('checkbox', { name: 'Glyphic Attenuation' }));
+    expect([shown('showYamaGodflyGuide'), playing()]).toEqual([true, true]);
+
+    // The normal fight needs only the guide's own switch.
+    cleanup();
+    localStorage.setItem('osrs-yama-settings', JSON.stringify(guide));
+    await enter('/yama');
+    expect([shown('showYamaGodflyGuide'), playing()]).toEqual([true, true]);
+  }, 30000);
+
   it.each(PLUGINS)('$key is off in another fight, whatever its switch says', async ({ key, option }) => {
     localStorage.setItem('osrs-yama-settings', JSON.stringify({ [`${key}Enabled`]: true }));
     await enter('/awakened-vardorvis/');

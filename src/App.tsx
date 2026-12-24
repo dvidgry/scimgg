@@ -406,6 +406,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickEnabled,
     yamaGodflyGuideEnabled,
     yamaGodflyGuideAuto,
+    yamaGodflyGuideGlyphic,
     yamaMeleeCounterEnabled,
     visualTicksEnabled,
     visualTicks,
@@ -1974,11 +1975,14 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
   });
   const { handleTileClick, handleTakeGroundItem, handleLocInteraction, armSpell, introFadeFading } =
     viewportInteraction;
+  const showYamaGodflyGuide =
+    yamaGodflyGuideEnabled &&
+    isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
+    (yamaGodflyGuideGlyphic || settledEncounterKind !== 'yama_p3_glyphic');
   useYamaGodflyAutoplay({
     enabled:
-      yamaGodflyGuideEnabled &&
+      showYamaGodflyGuide &&
       yamaGodflyGuideAuto &&
-      isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
       // Stepping by hand, a click is also the step, so one would set off the next.
       clockAutoAdvances &&
       !replay.replayMode &&
@@ -1989,6 +1993,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     simulationState,
     onTileClick: handleTileClick,
     onEquipFromInventory: handleEquipFromInventory,
+    onUseItem: handleUseItem,
     onPrayerChange: handlePrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
   });
@@ -3615,9 +3620,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             entityHider={entityHiderEnabled ? entityHider : null}
                             tzhaarHpTracker={activeTzhaarHpTracker}
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
-                            showYamaGodflyGuide={
-                              yamaGodflyGuideEnabled && isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind)
-                            }
+                            showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
                               yamaMeleeCounterEnabled &&
                               isEncounterPluginShown('yamaMeleeCounter', settledEncounterKind)
@@ -4006,6 +4009,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onYamaGodflyGuideToggle={() => updateSetting('yamaGodflyGuideEnabled', !yamaGodflyGuideEnabled)}
             yamaGodflyGuideAuto={yamaGodflyGuideAuto}
             onYamaGodflyGuideAutoToggle={() => updateSetting('yamaGodflyGuideAuto', !yamaGodflyGuideAuto)}
+            yamaGodflyGuideGlyphic={yamaGodflyGuideGlyphic}
+            onYamaGodflyGuideGlyphicToggle={() => updateSetting('yamaGodflyGuideGlyphic', !yamaGodflyGuideGlyphic)}
             yamaMeleeCounterEnabled={yamaMeleeCounterEnabled}
             onYamaMeleeCounterToggle={() => updateSetting('yamaMeleeCounterEnabled', !yamaMeleeCounterEnabled)}
             visualTicksEnabled={visualTicksEnabled}

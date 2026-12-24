@@ -529,6 +529,8 @@ export interface PersistedSettings {
   yamaGodflyGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
   yamaGodflyGuideAuto: boolean;
+  /** The guide, and its auto mode, work under the Contract of Glyphic Attenuation too. */
+  yamaGodflyGuideGlyphic: boolean;
   yamaMeleeCounterEnabled: boolean;
   visualTicksEnabled: boolean;
   visualTicks: VisualTicksOptions;
@@ -862,6 +864,7 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   prayerFlickPosition: DEFAULT_PRAYER_FLICK_POSITION,
   yamaGodflyGuideEnabled: false,
   yamaGodflyGuideAuto: false,
+  yamaGodflyGuideGlyphic: false,
   yamaMeleeCounterEnabled: true,
   visualTicksEnabled: false,
   visualTicks: DEFAULT_VISUAL_TICKS_OPTIONS,
@@ -1400,6 +1403,7 @@ const PersistedSettingsShape = {
   prayerFlickPosition: z.unknown().transform(parseStoredPosition),
   yamaGodflyGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled),
   yamaGodflyGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto),
+  yamaGodflyGuideGlyphic: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideGlyphic),
   yamaMeleeCounterEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaMeleeCounterEnabled),
   visualTicksEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.visualTicksEnabled),
   visualTicks: z.unknown().transform(parseVisualTicksOptions),
