@@ -170,7 +170,14 @@ export interface GroundItemLoaderSource {
 }
 
 import { type DiscontinuityReason, detectTimelineDiscontinuity } from './timelineDiscontinuity';
-import type { NpcHitTestData, RenderContext, SceneCutsceneFrame, SceneOptions, TextureIndexMapper } from './types';
+import type {
+  ClickCue,
+  NpcHitTestData,
+  RenderContext,
+  SceneCutsceneFrame,
+  SceneOptions,
+  TextureIndexMapper,
+} from './types';
 
 export const COLORS = {
   background: rgbaFromHex('#0a0b10'),
@@ -186,6 +193,14 @@ export const COLORS = {
 
 /** A tile cue the render config lists in `floorSpotAnimIds`. */
 const FLOOR_TILE_STYLE: SpotAnimStyle = { depthBias: FLOOR_EFFECT_DEPTH_BIAS };
+
+/** Brightness as well as fill tells the click due now from the one to come. */
+const CLICK_CUE_COLORS = { next: '#ffd400', due: '#00ff00', wait: '#ffffff' } as const;
+const CLICK_CUE_FILL_ALPHA = 0.45;
+const CLICK_CUE_WIDTH = 3;
+/** Twice the RuneScape fonts' 16px, so their pixels stay whole. */
+const CLICK_CUE_FONT_SIZE = 32;
+const CLICK_CUE_WAIT_FONT_SIZE = 16;
 
 /** One highlight to draw on one NPC, whichever plugin asked for it. */
 interface NpcHighlightDraw {
@@ -1565,6 +1580,14 @@ export class SceneCompositor {
     _simulationState: SimulationState,
   ): void {}
 
+  /**
+   * The clicks a plugin of this encounter asks for on the displayed tick, the first due first: empty when
+   * it asks the player to wait, null when none is guiding them.
+   */
+  protected clickCues(_simulationState: SimulationState, _options: SceneOptions): readonly ClickCue[] | null {
+    return null;
+  }
+
   /** Numbers this encounter shows over its NPCs' heads this frame. */
   protected npcOverheadNumbers(
     _simulationState: SimulationState,
@@ -2583,6 +2606,14 @@ export class SceneCompositor {
     if (hidingPlugins.tzhaarHpTracker && hidingPlugins.tzhaarHpTracker.highlightStyle !== 'none') {
       this.buildTzhaarHighlights(queue, projection, hidingPlugins.tzhaarHpTracker, markableNpcs, is2D);
     }
+    this.buildClickCues(
+      queue,
+      projection,
+      this.clickCues(simulationState, options),
+      simulationState,
+      markableNpcs,
+      is2D,
+    );
     if (!is2D) {
       this.cues.update(
         {
@@ -3450,6 +3481,100 @@ export class SceneCompositor {
     }
   }
 
+  /** One marked tile, drawn as the player's own tile markers are and after them: outlined, and filled where `fillAlpha` is over 0. */
+  private markTile(
+    queue: RenderQueue,
+    projection: Projection2D,
+    [x, y]: readonly [number, number],
+    { hex, fillAlpha, width }: { readonly hex: string; readonly fillAlpha: number; readonly width: number },
+    is2D: boolean,
+  ): void {
+    if (is2D) {
+      queue.commands.push(
+        tilePolygonCommand(
+          projection,
+          [x, y],
+          fillAlpha > 0 ? rgbaFromHex(hex, fillAlpha) : undefined,
+          { color: rgbaFromHex(hex, 1), widthPx: width },
+          Z_LAYERS.TILE_MARKERS + 0.1,
+        ),
+      );
+      return;
+    }
+    const hsl = this.hexToPackedHsl(hex);
+    if (fillAlpha > 0) {
+      this.pushTileMesh3D(
+        queue,
+        x,
+        y,
+        hsl,
+        fillAlpha,
+        `step-mark-fill-${hsl}-${fillAlpha}`,
+        0.008,
+        Z_LAYERS.TILE_MARKERS - 0.9,
+      );
+    }
+    queue.commands.push(
+      this.createOutlineMesh3D(x, y, x, y, hsl, markerWidthWorld(width), Z_LAYERS.TILE_MARKERS + 0.1),
+    );
+  }
+
+  /**
+   * The clicks the encounter's plugin asks for ({@link clickCues}). One still to come is outlined with the
+   * ticks left on it; the one due now is filled in, an NPC over its model, with no number. With none in the
+   * ticks ahead, the player's own tile says to wait.
+   */
+  private buildClickCues(
+    queue: RenderQueue,
+    projection: Projection2D,
+    cues: readonly ClickCue[] | null,
+    { playerPosition }: SimulationState,
+    npcs: NpcSnapshot[],
+    is2D: boolean,
+  ): void {
+    if (!cues || (!is2D && !this.terrainHeights)) return;
+    const label = ([x, y]: readonly [number, number], text: string, textColor: string, fontSize: number) => {
+      const screen = is2D
+        ? projection.tileToScreen({ x: x - 0.5, y: y - 0.5 })
+        : projection.tileToScreen({ x, y, level: -getTerrainHeightInterpolated(this.terrainHeights, x, y) / 128 });
+      if (!screen) return;
+      queue.tickCounters ??= [];
+      queue.tickCounters.push({
+        screenX: screen.x,
+        screenY: screen.y,
+        text,
+        textColor,
+        fontSize,
+        bold: true,
+        key: `click-cue-${x},${y}`,
+      });
+    };
+    if (cues.length === 0) {
+      const color = CLICK_CUE_COLORS.wait;
+      this.markTile(queue, projection, playerPosition, { hex: color, fillAlpha: 0, width: CLICK_CUE_WIDTH }, is2D);
+      label([playerPosition[0] + 0.5, playerPosition[1] + 0.5], 'Wait', color, CLICK_CUE_WAIT_FONT_SIZE);
+      return;
+    }
+    for (const { target, ticks } of cues) {
+      const due = ticks === 0;
+      const color = due ? CLICK_CUE_COLORS.due : CLICK_CUE_COLORS.next;
+      let center: readonly [number, number];
+      if (target.kind === 'tile') {
+        const style = { hex: color, fillAlpha: due ? CLICK_CUE_FILL_ALPHA : 0, width: CLICK_CUE_WIDTH };
+        this.markTile(queue, projection, target.tile, style, is2D);
+        center = [target.tile[0] + 0.5, target.tile[1] + 0.5];
+      } else {
+        const npc = npcs.find(({ id, alive }) => alive && id === target.npcId);
+        if (!npc) continue;
+        const draws: NpcHighlightDraw[] = [{ npc, mode: 'trueTile', color }];
+        if (due) draws.push({ npc, mode: 'clickbox', color });
+        this.drawNpcHighlights(queue, projection, draws, is2D);
+        center = [npc.position[0] + npc.size / 2, npc.position[1] + npc.size / 2];
+      }
+      if (!due) label(center, String(ticks), color, CLICK_CUE_FONT_SIZE);
+    }
+  }
+
   /**
    * The step markers (`ctx.stepMarks`) of the displayed tick: each a tile marker on its step tile,
    * drawn as the player's own tile markers are and after them, with a gold pixel-art arrow bouncing
@@ -3467,38 +3592,10 @@ export class SceneCompositor {
     const width = clampTileWidth(ctx.options.tileMarkerWidth ?? DEFAULT_TILE_MARKER_WIDTH);
     const [playerX, playerY] = ctx.simulationState.playerPosition;
     const groundZ = (x: number, y: number) => -getTerrainHeightInterpolated(this.terrainHeights, x, y) / 128;
-    const tile = ([x, y]: readonly [number, number], hex: string, fillAlpha: number) => {
-      if (is2D) {
-        queue.commands.push(
-          tilePolygonCommand(
-            projection,
-            [x, y],
-            fillAlpha > 0 ? rgbaFromHex(hex, fillAlpha) : undefined,
-            { color: rgbaFromHex(hex, 1), widthPx: width },
-            Z_LAYERS.TILE_MARKERS + 0.1,
-          ),
-        );
-        return;
-      }
-      const hsl = this.hexToPackedHsl(hex);
-      if (fillAlpha > 0) {
-        this.pushTileMesh3D(
-          queue,
-          x,
-          y,
-          hsl,
-          fillAlpha,
-          `step-mark-fill-${hsl}-${fillAlpha}`,
-          0.008,
-          Z_LAYERS.TILE_MARKERS - 0.9,
-        );
-      }
-      queue.commands.push(
-        this.createOutlineMesh3D(x, y, x, y, hsl, markerWidthWorld(width), Z_LAYERS.TILE_MARKERS + 0.1),
-      );
-    };
     const drawing = stepMarkDrawing(input, tick, [playerX, playerY]);
-    for (const { tile: at, hex, fillAlpha } of drawing.tiles) tile(at, hex, fillAlpha);
+    for (const { tile, hex, fillAlpha } of drawing.tiles) {
+      this.markTile(queue, projection, tile, { hex, fillAlpha, width }, is2D);
+    }
     // The wall clock, not the scene's: the arrow keeps bouncing while the fight is held or paused.
     const clock = performance.now();
     this.stepArrowPops.prune(clock);

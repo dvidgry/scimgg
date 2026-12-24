@@ -274,8 +274,8 @@ describe('QuickSearch', () => {
     expect(row(/^Yama/).getByText('Lessons')).toBeVisible();
     expect(row(/^TzKal-Zuk/).queryByLabelText('Lessons available')).toBeNull();
     type('yama');
-    // The fight, not the Yama Melee Counter plugin beside it.
-    expect(row(/^Yama(?! Melee Counter)/).getByLabelText('Lessons available')).toBeVisible();
+    // The fight, not its plugins beside it.
+    expect(row(/^Yama(?! Godfly Guide| Melee Counter)/).getByLabelText('Lessons available')).toBeVisible();
     expect(row(/^Forfeit Breath/).queryByLabelText('Lessons available')).toBeNull();
   });
 
@@ -283,6 +283,8 @@ describe('QuickSearch', () => {
     const { props } = renderSearch();
     type('yama');
     expect(selectedTitle()).toBe('Yama');
+    fireEvent.keyDown(field(), { key: 'ArrowDown' });
+    expect(selectedTitle()).toBe('Yama Godfly Guide');
     fireEvent.keyDown(field(), { key: 'ArrowDown' });
     expect(selectedTitle()).toBe('Yama Melee Counter');
     fireEvent.keyDown(field(), { key: 'ArrowDown' });

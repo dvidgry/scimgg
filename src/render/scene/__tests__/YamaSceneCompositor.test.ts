@@ -25,6 +25,7 @@ import type { SimulationState } from '../../../types/simulation';
 import { log } from '../../../util/Logger';
 import type { Projection2D } from '../../core/camera';
 import type { RenderQueue } from '../../core/commands';
+import { rgbaFromHex } from '../../core/types';
 import type { FightStartCountdownPhase, SceneObjectFrameContext } from '../../graphics/sceneObjectTypes';
 import { NpcInstanceManager, PRIMARY_NPC_ACTOR_ID } from '../../npc/NpcInstanceManager';
 import { SceneCompositor } from '../SceneCompositor';
@@ -204,6 +205,112 @@ describe('SceneCompositor terrain loading', () => {
     await load;
 
     expect(yama.isTerrainLoaded()).toBe(false);
+  });
+});
+
+describe('Yama Godfly Guide plugin', () => {
+  const NEXT = rgbaFromHex('#ffd400');
+  const DUE = rgbaFromHex('#00ff00');
+  const WAIT = rgbaFromHex('#ffffff');
+  const built: SceneCompositor[] = [];
+  afterEach(() => {
+    for (const scene of built.splice(0)) scene.dispose();
+  });
+
+  /** The fight on `tick`, the player having stood on `at` since it began. */
+  function fightOn(tick: number, at: [number, number]): SimulationState {
+    const engine = new SimulationEngine({ encounter: new YamaEncounter(), startPos: at });
+    while (engine.getState().currentTick < tick) engine.advanceTick(at);
+    return engine.getState();
+  }
+
+  /** Tick 6, on the hit tile and attacking him, before the first fireballs show which way they fall. */
+  function holding(): SimulationState {
+    const engine = new SimulationEngine({ encounter: new YamaEncounter(), startPos: [30, 35] });
+    for (let tick = 1; tick <= 5; tick++) engine.advanceTick([30, 35]);
+    engine.applyAction({ type: 'attackTarget', targetId: 'yama' });
+    engine.advanceTick([30, 33]);
+    return engine.getState();
+  }
+
+  /** The guide's tiles in one color, and every number it puts over the floor. */
+  function drawn(state: SimulationState, showYamaGodflyGuide = true, scene = yamaScene()) {
+    const context = {
+      simulationState: state,
+      events: [],
+      interpolatedTick: state.currentTick,
+      speedMultiplier: 1,
+      options: { ...SCENE_OPTIONS, renderMode: '2d' as const, showYamaGodflyGuide },
+      interaction: { hoveredTile: null, targetTile: null },
+    };
+    const queue = scene.build(context, projection, { width: 800, height: 600, dpr: 1 });
+    const outlined = (color: typeof DUE) => [
+      ...new Set(
+        queue.commands.flatMap((command) =>
+          command.kind === 'poly2d' && command.stroke && sameColor(command.stroke.color, color)
+            ? [`${command.points[0].x / 10},${command.points[0].y / 10}${command.fill ? ' filled' : ''}`]
+            : [],
+        ),
+      ),
+    ];
+    return {
+      due: outlined(DUE),
+      next: outlined(NEXT),
+      wait: outlined(WAIT),
+      numbers: (queue.tickCounters ?? []).map(({ text, screenX, screenY }) => ({ text, screenX, screenY })),
+    };
+  }
+  const sameColor = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
+
+  function yamaScene(): YamaSceneCompositor {
+    const scene = new YamaSceneCompositor();
+    scene.setEncounterRenderConfig(YAMA_ENCOUNTER_RENDER_CONFIG);
+    built.push(scene);
+    return scene;
+  }
+
+  const FOOTPRINT = Array.from({ length: 25 }, (_, index) => `${29 + Math.floor(index / 5)},${28 + (index % 5)}`);
+
+  it('marks Yama when the click due is on him, and the tile after it with the ticks left', () => {
+    // In for a hit, then out to the step-back tile for his first beat.
+    const { due, next, numbers } = drawn(fightOn(0, [30, 35]));
+    expect(due.sort()).toEqual([...FOOTPRINT].sort());
+    expect(next).toEqual(['30,35']);
+    expect(numbers).toEqual([{ text: '1', screenX: 300, screenY: 350 }]);
+  });
+
+  it('fills in the tile due, and outlines him with the ticks left until he is', () => {
+    const { due, next, numbers } = drawn(fightOn(3, [30, 33]));
+    expect(due).toEqual(['30,35 filled']);
+    expect(next.sort()).toEqual([...FOOTPRINT].sort());
+    expect(numbers).toEqual([{ text: '1', screenX: 310, screenY: 300 }]);
+  });
+
+  it('holds the cue still when the click it asks for is made, until the tick acts on it', () => {
+    const state = fightOn(0, [30, 35]);
+    const scene = yamaScene();
+    const before = drawn(state, true, scene);
+    expect(drawn({ ...state, attackTarget: 'yama' }, true, scene)).toEqual(before);
+  });
+
+  it('draws nothing while it is off', () => {
+    const nothing = { due: [], next: [], wait: [], numbers: [] };
+    expect(drawn(fightOn(3, [30, 33]), false)).toEqual(nothing);
+    expect(drawn(holding(), false)).toEqual(nothing);
+  });
+
+  it("says to wait on the player's own tile when there is nothing to click", () => {
+    expect(drawn(holding())).toEqual({
+      due: [],
+      next: [],
+      wait: ['30,33'],
+      numbers: [{ text: 'Wait', screenX: 300, screenY: 330 }],
+    });
+  });
+
+  it('leaves the wait out while a click is to come, and once the player is dead', () => {
+    expect(drawn(fightOn(3, [30, 33])).wait).toEqual([]);
+    expect(drawn({ ...holding(), isAlive: false })).toEqual({ due: [], next: [], wait: [], numbers: [] });
   });
 });
 

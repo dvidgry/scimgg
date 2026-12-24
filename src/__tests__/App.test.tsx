@@ -1606,7 +1606,7 @@ describe('App offers Practice a fight restart only where there is a fight', () =
   });
 });
 
-describe('App Yama Melee Counter plugin', () => {
+describe('App Yama plugins', () => {
   afterEach(() => {
     cleanup();
     cacheBootstrapTestState.isFullyLoaded = false;
@@ -1622,25 +1622,34 @@ describe('App Yama Melee Counter plugin', () => {
     render(<HarnessApp devHarness={{ onReady: (ref) => (source.ref = ref) }} />);
     await waitFor(() => expect(source.ref?.current?.sceneKind).toBe('encounter'));
   }
-  const shown = () => arenaProps.current?.grid?.showYamaMeleeCounter;
+  const PLUGINS = [
+    { key: 'yamaMeleeCounter', option: 'showYamaMeleeCounter', on: true },
+    { key: 'yamaGodflyGuide', option: 'showYamaGodflyGuide', on: false },
+  ] as const;
+  const shown = (option: (typeof PLUGINS)[number]['option']) => arenaProps.current?.grid?.[option];
 
-  it('shows in a Yama fight until its switch is turned off, and again once it is on, saving each', async () => {
+  it.each(PLUGINS)('$key starts a Yama fight with on: $on, then follows its switch, saving each turn', async ({
+    key,
+    option,
+    on: initially,
+  }) => {
     await enter('/yama');
-    await waitFor(() => expect(shown()).toBe(true));
+    await waitFor(() => expect(shown(option)).toBe(initially));
     fireEvent.click(screen.getByTitle('Open Plugins'));
     const toggle = within(
-      document.querySelector<HTMLElement>('[data-search-id="plugins.yamaMeleeCounter"]') ?? expect.fail('Missing row'),
+      document.querySelector<HTMLElement>(`[data-search-id="plugins.${key}"]`) ?? expect.fail('Missing row'),
     ).getAllByRole('switch')[0];
-    for (const on of [false, true]) {
+    for (const on of [!initially, initially]) {
       fireEvent.click(toggle);
-      expect(shown()).toBe(on);
-      expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}').yamaMeleeCounterEnabled).toBe(on);
+      expect(shown(option)).toBe(on);
+      expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}')[`${key}Enabled`]).toBe(on);
     }
   }, 30000);
 
-  it('is off in another fight, whatever its switch says', async () => {
+  it.each(PLUGINS)('$key is off in another fight, whatever its switch says', async ({ key, option }) => {
+    localStorage.setItem('osrs-yama-settings', JSON.stringify({ [`${key}Enabled`]: true }));
     await enter('/awakened-vardorvis/');
-    expect(shown()).toBe(false);
+    expect(shown(option)).toBe(false);
   }, 30000);
 });
 

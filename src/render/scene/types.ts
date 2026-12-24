@@ -54,6 +54,8 @@ export interface SceneOptions {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  /** The Yama Godfly Guide plugin, on in a Yama fight. */
+  showYamaGodflyGuide?: boolean;
   /** The Yama Melee Counter plugin, on in a Yama fight. */
   showYamaMeleeCounter?: boolean;
   /** Where the interface covers the top of the scene, in its pixels: numbers over NPCs' heads keep clear of it. */
@@ -76,6 +78,14 @@ export interface SceneOptions {
   displayEdits?: SceneDisplayEdits | null;
   /** The encounters Explore frames in the lobby, while it is open; absent otherwise. */
   lobbyExplore?: LobbyExploreView;
+}
+
+/** A click an encounter's plugin asks for: on a tile or an NPC, `ticks` from now, 0 being while this tick shows. */
+export interface ClickCue {
+  readonly target:
+    | { readonly kind: 'tile'; readonly tile: Coordinate }
+    | { readonly kind: 'npc'; readonly npcId: string };
+  readonly ticks: number;
 }
 
 export interface InteractionState {

@@ -1,0 +1,390 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  clearResolvedArenaConfigs,
+  getArenaAllowUnboundedFallback,
+  getArenaConfig,
+  setArenaConfig,
+} from '../../../core/constants';
+import type { GameEvent } from '../../../core/events/types';
+import type { SimulationEngine } from '../../../core/SimulationEngine';
+import { EQUIPMENT_PRESETS } from '../../../data/playerPresets';
+import type { ObjTypeLoader } from '../../../rs/config/objtype/ObjTypeLoader';
+import { loadCacheLoaders } from '../../../test/helpers/real-cache';
+import { installYamaArena, yamaArenaAvailable } from '../../../test/helpers/yamaArena';
+import { createEmptyCombatSupplies } from '../../../types/encounterLoadout';
+import { createDefaultStats } from '../../../types/playerState';
+import type { Coordinate, MechanicsConfig } from '../../../types/simulation';
+import { ALL_ENCOUNTER_KINDS } from '../../registry';
+import { createSimulationEngineForNewRun, createSimulationEngineFromRunConfig } from '../../simulationEngineFactory';
+import type { YamaFireballStart } from '../constants';
+import { type GodflyCue, yamaGodflyCues } from '../godflyGuide';
+
+const LOADOUT = EQUIPMENT_PRESETS.yama_p3.melee;
+const EMBERLIGHT = 29589;
+/** The preset's switch to one-shot a flare, and the melee gear it replaces. */
+const MAGIC_GEAR = [
+  { itemId: 29594, slot: 'weapon' },
+  { itemId: 31106, slot: 'hands' },
+  { itemId: 12002, slot: 'amulet' },
+] as const;
+const MELEE_GEAR = [
+  { itemId: EMBERLIGHT, slot: 'weapon' },
+  { itemId: 22981, slot: 'hands' },
+  { itemId: 29804, slot: 'amulet' },
+] as const;
+const FIRST_FLARES = 61;
+/** Two of his cycles: every crash, wave and flare the fight repeats, the partial first cycle included. */
+const TWO_CYCLES = 145;
+
+interface FightSetup {
+  readonly fireballStart?: YamaFireballStart;
+  readonly seed?: number;
+  readonly voidFlares?: boolean;
+  readonly start?: Coordinate;
+  readonly kind?: string;
+}
+
+/** What the player does instead of the cue on a tick: nothing, or a click on another tile. */
+type Mistake = 'nothing' | Coordinate;
+
+interface Run {
+  /** Where each tick was ended, from tick 0. */
+  readonly tiles: Coordinate[];
+  readonly cues: (readonly GodflyCue[] | null)[];
+  readonly hits: number[];
+  readonly flareHits: number[];
+  readonly perfectDodges: number;
+  readonly melees: number[];
+  /** Ticks a wave, a fireball or a flare hurt the player on. */
+  readonly hazards: number[];
+  readonly flaresKilled: number;
+}
+
+describe('yamaGodflyCues', () => {
+  const available = yamaArenaAvailable();
+  let itemStats: ObjTypeLoader | null = null;
+  const arena = getArenaConfig();
+  const allowUnbounded = getArenaAllowUnboundedFallback();
+
+  beforeAll(async () => {
+    if (available) itemStats = (await loadCacheLoaders('pinned')).objTypeLoader;
+  });
+  beforeEach(async () => {
+    clearResolvedArenaConfigs();
+    if (available) await installYamaArena();
+  });
+  afterEach(() => {
+    clearResolvedArenaConfigs();
+    setArenaConfig(arena, allowUnbounded);
+  });
+
+  function startFight(setup: FightSetup = {}): SimulationEngine {
+    const { fireballStart = 'random', seed = 1, voidFlares = false, start = [32, 36], kind = 'yama_p3' } = setup;
+    const drawn = createSimulationEngineForNewRun({
+      encounterConfig: {
+        kind,
+        mechanics: {
+          yamaMageRange: true,
+          yamaMelee: true,
+          waves: true,
+          fireballs: true,
+          voidFlares,
+          fireballStart,
+          infiniteHealth: true,
+          infiniteStamina: true,
+        } as Partial<MechanicsConfig>,
+      },
+      objTypeLoader: itemStats,
+      enableIntro: false,
+      stats: createDefaultStats(),
+      inventory: LOADOUT.inventory,
+      equipment: LOADOUT.equipment,
+      combatSupplies: LOADOUT.supplies ?? createEmptyCombatSupplies(),
+      attackStylePerCategory: {},
+      startPosition: start,
+      combatSeed: seed,
+    }).getRunConfig();
+    // The same crashes, flares and hits every time the test runs.
+    const engine = createSimulationEngineFromRunConfig(
+      { ...drawn, encounter: { kind, seeds: { encounterSeed: seed } } },
+      itemStats,
+    );
+    if (!engine) throw new Error('A new run could not be rebuilt with its seed');
+    engine.castMarkOfDarkness();
+    return engine;
+  }
+
+  function wear(engine: SimulationEngine, gear: typeof MAGIC_GEAR | typeof MELEE_GEAR): void {
+    for (const { itemId, slot } of gear) {
+      const inventoryIndex = engine.getState().inventory.findIndex((item) => item?.id === itemId);
+      if (inventoryIndex >= 0) engine.applyAction({ type: 'equipFromInventory', inventoryIndex, itemId, slot });
+    }
+  }
+
+  /**
+   * A player who knows nothing but the cues: clicks what is due, waits otherwise, and changes gear when the
+   * NPC cued changes. `mistakeOn` has them do something else on the click that would have acted on that tick.
+   */
+  function follow(
+    engine: SimulationEngine,
+    ticks: number,
+    mistakeOn: (tick: number, from: Coordinate) => Mistake | null = () => null,
+  ) {
+    const run: Run = {
+      tiles: [engine.getState().playerPosition],
+      cues: [],
+      hits: [],
+      flareHits: [],
+      perfectDodges: 0,
+      melees: [],
+      hazards: [],
+      flaresKilled: 0,
+    };
+    const count = { perfectDodges: 0, flaresKilled: 0 };
+    let walkTo = engine.getState().playerPosition;
+    let worn: typeof MAGIC_GEAR | typeof MELEE_GEAR = MELEE_GEAR;
+
+    for (let index = 0; index < ticks; index++) {
+      const state = engine.getState();
+      const tick = state.currentTick + 1;
+      const cues = yamaGodflyCues(state);
+      run.cues.push(cues);
+      const due = cues?.[0]?.ticks === 0 ? cues[0].target : null;
+      const mistake = mistakeOn(tick, state.playerPosition);
+      const click =
+        mistake === null
+          ? due
+          : mistake === 'nothing'
+            ? null
+            : ({ kind: 'tile', tile: mistake } satisfies GodflyCue['target']);
+
+      const nextNpc = cues?.[0]?.target.kind === 'npc' ? cues[0].target.npcId : null;
+      if (nextNpc !== null) {
+        const gear = nextNpc === 'yama' ? MELEE_GEAR : MAGIC_GEAR;
+        if (gear !== worn) wear(engine, gear);
+        worn = gear;
+      }
+      if (click?.kind === 'npc') engine.applyAction({ type: 'attackTarget', targetId: click.npcId });
+      if (click?.kind === 'tile') {
+        engine.applyAction({ type: 'attackTarget', targetId: null });
+        walkTo = click.tile;
+      }
+      engine.advanceTick(walkTo);
+
+      const after = engine.getState();
+      const events: readonly GameEvent[] = engine.getLastTickEvents();
+      if (after.attackTarget !== null || click?.kind === 'npc') walkTo = after.playerPosition;
+      run.tiles.push(after.playerPosition);
+      for (const event of events) {
+        if (event.type === 'yama_perfect_dodge') count.perfectDodges += 1;
+        if (event.type === 'voidflare_destroyed') count.flaresKilled += 1;
+        if (event.type !== 'attack_started') continue;
+        if (event.sourceId === 'yama' && event.style === 'melee') run.melees.push(tick);
+        if (event.sourceId === 'player') (event.targetId === 'yama' ? run.hits : run.flareHits).push(tick);
+      }
+      for (const { tick: hurtTick, source } of after.damageHistory) {
+        if (hurtTick === tick && (source === 'Waves' || source === 'Fireball' || source === 'VoidFlare')) {
+          run.hazards.push(tick);
+        }
+      }
+    }
+    return { ...run, ...count };
+  }
+
+  const due = (cues: readonly GodflyCue[] | null) => (cues?.[0]?.ticks === 0 ? describeTarget(cues[0]) : null);
+  const describeTarget = ({ target }: GodflyCue) =>
+    target.kind === 'npc' ? target.npcId : `${target.tile[0]},${target.tile[1]}`;
+  /** What is due to be clicked while each tick from `from` to `to` shows. */
+  const clicksShown = (run: Run, from: number, to: number) =>
+    run.cues.slice(from, to + 1).map((cues) => due(cues) ?? '-');
+
+  // The crash on his first beat, tick 4: its first set is aimed on tick 6 and its third explodes on 17.
+  it.runIf(available).each([
+    {
+      fireballStart: 'vertical',
+      clicks: ['yama', '-', '-', '31,32', 'yama', '32,34', '-', 'yama', '-', '-', '-', '30,35', '-', 'yama'],
+      firstHits: [2, 6, 10, 13, 16, 19],
+      hitsInTwoCycles: 39,
+    },
+    {
+      fireballStart: 'horizontal',
+      clicks: ['yama', '-', '-', '30,34', '-', '-', 'yama', '29,33', '-', 'yama', '-', '30,35', '-', 'yama'],
+      firstHits: [2, 6, 12, 15, 19, 23],
+      hitsInTwoCycles: 35,
+    },
+  ] as const)(
+    '$fireballStart first: cues the route click by click, and who follows it is never hurt',
+    ({ fireballStart, clicks, firstHits, hitsInTwoCycles }) => {
+      const run = follow(startFight({ fireballStart }), TWO_CYCLES);
+
+      expect(clicksShown(run, 5, 18)).toEqual(clicks);
+      expect(run.hits.slice(0, 6)).toEqual(firstHits);
+      expect(run.hits).toHaveLength(hitsInTwoCycles);
+      // Six crashes of three sets.
+      expect(run.perfectDodges).toBe(18);
+      expect(run.melees).toEqual([]);
+      expect(run.hazards).toEqual([]);
+      // Out for each of his beats.
+      for (let beat = 4; beat <= TWO_CYCLES; beat += 7) expect(run.tiles[beat][1]).toBeGreaterThanOrEqual(34);
+    },
+  );
+
+  it.runIf(available).each(['vertical', 'horizontal'] as const)(
+    '$0 first: a countdown runs down to the click it promised',
+    (fireballStart) => {
+      const { cues } = follow(startFight({ fireballStart, voidFlares: true }), TWO_CYCLES);
+
+      cues.forEach((shown, tick) => {
+        const next = cues[tick + 1];
+        for (const cue of shown ?? []) {
+          if (cue.ticks === 0 || !next) continue;
+          expect(next, `tick ${tick}: ${describeTarget(cue)} in ${cue.ticks}`).toContainEqual({
+            target: cue.target,
+            ticks: cue.ticks - 1,
+          });
+        }
+      });
+    },
+  );
+
+  it.runIf(available)('shows clicks on ticks in a row together, and none while the first set is awaited', () => {
+    const { cues } = follow(startFight({ fireballStart: 'vertical' }), 14);
+    const shown = (tick: number) => cues[tick]?.map((cue) => `${describeTarget(cue)} in ${cue.ticks}`);
+
+    expect(shown(6)).toEqual([]);
+    expect(shown(7)).toEqual(['31,32 in 1', 'yama in 2', '32,34 in 3']);
+    expect(shown(8)).toEqual(['31,32 in 0', 'yama in 1', '32,34 in 2']);
+    expect(shown(9)).toEqual(['yama in 0', '32,34 in 1']);
+    // The click after the one due shows with it, however far off.
+    expect(shown(10)).toEqual(['32,34 in 0', 'yama in 2']);
+    expect(shown(11)).toEqual(['yama in 1']);
+  });
+
+  it.runIf(available).each([1, 2, 3, 4])(
+    'kills every flare and is never hurt, through crashes either way round: seed %i',
+    (seed) => {
+      // And long enough for the last flare's hit to land.
+      const run = follow(startFight({ seed, voidFlares: true }), TWO_CYCLES + 5);
+
+      expect(run.melees).toEqual([]);
+      expect(run.hazards).toEqual([]);
+      expect(run.perfectDodges).toBe(18);
+      expect(run.flareHits).toHaveLength(4);
+      expect(run.flaresKilled).toBe(4);
+      // From the step-back tile, after the burst they spawn in is over.
+      for (const tick of run.flareHits) expect(run.tiles[tick]).toEqual([30, 35]);
+      expect(run.flareHits[0]).toBeGreaterThan(FIRST_FLARES + 4);
+    },
+  );
+
+  it.runIf(available)('sends a player who missed the click out to the next tile, not back to the one he left', () => {
+    // The click out to the step-back tile for the beat on tick 18 is due while tick 16 shows.
+    const run = follow(startFight({ fireballStart: 'vertical' }), 40, (tick) => (tick === 17 ? 'nothing' : null));
+
+    expect(due(run.cues[16])).toBe('30,35');
+    expect(run.tiles[17]).toEqual([32, 33]);
+    // Still due while there is time, so the beat finds him out of range.
+    expect(due(run.cues[17])).not.toBeNull();
+    expect(run.tiles[18][1]).toBeGreaterThanOrEqual(34);
+    expect(run.melees).toEqual([]);
+    expect(run.hazards).toEqual([]);
+  });
+
+  it.runIf(available)('keeps a player off the route out of the crash and away from Yama, then has him back in', () => {
+    // Off the tile the second set is aimed at, so the rest of the burst lands somewhere the method does not expect.
+    const run = follow(startFight({ fireballStart: 'vertical' }), 60, (tick) => (tick === 9 ? [28, 35] : null));
+
+    expect(run.tiles[9]).not.toEqual([31, 32]);
+    expect(run.melees).toEqual([]);
+    expect(run.hazards).toEqual([]);
+    // No click on Yama until the last set is out, on tick 13.
+    expect(clicksShown(run, 9, 12)).not.toContain('yama');
+    expect(run.hits.find((tick) => tick > 9)).toBeLessThanOrEqual(19);
+    // The next crash, on tick 25, is played as the method has it.
+    expect(run.tiles.slice(27, 35)).toEqual([
+      [30, 33],
+      [30, 33],
+      [30, 33],
+      [31, 32],
+      [31, 33],
+      [32, 34],
+      [32, 34],
+      [32, 33],
+    ]);
+  });
+
+  it.runIf(available).each([
+    // Landing tiles north of him: straight in for a hit before his first beat.
+    { start: [29, 39], first: 'yama' },
+    { start: [33, 35], first: 'yama' },
+    // Anywhere else: one click to the step-back tile.
+    { start: [24, 30], first: '30,35' },
+    { start: [36, 36], first: '30,35' },
+  ] as const)(
+    'brings a player who starts on $start onto the route unhurt, first clicking $first',
+    ({ start, first }) => {
+      const run = follow(startFight({ start: [...start] }), 40);
+
+      expect(due(run.cues[0])).toBe(first);
+      expect(run.melees).toEqual([]);
+      expect(run.hazards).toEqual([]);
+      expect(run.hits.length).toBeGreaterThanOrEqual(8);
+    },
+  );
+
+  it.runIf(available)('does not walk a player past Yama on his beat to get there', () => {
+    // Straight to the step-back tile from here is beside him on tick 4.
+    const straight = follow(startFight({ start: [31, 24] }), 6, (tick) => (tick === 1 ? [30, 35] : 'nothing'));
+    expect(straight.melees).toEqual([5]);
+
+    const run = follow(startFight({ start: [31, 24] }), 40);
+    expect(run.melees).toEqual([]);
+    expect(run.hazards).toEqual([]);
+    expect(run.hits.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it.runIf(available)('after a mistake, only what was already too late to dodge still lands', () => {
+    let hurt = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const roll = seededRandom(seed);
+      const mistakes: number[] = [];
+      const run = follow(startFight({ seed, voidFlares: seed % 2 === 0 }), 110, (tick, [x, y]) => {
+        const chance = roll();
+        if (chance >= 0.08) return null;
+        mistakes.push(tick);
+        if (chance < 0.05) return 'nothing';
+        // No further than one tick's walk: the rest of a longer one is not in the state the cues are read from.
+        return [x + Math.floor(roll() * 5) - 2, Math.max(33, y + Math.floor(roll() * 5) - 2)];
+      });
+      for (const tick of [...run.melees, ...run.hazards]) {
+        hurt += 1;
+        const sinceMistake = tick - Math.max(...mistakes.filter((mistake) => mistake < tick));
+        expect(sinceMistake, `seed ${seed}, tick ${tick}`).toBe(1);
+      }
+    }
+    // Mistakes do cost, or this shows nothing.
+    expect(hurt).toBeGreaterThan(0);
+  });
+
+  it('is for the normal phase 3 fight alone, while both sides live', () => {
+    const shown = ALL_ENCOUNTER_KINDS.filter((kind) => kind.startsWith('yama_p3')).filter(
+      (kind) => yamaGodflyCues(startFight({ kind }).getState()) !== null,
+    );
+    expect(shown).toEqual(['yama_p3']);
+
+    const state = startFight().getState();
+    expect(yamaGodflyCues({ ...state, isAlive: false })).toBeNull();
+    const defeated = state.npcs.map((npc) => (npc.id === 'yama' ? { ...npc, alive: false } : npc));
+    expect(yamaGodflyCues({ ...state, npcs: defeated })).toBeNull();
+    const moved = state.npcs.map((npc) => (npc.id === 'yama' ? { ...npc, position: [29, 29] as Coordinate } : npc));
+    expect(yamaGodflyCues({ ...state, npcs: moved })).toBeNull();
+  });
+});
+
+function seededRandom(seed: number): () => number {
+  let value = seed;
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 2 ** 32;
+  };
+}

@@ -222,6 +222,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   entityHider: PERSISTED_SETTINGS_DEFAULTS.entityHider,
   onEntityHiderOptionToggle: noop,
   tzhaarHpTrackerEnabled: PERSISTED_SETTINGS_DEFAULTS.tzhaarHpTrackerEnabled,
+  yamaGodflyGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled,
+  onYamaGodflyGuideToggle: noop,
   yamaMeleeCounterEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaMeleeCounterEnabled,
   onYamaMeleeCounterToggle: noop,
   tobMistakesEnabled: PERSISTED_SETTINGS_DEFAULTS.tobMistakesEnabled,
@@ -1732,16 +1734,26 @@ describe('PluginsPanel groups', () => {
   it.each([
     'yama_p3',
     'yama_p3_sensory',
-  ])('shows the Yama Melee Counter, on by default, in %s and nowhere else', (kind) => {
-    const onToggle = vi.fn();
-    const view = render(<PluginsPanel {...baseProps} encounterKind={kind} onYamaMeleeCounterToggle={onToggle} />);
-    expect(outline(view.container).slice(0, 3)).toEqual(['# Yama', 'Yama Melee Counter', '# General']);
-    const toggle = screen.getByRole('switch', { name: 'Yama Melee Counter' });
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(toggle);
-    expect(onToggle).toHaveBeenCalledOnce();
+  ])('shows the Yama plugins in %s and nowhere else, the guide off by default and the counter on', (kind) => {
+    const toggles = { onYamaGodflyGuideToggle: vi.fn(), onYamaMeleeCounterToggle: vi.fn() };
+    const view = render(<PluginsPanel {...baseProps} encounterKind={kind} {...toggles} />);
+    expect(outline(view.container).slice(0, 4)).toEqual([
+      '# Yama',
+      'Yama Godfly Guide',
+      'Yama Melee Counter',
+      '# General',
+    ]);
+    for (const [name, on, onToggle] of [
+      ['Yama Godfly Guide', 'false', toggles.onYamaGodflyGuideToggle],
+      ['Yama Melee Counter', 'true', toggles.onYamaMeleeCounterToggle],
+    ] as const) {
+      const toggle = screen.getByRole('switch', { name });
+      expect(toggle.getAttribute('aria-checked')).toBe(on);
+      fireEvent.click(toggle);
+      expect(onToggle).toHaveBeenCalledOnce();
+    }
     view.rerender(<PluginsPanel {...baseProps} encounterKind="verzik" />);
-    expect(screen.queryByRole('switch', { name: 'Yama Melee Counter' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: /^Yama/ })).toBeNull();
   });
 
   const setTimer = { enabled: false, onToggle: noop };
@@ -1803,6 +1815,7 @@ describe('PluginsPanel groups', () => {
       'TzHaar HP Tracker',
       'Zuk Set Timer',
       'Vardorvis Additions',
+      'Yama Godfly Guide',
       'Yama Melee Counter',
     ]) {
       expect(items).not.toContain(name);

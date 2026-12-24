@@ -121,6 +121,7 @@ interface RenderViewportProps {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** Where the interface covers the top of the scene, in the viewport's pixels. */
   topChromeRects?: readonly Rect[];
@@ -190,6 +191,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   playerOverheadNumbers,
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
+  showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
   topChromeRects,
   animationSmoothing = false,
@@ -901,9 +903,11 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   const showAttackTimerMetronomeRef = useRef(showAttackTimerMetronome);
   showAttackTimerMetronomeRef.current = showAttackTimerMetronome;
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
+  const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
   const topChromeRectsRef = useRef(topChromeRects);
   showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
+  showYamaGodflyGuideRef.current = showYamaGodflyGuide;
   showYamaMeleeCounterRef.current = showYamaMeleeCounter;
   topChromeRectsRef.current = topChromeRects;
   const animationSmoothingRef = useRef(animationSmoothing);
@@ -1060,6 +1064,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
           playerOverheadNumbers: playerOverheadNumbersRef.current,
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
+          showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,
           topChromeRects: topChromeRectsRef.current,
           animationSmoothing: animationSmoothingRef.current,

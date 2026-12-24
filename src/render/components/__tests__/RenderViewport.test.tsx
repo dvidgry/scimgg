@@ -1403,6 +1403,7 @@ function createState(): SimulationState {
 
 type ViewportOptionProps = {
   showNpcAttackTimerMetronome?: boolean;
+  showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   topChromeRects?: RenderContext['options']['topChromeRects'];
   playerOverheadNumbers?: PlayerOverheadNumbers;
@@ -1609,7 +1610,7 @@ describe.each(VIEWPORT_HARNESSES)('$label NPC attack timer metronome option', ({
   });
 });
 
-describe.each(VIEWPORT_HARNESSES)('$label Yama melee counter options', ({ renderViewport }) => {
+describe.each(VIEWPORT_HARNESSES)('$label Yama plugin options', ({ renderViewport }) => {
   const advanceFrame = installFrameQueue();
 
   it.each([
@@ -1626,6 +1627,18 @@ describe.each(VIEWPORT_HARNESSES)('$label Yama melee counter options', ({ render
     advanceFrame();
 
     expect(build.mock.lastCall?.[0].options).toMatchObject({ showYamaMeleeCounter: forwarded, topChromeRects });
+  });
+
+  it.each([
+    { prop: undefined, forwarded: false },
+    { prop: true, forwarded: true },
+  ])('forwards showYamaGodflyGuide=$prop to the scene as $forwarded', ({ prop, forwarded }) => {
+    const build = vi.fn((_context: RenderContext) => createQueue());
+
+    renderViewport(build, { showYamaGodflyGuide: prop });
+    advanceFrame();
+
+    expect(build.mock.lastCall?.[0].options).toMatchObject({ showYamaGodflyGuide: forwarded });
   });
 
   it('draws a bold number in the bold font, and the next one without it in the small', () => {
