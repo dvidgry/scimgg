@@ -1994,6 +1994,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     onTileClick: handleTileClick,
     onEquipFromInventory: handleEquipFromInventory,
     onUseItem: handleUseItem,
+    onAttackStyleChange: handleAttackStyleChange,
     onPrayerChange: handlePrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
   });

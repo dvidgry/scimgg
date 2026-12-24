@@ -227,6 +227,26 @@ const YAMA_GODFLY_GLYPHIC: TilePackPreset = {
   ],
 };
 
+/** The same for the Obligator, whose vertical dodge is on the horizontal one's tiles. */
+const YAMA_GODFLY_GLYPHIC_OBLIGATOR: TilePackPreset = {
+  id: 'yama_p3_godfly_glyphic_obligator',
+  name: 'Godfly Obligator (Glyphic Attenuation)',
+  description:
+    'The Yama Godfly Guide route for the contract with an Obligator. V and H: dodges when the first fireballs run vertical or horizontal',
+  encounterKind: 'yama_p3',
+  markers: [
+    rl(30, 35, C.SAFE, 'out'),
+    rl(30, 33, C.SAFE, 'hit'),
+    rl(29, 35, C.WAVE, 'skip'),
+    rl(31, 35, C.WAVE, 'skip'),
+    // Fireball dodges
+    rl(29, 33, C.CYCLE, 'V1 H2'),
+    rl(30, 34, C.CYCLE, 'V2 H1'),
+    // Where a click on Yama steps to
+    rl(31, 33, C.REFERENCE),
+  ],
+};
+
 /**
  * "Yama Mage Contract" — OSRS Wiki Phase 3 mage strategy tile pack.
  * Tile module: https://oldschool.runescape.wiki/w/Module:Tile_markers/Yama_mage_contract.json
@@ -319,6 +339,7 @@ const YAMA_P3_PRESETS: TilePackPreset[] = [
   YAMA_NO_FLY,
   YAMA_GODFLY,
   YAMA_GODFLY_GLYPHIC,
+  YAMA_GODFLY_GLYPHIC_OBLIGATOR,
   YAMA_ROBOSPEAR,
   YAMA_MAGE_CONTRACT,
 ];

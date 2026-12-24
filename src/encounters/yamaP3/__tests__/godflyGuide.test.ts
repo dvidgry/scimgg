@@ -24,6 +24,7 @@ import { type GodflyCue, yamaGodflyCues } from '../godflyGuide';
 const GLYPHIC = 'yama_p3_glyphic';
 const EMBERLIGHT = 29589;
 const INQUISITORS_MACE = 24417;
+const OBLIGATOR = 34715;
 /** The presets' switches to one-shot a flare, and the melee gear they replace: the contract's is the weapon alone. */
 const MAGIC_GEAR = [
   { itemId: 29594, slot: 'weapon' },
@@ -33,10 +34,14 @@ const MAGIC_GEAR = [
 const MELEE_GEAR = [
   { itemId: EMBERLIGHT, slot: 'weapon' },
   { itemId: INQUISITORS_MACE, slot: 'weapon' },
+  { itemId: OBLIGATOR, slot: 'weapon' },
   { itemId: 22981, slot: 'hands' },
   { itemId: 29804, slot: 'amulet' },
 ] as const;
 const FIRST_FLARES = 61;
+/** The Obligator's styles, by button: Aggressive Thrust and the 3-tick Smash the simulator starts it on. */
+const THRUST = 1;
+const SMASH = 2;
 /** Two of his cycles: every crash, wave and flare the fight repeats, the partial first cycle included. */
 const TWO_CYCLES = 145;
 
@@ -46,6 +51,9 @@ interface FightSetup {
   readonly voidFlares?: boolean;
   readonly start?: Coordinate;
   readonly kind?: string;
+  readonly loadout?: 'melee' | 'obligator';
+  /** The Obligator's: its 5-tick Thrust unless set. */
+  readonly attackStyle?: number;
   /** Mark of Darkness up from the start. */
   readonly mark?: boolean;
   readonly infiniteHealth?: boolean;
@@ -92,10 +100,12 @@ describe('yamaGodflyCues', () => {
       voidFlares = false,
       start = [32, 36],
       kind = 'yama_p3',
+      loadout: loadoutKey = 'melee',
+      attackStyle = THRUST,
       mark = true,
       infiniteHealth = true,
     } = setup;
-    const loadout = EQUIPMENT_PRESETS[kind === GLYPHIC ? GLYPHIC : 'yama_p3'].melee;
+    const loadout = EQUIPMENT_PRESETS[kind === GLYPHIC ? GLYPHIC : 'yama_p3'][loadoutKey];
     const drawn = createSimulationEngineForNewRun({
       encounterConfig: {
         kind,
@@ -116,7 +126,7 @@ describe('yamaGodflyCues', () => {
       inventory: loadout.inventory,
       equipment: loadout.equipment,
       combatSupplies: loadout.supplies ?? createEmptyCombatSupplies(),
-      attackStylePerCategory: {},
+      attackStylePerCategory: { extending_chain_mace: attackStyle },
       startPosition: start,
       combatSeed: seed,
     }).getRunConfig();
@@ -221,6 +231,8 @@ describe('yamaGodflyCues', () => {
           engine.castMarkOfDarkness();
         } else if (input.type === 'protect') {
           engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
+        } else if (input.type === 'attackStyle') {
+          engine.setSelectedAttackStyleIndex(input.index);
         } else if (input.type === 'use') {
           engine.applyAction({ type: 'itemAction', inventoryIndex: input.inventoryIndex });
         } else if (input.type === 'equip') {
@@ -527,18 +539,21 @@ describe('yamaGodflyCues', () => {
       },
     );
 
-    it.runIf(available)('uses the tiles its tile marker preset marks, and no other', () => {
+    it.runIf(available).each([
+      { loadout: 'melee', presetId: 'yama_p3_godfly_glyphic' },
+      { loadout: 'obligator', presetId: 'yama_p3_godfly_glyphic_obligator' },
+    ] as const)('uses the tiles its tile marker preset marks, and no other: $loadout', ({ loadout, presetId }) => {
       const used = new Set<string>();
       for (const seed of [1, 2, 3]) {
         for (const fireballStart of ['vertical', 'horizontal'] as const) {
-          const run = follow(startFight({ kind: GLYPHIC, seed, fireballStart, voidFlares: true }), TWO_CYCLES);
+          const run = follow(startFight({ kind: GLYPHIC, seed, fireballStart, voidFlares: true, loadout }), TWO_CYCLES);
           // From his first beat, once the player is on the route.
           for (const tile of run.tiles.slice(4)) used.add(tile.join(','));
           for (const click of clicksShown(run, 4, TWO_CYCLES)) if (click.includes(',')) used.add(click);
         }
       }
 
-      const preset = getPresetsForEncounter(GLYPHIC).find(({ id }) => id === 'yama_p3_godfly_glyphic');
+      const preset = getPresetsForEncounter(GLYPHIC).find(({ id }) => id === presetId);
       expect(preset?.markers.map(({ x, y }) => `${x},${y}`).sort()).toEqual([...used].sort());
     });
 
@@ -563,6 +578,77 @@ describe('yamaGodflyCues', () => {
       expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
       expect(state.currentTick).toBeGreaterThan(400);
       expect(hurt).toEqual([]);
+    });
+  });
+
+  describe('with the Obligator, a tick slower', () => {
+    it.runIf(available).each([
+      {
+        fireballStart: 'vertical',
+        clicks: ['yama', '-', '-', '29,33', '-', '30,34', '-', '-', 'yama', '-', '-', '30,35', '-', 'yama'],
+        firstHits: [2, 7, 14, 19, 24, 29],
+      },
+      {
+        fireballStart: 'horizontal',
+        clicks: ['yama', '-', '-', '30,34', '-', '-', 'yama', '29,33', '-', '-', 'yama', '30,35', '-', '-'],
+        firstHits: [2, 7, 12, 16, 20, 27],
+      },
+    ] as const)(
+      '$fireballStart first: dodges the crash on three tiles, never under him, and is never hurt',
+      ({ fireballStart, clicks, firstHits }) => {
+        const run = follow(startFight({ kind: GLYPHIC, loadout: 'obligator', fireballStart }), TWO_CYCLES);
+
+        expect(clicksShown(run, 5, 18)).toEqual(clicks);
+        expect(run.hits.slice(0, 6)).toEqual(firstHits);
+        expect(run.perfectDodges).toBe(18);
+        expect(run.tiles.filter(([, y]) => y < 33)).toEqual([]);
+        expect(run.melees).toEqual([]);
+        expect(run.hazards).toEqual([]);
+      },
+    );
+
+    it.runIf(available).each([1, 2, 3, 4, 5, 6, 7, 8, 12])(
+      'keeps who follows it unhurt through waves and flares, on countdowns that hold: seed %i',
+      (seed) => {
+        const run = follow(startFight({ kind: GLYPHIC, loadout: 'obligator', seed, voidFlares: true }), TWO_CYCLES + 5);
+
+        expect(run.melees).toEqual([]);
+        expect(run.hazards).toEqual([]);
+        expect(run.perfectDodges).toBe(18);
+        expect(run.flaresKilled).toBe(4);
+        expect(run.hits.length).toBeGreaterThanOrEqual(22);
+        expectCountdownsHeld(run.cues);
+      },
+    );
+
+    it.runIf(available).each([1, 3, 4, 10])(
+      'auto mode puts it on its 5-tick Thrust and wins on what the loadout has: seed %i',
+      (seed) => {
+        const engine = startFight({
+          kind: GLYPHIC,
+          loadout: 'obligator',
+          seed,
+          voidFlares: true,
+          mark: false,
+          infiniteHealth: false,
+          attackStyle: SMASH,
+        });
+        const { state, hurt } = playAuto(engine, 1400);
+
+        expect(engine.getAttackStylePerCategory().extending_chain_mace).toBe(THRUST);
+        expect(state.isAlive).toBe(true);
+        expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
+        expect(hurt).toEqual([]);
+      },
+    );
+
+    it.runIf(available)('auto mode keeps it on when another melee weapon is carried', () => {
+      const state = startFight({ kind: GLYPHIC, loadout: 'obligator' }).getState();
+      const inventory = state.inventory.map((item, slot) => (slot === 0 ? { id: INQUISITORS_MACE } : item));
+
+      const inputs = yamaGodflyInputs({ ...state, inventory });
+      expect(inputs.at(-1)).toMatchObject({ type: 'click', target: { kind: 'npc' } });
+      expect(inputs.filter(({ type }) => type === 'equip')).toEqual([]);
     });
   });
 
