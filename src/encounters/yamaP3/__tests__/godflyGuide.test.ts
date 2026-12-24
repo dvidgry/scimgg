@@ -8,6 +8,7 @@ import {
 import type { GameEvent } from '../../../core/events/types';
 import type { SimulationEngine } from '../../../core/SimulationEngine';
 import { EQUIPMENT_PRESETS } from '../../../data/playerPresets';
+import { getPresetsForEncounter } from '../../../data/tilePackPresets';
 import type { ObjTypeLoader } from '../../../rs/config/objtype/ObjTypeLoader';
 import { loadCacheLoaders } from '../../../test/helpers/real-cache';
 import { installYamaArena, yamaArenaAvailable } from '../../../test/helpers/yamaArena';
@@ -525,6 +526,21 @@ describe('yamaGodflyCues', () => {
         }
       },
     );
+
+    it.runIf(available)('uses the tiles its tile marker preset marks, and no other', () => {
+      const used = new Set<string>();
+      for (const seed of [1, 2, 3]) {
+        for (const fireballStart of ['vertical', 'horizontal'] as const) {
+          const run = follow(startFight({ kind: GLYPHIC, seed, fireballStart, voidFlares: true }), TWO_CYCLES);
+          // From his first beat, once the player is on the route.
+          for (const tile of run.tiles.slice(4)) used.add(tile.join(','));
+          for (const click of clicksShown(run, 4, TWO_CYCLES)) if (click.includes(',')) used.add(click);
+        }
+      }
+
+      const preset = getPresetsForEncounter(GLYPHIC).find(({ id }) => id === 'yama_p3_godfly_glyphic');
+      expect(preset?.markers.map(({ x, y }) => `${x},${y}`).sort()).toEqual([...used].sort());
+    });
 
     // Fights that take two brews before a pair of flares among them.
     it.runIf(available).each([1, 3, 4, 10])(

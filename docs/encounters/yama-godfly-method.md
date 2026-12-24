@@ -72,6 +72,7 @@ source gives the method's route there, so this one is the guide's own, planned b
   30, 35 when both are on time or both late, 29, 35 or 31, 35 when one is. The step in is on B+4, or B+3 when
   both arms are on time. It is chosen for being easy, over a quicker route that steps in for a hit first and
   makes the fight about a tenth shorter. Of all the ways through in one step, none allows a click a tick late.
+- **Tiles:** the tile marker preset `yama_p3_godfly_glyphic` marks every tile this route uses.
 - **Flares:** the loadout's purging staff alone kills each in one cast with Mark of Darkness up, through the
   contract's damage bonus.
 
