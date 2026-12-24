@@ -271,6 +271,7 @@ const MALFORMED_SETTINGS = {
   prayerFlickPosition: { x: 'left', y: 0 },
   yamaGodflyGuideEnabled: 'true',
   yamaGodflyGuideAuto: 'true',
+  yamaGodflyGuideGlyphic: 'true',
   yamaMeleeCounterEnabled: 'false',
   visualTicksEnabled: 'true',
   visualTicks: { tickCount: 'four', shape: 'star', tickColor: 'blue', showNumbers: 1 },

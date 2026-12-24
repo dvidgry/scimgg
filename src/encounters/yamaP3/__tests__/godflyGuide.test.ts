@@ -20,9 +20,10 @@ import type { YamaFireballStart } from '../constants';
 import { yamaGodflyInputs } from '../godflyAutoplay';
 import { type GodflyCue, yamaGodflyCues } from '../godflyGuide';
 
-const LOADOUT = EQUIPMENT_PRESETS.yama_p3.melee;
+const GLYPHIC = 'yama_p3_glyphic';
 const EMBERLIGHT = 29589;
-/** The preset's switch to one-shot a flare, and the melee gear it replaces. */
+const INQUISITORS_MACE = 24417;
+/** The presets' switches to one-shot a flare, and the melee gear they replace: the contract's is the weapon alone. */
 const MAGIC_GEAR = [
   { itemId: 29594, slot: 'weapon' },
   { itemId: 31106, slot: 'hands' },
@@ -30,6 +31,7 @@ const MAGIC_GEAR = [
 ] as const;
 const MELEE_GEAR = [
   { itemId: EMBERLIGHT, slot: 'weapon' },
+  { itemId: INQUISITORS_MACE, slot: 'weapon' },
   { itemId: 22981, slot: 'hands' },
   { itemId: 29804, slot: 'amulet' },
 ] as const;
@@ -45,6 +47,7 @@ interface FightSetup {
   readonly kind?: string;
   /** Mark of Darkness up from the start. */
   readonly mark?: boolean;
+  readonly infiniteHealth?: boolean;
 }
 
 /** What the player does instead of the cue on a tick: nothing, or a click on another tile. */
@@ -89,7 +92,9 @@ describe('yamaGodflyCues', () => {
       start = [32, 36],
       kind = 'yama_p3',
       mark = true,
+      infiniteHealth = true,
     } = setup;
+    const loadout = EQUIPMENT_PRESETS[kind === GLYPHIC ? GLYPHIC : 'yama_p3'].melee;
     const drawn = createSimulationEngineForNewRun({
       encounterConfig: {
         kind,
@@ -100,16 +105,16 @@ describe('yamaGodflyCues', () => {
           fireballs: true,
           voidFlares,
           fireballStart,
-          infiniteHealth: true,
+          infiniteHealth,
           infiniteStamina: true,
         } as Partial<MechanicsConfig>,
       },
       objTypeLoader: itemStats,
       enableIntro: false,
       stats: createDefaultStats(),
-      inventory: LOADOUT.inventory,
-      equipment: LOADOUT.equipment,
-      combatSupplies: LOADOUT.supplies ?? createEmptyCombatSupplies(),
+      inventory: loadout.inventory,
+      equipment: loadout.equipment,
+      combatSupplies: loadout.supplies ?? createEmptyCombatSupplies(),
       attackStylePerCategory: {},
       startPosition: start,
       combatSeed: seed,
@@ -201,12 +206,66 @@ describe('yamaGodflyCues', () => {
     return { ...run, ...count };
   }
 
+  /** Auto mode plays, until either side is dead. */
+  function playAuto(engine: SimulationEngine, maxTicks: number) {
+    let walkTo = engine.getState().playerPosition;
+    const hurt: string[] = [];
+    const marks: number[] = [];
+    let shotsPrayed = 0;
+    let state = engine.getState();
+    while (state.isAlive && state.npcs.some((npc) => npc.id === 'yama' && npc.alive) && state.currentTick < maxTicks) {
+      for (const input of yamaGodflyInputs(state)) {
+        if (input.type === 'castMarkOfDarkness') {
+          marks.push(state.currentTick);
+          engine.castMarkOfDarkness();
+        } else if (input.type === 'protect') {
+          engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
+        } else if (input.type === 'use') {
+          engine.applyAction({ type: 'itemAction', inventoryIndex: input.inventoryIndex });
+        } else if (input.type === 'equip') {
+          const slot = [...MAGIC_GEAR, ...MELEE_GEAR].find(({ itemId }) => itemId === input.itemId)?.slot;
+          if (!slot) throw new Error(`Unexpected switch: ${input.itemId}`);
+          engine.applyAction({ ...input, type: 'equipFromInventory', slot });
+        } else if (input.target.kind === 'npc') {
+          engine.applyAction({ type: 'attackTarget', targetId: input.target.npcId });
+        } else {
+          engine.applyAction({ type: 'attackTarget', targetId: null });
+          walkTo = input.target.tile;
+        }
+      }
+      engine.advanceTick(walkTo);
+      state = engine.getState();
+      if (state.attackTarget !== null) walkTo = state.playerPosition;
+      for (const { tick, source, targetId, prayedCorrectly, effectiveDamage } of state.damageHistory) {
+        if (tick !== state.currentTick || targetId !== 'player') continue;
+        // His magic and ranged attacks do a little through the right prayer.
+        if (source === 'YamaAttack' && prayedCorrectly) shotsPrayed += 1;
+        else hurt.push(`${tick} ${source} ${effectiveDamage}`);
+      }
+    }
+    return { state, hurt, marks, shotsPrayed };
+  }
+
   const due = (cues: readonly GodflyCue[] | null) => (cues?.[0]?.ticks === 0 ? describeTarget(cues[0]) : null);
   const describeTarget = ({ target }: GodflyCue) =>
     target.kind === 'npc' ? target.npcId : `${target.tile[0]},${target.tile[1]}`;
   /** What is due to be clicked while each tick from `from` to `to` shows. */
   const clicksShown = (run: Run, from: number, to: number) =>
     run.cues.slice(from, to + 1).map((cues) => due(cues) ?? '-');
+
+  /** Every click promised comes round, a tick nearer each tick. */
+  function expectCountdownsHeld(cues: Run['cues']): void {
+    cues.forEach((shown, tick) => {
+      const next = cues[tick + 1];
+      for (const cue of shown ?? []) {
+        if (cue.ticks === 0 || !next) continue;
+        expect(next, `tick ${tick}: ${describeTarget(cue)} in ${cue.ticks}`).toContainEqual({
+          target: cue.target,
+          ticks: cue.ticks - 1,
+        });
+      }
+    });
+  }
 
   // The crash on his first beat, tick 4: its first set is aimed on tick 6 and its third explodes on 17.
   it.runIf(available).each([
@@ -244,16 +303,7 @@ describe('yamaGodflyCues', () => {
     (fireballStart) => {
       const { cues } = follow(startFight({ fireballStart, voidFlares: true }), TWO_CYCLES);
 
-      cues.forEach((shown, tick) => {
-        const next = cues[tick + 1];
-        for (const cue of shown ?? []) {
-          if (cue.ticks === 0 || !next) continue;
-          expect(next, `tick ${tick}: ${describeTarget(cue)} in ${cue.ticks}`).toContainEqual({
-            target: cue.target,
-            ticks: cue.ticks - 1,
-          });
-        }
-      });
+      expectCountdownsHeld(cues);
     },
   );
 
@@ -390,66 +440,37 @@ describe('yamaGodflyCues', () => {
     expect(run.hits.length).toBeGreaterThanOrEqual(8);
   });
 
-  it.runIf(available)('after a mistake, only what was already too late to dodge still lands', () => {
-    let hurt = 0;
-    for (let seed = 1; seed <= 12; seed++) {
-      const roll = seededRandom(seed);
-      const mistakes: number[] = [];
-      const run = follow(startFight({ seed, voidFlares: seed % 2 === 0 }), 110, (tick, [x, y]) => {
-        const chance = roll();
-        if (chance >= 0.08) return null;
-        mistakes.push(tick);
-        if (chance < 0.05) return 'nothing';
-        // No further than one tick's walk: the rest of a longer one is not in the state the cues are read from.
-        return [x + Math.floor(roll() * 5) - 2, Math.max(33, y + Math.floor(roll() * 5) - 2)];
-      });
-      for (const tick of [...run.melees, ...run.hazards]) {
-        hurt += 1;
-        const sinceMistake = tick - Math.max(...mistakes.filter((mistake) => mistake < tick));
-        expect(sinceMistake, `seed ${seed}, tick ${tick}`).toBe(1);
+  it.runIf(available).each(['yama_p3', GLYPHIC])(
+    'after a mistake, only what was already too late to dodge still lands: %s',
+    (kind) => {
+      let hurt = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const roll = seededRandom(seed);
+        const mistakes: number[] = [];
+        const run = follow(startFight({ kind, seed, voidFlares: seed % 2 === 0 }), 110, (tick, [x, y]) => {
+          const chance = roll();
+          if (chance >= 0.08) return null;
+          mistakes.push(tick);
+          if (chance < 0.05) return 'nothing';
+          // No further than one tick's walk: the rest of a longer one is not in the state the cues are read from.
+          return [x + Math.floor(roll() * 5) - 2, Math.max(33, y + Math.floor(roll() * 5) - 2)];
+        });
+        for (const tick of [...run.melees, ...run.hazards]) {
+          hurt += 1;
+          const sinceMistake = tick - Math.max(...mistakes.filter((mistake) => mistake < tick));
+          expect(sinceMistake, `seed ${seed}, tick ${tick}`).toBe(1);
+        }
       }
-    }
-    // Mistakes do cost, or this shows nothing.
-    expect(hurt).toBeGreaterThan(0);
-  });
+      // Mistakes do cost, or this shows nothing.
+      expect(hurt).toBeGreaterThan(0);
+    },
+  );
 
   it.runIf(available).each([1, 2, 3, 4])(
     'auto mode wins the fight, hurt by nothing but shots it prayed against: seed %i',
     (seed) => {
       const engine = startFight({ seed, voidFlares: true, mark: false });
-      let walkTo = engine.getState().playerPosition;
-      const hurt: string[] = [];
-      const marks: number[] = [];
-      let shotsPrayed = 0;
-      let state = engine.getState();
-      while (state.npcs.some((npc) => npc.id === 'yama' && npc.alive) && state.currentTick < 600) {
-        for (const input of yamaGodflyInputs(state)) {
-          if (input.type === 'castMarkOfDarkness') {
-            marks.push(state.currentTick);
-            engine.castMarkOfDarkness();
-          } else if (input.type === 'protect') {
-            engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
-          } else if (input.type === 'equip') {
-            const slot = [...MAGIC_GEAR, ...MELEE_GEAR].find(({ itemId }) => itemId === input.itemId)?.slot;
-            if (!slot) throw new Error(`Unexpected switch: ${input.itemId}`);
-            engine.applyAction({ ...input, type: 'equipFromInventory', slot });
-          } else if (input.target.kind === 'npc') {
-            engine.applyAction({ type: 'attackTarget', targetId: input.target.npcId });
-          } else {
-            engine.applyAction({ type: 'attackTarget', targetId: null });
-            walkTo = input.target.tile;
-          }
-        }
-        engine.advanceTick(walkTo);
-        state = engine.getState();
-        if (state.attackTarget !== null) walkTo = state.playerPosition;
-        for (const { tick, source, targetId, prayedCorrectly, effectiveDamage } of state.damageHistory) {
-          if (tick !== state.currentTick || targetId !== 'player') continue;
-          // His magic and ranged attacks do a little through the right prayer.
-          if (source === 'YamaAttack' && prayedCorrectly) shotsPrayed += 1;
-          else hurt.push(`${tick} ${source} ${effectiveDamage}`);
-        }
-      }
+      const { state, hurt, marks, shotsPrayed } = playAuto(engine, 600);
 
       expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
       expect(hurt).toEqual([]);
@@ -458,16 +479,56 @@ describe('yamaGodflyCues', () => {
     },
   );
 
+  describe('under the Contract of Glyphic Attenuation', () => {
+    // Between them, every way the contract's second and third waves can be late.
+    it.runIf(available).each([1, 2, 3, 4, 5, 6, 7, 8, 12])(
+      'keeps who follows it unhurt through its later waves, on countdowns that hold: seed %i',
+      (seed) => {
+        const run = follow(startFight({ kind: GLYPHIC, seed, voidFlares: true }), TWO_CYCLES + 5);
+
+        expect(run.melees).toEqual([]);
+        expect(run.hazards).toEqual([]);
+        expect(run.perfectDodges).toBe(18);
+        expect(run.flaresKilled).toBe(4);
+        expect(run.hits.length).toBeGreaterThanOrEqual(30);
+        expectCountdownsHeld(run.cues);
+      },
+    );
+
+    // Seeds 3, 4 and 10 take two brews before a pair of flares.
+    it.runIf(available).each([1, 3, 4, 10])(
+      'auto mode wins on the hitpoints, prayer and supplies the loadout has: seed %i',
+      (seed) => {
+        const engine = startFight({ kind: GLYPHIC, seed, voidFlares: true, mark: false, infiniteHealth: false });
+        const { state, hurt, shotsPrayed } = playAuto(engine, 1400);
+
+        expect(state.isAlive).toBe(true);
+        expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
+        expect(hurt).toEqual([]);
+        expect(shotsPrayed).toBeGreaterThan(40);
+      },
+    );
+
+    it.runIf(available)('auto mode keeps its prayers up when it never needs a brew', () => {
+      const engine = startFight({ kind: GLYPHIC, voidFlares: true, mark: false, infiniteHealth: true });
+      const { state, hurt } = playAuto(engine, 1400);
+
+      expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
+      expect(state.currentTick).toBeGreaterThan(400);
+      expect(hurt).toEqual([]);
+    });
+  });
+
   it('auto mode does nothing where the guide does not guide', () => {
     expect(yamaGodflyInputs(startFight({ mark: false }).getState())).not.toEqual([]);
     expect(yamaGodflyInputs(startFight({ mark: false, kind: 'yama_p3_bloodied' }).getState())).toEqual([]);
   });
 
-  it('is for the normal phase 3 fight alone, while both sides live', () => {
+  it('is for the normal phase 3 fight and Glyphic Attenuation, while both sides live', () => {
     const shown = ALL_ENCOUNTER_KINDS.filter((kind) => kind.startsWith('yama_p3')).filter(
       (kind) => yamaGodflyCues(startFight({ kind }).getState()) !== null,
     );
-    expect(shown).toEqual(['yama_p3']);
+    expect(shown).toEqual(['yama_p3', GLYPHIC]);
 
     const state = startFight().getState();
     expect(yamaGodflyCues({ ...state, isAlive: false })).toBeNull();

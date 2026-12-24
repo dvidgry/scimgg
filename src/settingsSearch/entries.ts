@@ -853,15 +853,21 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
     keywords: ['ground objects', 'floor clutter', 'decorations', 'clean floor', 'object hider'],
   }),
   plugin('yamaGodflyGuide', 'Yama Godfly Guide', {
-    availability: 'At Yama, without a contract',
+    availability: 'At Yama, without a contract or with Glyphic Attenuation',
     whenUnavailable: { reason: 'Available at Yama.' },
     keywords: ['yama', 'melee yama', 'godfly', 'fly method', 'where to click', 'tile guide', 'route', 'highlights'],
   }),
   pluginOption('yamaGodflyGuide', 'Yama Godfly Guide', 'Auto mode', {
-    availability: 'At Yama, without a contract',
+    availability: 'At Yama, without a contract or with Glyphic Attenuation',
     whenUnavailable: { reason: 'Available at Yama.' },
     description: 'Plays the Godfly route for you with the Melee loadout: clicks, prayers and gear switches.',
     keywords: ['auto click', 'autoplay', 'auto play', 'demo', 'watch the route', 'bot'],
+  }),
+  pluginOption('yamaGodflyGuide', 'Yama Godfly Guide', 'Glyphic Attenuation', {
+    availability: 'At Yama',
+    whenUnavailable: { reason: 'Available at Yama.' },
+    description: 'Guides the Contract of Glyphic Attenuation too, auto mode included.',
+    keywords: ['contract', 'glyphic', 'crush', 'sigil'],
   }),
   plugin('yamaMeleeCounter', 'Yama Melee Counter', {
     availability: 'At Yama',

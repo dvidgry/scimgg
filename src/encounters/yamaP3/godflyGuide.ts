@@ -27,6 +27,9 @@ import { isWaveTile } from './waves';
  * It plans afresh from each displayed state, by the rules the encounter itself resolves with: his
  * beats, the waves, the Shadow Crash sets in the air, the player's tile and attack cooldown. Only the
  * tiles stood on during a burst and in the early wave skip are the method's own.
+ *
+ * Under the Contract of Glyphic Attenuation his beats and bursts are the same but the waves after the
+ * first of each group come later and jittered: the square skip never fits them, so they are planned.
  */
 export type GodflyTarget =
   | { readonly kind: 'tile'; readonly tile: Coordinate }
@@ -37,6 +40,9 @@ export interface GodflyCue {
   /** Ticks to wait before the click: 0 is to click while this tick shows, for the next one to act on. */
   readonly ticks: number;
 }
+
+/** Not the other contracts, each with a rule the method is not made for: chasing, draining energy, lethal flares. */
+const GUIDED_KINDS: readonly string[] = ['yama_p3', 'yama_p3_glyphic'];
 
 const HIT_TILE: Coordinate = [30, 33];
 const STEP_BACK_TILE: Coordinate = [30, 35];
@@ -114,7 +120,7 @@ const EARLY_SKIP_BURST_OFFSET = 14;
 /** How many clicks ahead to show at most, when they come on ticks in a row. */
 const MAX_CUES = 3;
 
-const PLAN_TICKS = 14;
+const PLAN_TICKS = 18;
 const RECOVERY_PLAN_TICKS = 8;
 /** The staff reaches every flare from the step-back tile, 9 tiles from the furthest. */
 const FLARE_RANGE = 9;
@@ -129,7 +135,10 @@ const COST = {
   /** A touch more than an NPC, so stepping up beside him to attack is a click on him. */
   clickTile: 1.05,
   hit: -30,
-  /** Hitting a tick later costs this, so a ready attack is not held back. */
+  /**
+   * Hitting a tick later costs this, so a ready attack is not held back. Counted from the plan's end, so
+   * plans with more hits and fewer do not trade places as the ticks go by.
+   */
   hitDelay: 1.5,
   /** Waiting beside him, so the click in comes on the tick the attack is ready. */
   waitInRange: 0.1,
@@ -198,7 +207,7 @@ const inMeleeRange = (tile: Coordinate): boolean => isTileInYamaMeleeRange(tile,
 /**
  * The next click, the one after it while the first is due now, and any that follow on ticks in a row;
  * empty when the player is to hold still, with no click in the ticks ahead. Null outside the normal
- * phase 3 fight, or once either side is dead.
+ * phase 3 fight and the Contract of Glyphic Attenuation, or once either side is dead.
  */
 export function yamaGodflyCues(state: SimulationState): readonly GodflyCue[] | null {
   const situation = readSituation(state);
@@ -216,8 +225,7 @@ export function yamaGodflyCues(state: SimulationState): readonly GodflyCue[] | n
 
 function readSituation(state: SimulationState): Situation | null {
   const { encounter, currentTick: tick } = state;
-  // The contracts change the waves, the burst order or what his melee does, and the method is not theirs.
-  if (!isYamaSnapshot(encounter) || encounter.kind !== 'yama_p3') return null;
+  if (!isYamaSnapshot(encounter) || !GUIDED_KINDS.includes(encounter.kind)) return null;
   const yama = state.npcs.find((npc) => npc.role === 'boss' && npc.alive);
   // Freed from his spot by a special, he is no longer where the method's tiles are.
   if (!yama || !state.isAlive || !sameTile(yama.position, YAMA_START_POS)) return null;
@@ -455,7 +463,7 @@ function planClicks(situation: Situation, recovering: boolean): PlanNode {
         if (click) cost += click.kind === 'npc' ? COST.clickNpc : COST.clickTile;
         const attacks =
           engaged !== null && ready && (engaged === 'flare' || (inMeleeRange(tile) && !isUnderYama(tile)));
-        if (attacks) cost += COST.hit + COST.hitDelay * (onTick - tick);
+        if (attacks) cost += COST.hit + COST.hitDelay * (onTick - lastTick);
         const killedFlare = attacks && engaged === 'flare';
         const next: PlanNode = {
           tile,

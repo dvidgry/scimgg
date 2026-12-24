@@ -11,6 +11,7 @@ vi.mock('../../encounters/yamaP3/godflyAutoplay', () => ({ yamaGodflyInputs: vi.
 const ALL_INPUTS: GodflyInput[] = [
   { type: 'castMarkOfDarkness' },
   { type: 'protect', prayer: PrayerType.ProtectMagic },
+  { type: 'use', inventoryIndex: 7 },
   { type: 'equip', inventoryIndex: 4, itemId: 29589 },
   { type: 'click', target: { kind: 'npc', npcId: 'yama' } },
 ];
@@ -46,6 +47,7 @@ describe('useYamaGodflyAutoplay', () => {
         simulationState: { currentTick: shown, introActive, playerPosition: [30, 35] } as unknown as SimulationState,
         onTileClick: send('click'),
         onEquipFromInventory: send('equip'),
+        onUseItem: send('use'),
         onPrayerChange: send('pray'),
         onMarkOfDarknessCast: send('mark'),
       };
@@ -59,6 +61,7 @@ describe('useYamaGodflyAutoplay', () => {
     expect(sent).toEqual([
       ['mark'],
       ['pray', PrayerType.ProtectMagic],
+      ['use', 7],
       ['equip', 4],
       ['click', [30, 35], false, 'yama', 'Attack'],
     ]);
@@ -73,11 +76,11 @@ describe('useYamaGodflyAutoplay', () => {
   it('plays a tick once however often it is published, and again after a restart onto it', () => {
     const show = setup();
     show({ tick: 0 });
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(5);
     show({ tick: 1 });
-    expect(sent).toHaveLength(8);
+    expect(sent).toHaveLength(10);
     show({ tick: 1, runAttempt: 2 });
-    expect(sent).toHaveLength(12);
+    expect(sent).toHaveLength(15);
   });
 
   it('waits while off, through the intro, and while the screen is behind the fight', () => {
@@ -86,6 +89,6 @@ describe('useYamaGodflyAutoplay', () => {
     show({ tick: 2, shown: 1 });
     expect(sent).toEqual([]);
     show({ tick: 2 });
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(5);
   });
 });

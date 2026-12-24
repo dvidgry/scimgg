@@ -379,6 +379,8 @@ interface PluginsPanelProps {
   onYamaGodflyGuideToggle: () => void;
   yamaGodflyGuideAuto: boolean;
   onYamaGodflyGuideAutoToggle: () => void;
+  yamaGodflyGuideGlyphic: boolean;
+  onYamaGodflyGuideGlyphicToggle: () => void;
   yamaMeleeCounterEnabled: boolean;
   onYamaMeleeCounterToggle: () => void;
   tobMistakesEnabled: boolean;
@@ -1302,6 +1304,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onYamaGodflyGuideToggle,
   yamaGodflyGuideAuto,
   onYamaGodflyGuideAutoToggle,
+  yamaGodflyGuideGlyphic,
+  onYamaGodflyGuideGlyphicToggle,
   yamaMeleeCounterEnabled,
   onYamaMeleeCounterToggle,
   tobMistakesEnabled,
@@ -1735,6 +1739,18 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   />
                 </SettingRow>
                 <p className="tick-metronome-hint">Plays the route for you. Use the Melee loadout.</p>
+                <SettingRow
+                  isModified={yamaGodflyGuideGlyphic}
+                  onReset={onYamaGodflyGuideGlyphicToggle}
+                  searchId={pluginSearchId('yamaGodflyGuide', 'Glyphic Attenuation')}
+                >
+                  <OsrsCheckbox
+                    label="Glyphic Attenuation"
+                    checked={yamaGodflyGuideGlyphic}
+                    onChange={onYamaGodflyGuideGlyphicToggle}
+                  />
+                </SettingRow>
+                <p className="tick-metronome-hint">Guides that contract too, with its own Melee loadout.</p>
               </PluginRow>
             )}
 

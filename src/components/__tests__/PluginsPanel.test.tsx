@@ -226,6 +226,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onYamaGodflyGuideToggle: noop,
   yamaGodflyGuideAuto: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto,
   onYamaGodflyGuideAutoToggle: noop,
+  yamaGodflyGuideGlyphic: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideGlyphic,
+  onYamaGodflyGuideGlyphicToggle: noop,
   yamaMeleeCounterEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaMeleeCounterEnabled,
   onYamaMeleeCounterToggle: noop,
   tobMistakesEnabled: PERSISTED_SETTINGS_DEFAULTS.tobMistakesEnabled,
@@ -1758,21 +1760,17 @@ describe('PluginsPanel groups', () => {
     expect(screen.queryByRole('switch', { name: /^Yama/ })).toBeNull();
   });
 
-  it("offers the Godfly guide's auto mode under its row, off by default", () => {
-    const onYamaGodflyGuideAutoToggle = vi.fn();
-    render(
-      <PluginsPanel
-        {...baseProps}
-        encounterKind="yama_p3"
-        yamaGodflyGuideEnabled
-        onYamaGodflyGuideAutoToggle={onYamaGodflyGuideAutoToggle}
-      />,
-    );
+  it.each([
+    ['Auto mode', 'onYamaGodflyGuideAutoToggle'],
+    ['Glyphic Attenuation', 'onYamaGodflyGuideGlyphicToggle'],
+  ])('offers %s under the Godfly guide, off by default', (name, handler) => {
+    const onToggle = vi.fn();
+    render(<PluginsPanel {...baseProps} encounterKind="yama_p3" yamaGodflyGuideEnabled {...{ [handler]: onToggle }} />);
     fireEvent.click(screen.getByRole('button', { name: /Yama Godfly Guide/ }));
-    const auto = screen.getByRole('checkbox', { name: 'Auto mode' });
-    expect(auto.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(auto);
-    expect(onYamaGodflyGuideAutoToggle).toHaveBeenCalledOnce();
+    const option = screen.getByRole('checkbox', { name });
+    expect(option.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(option);
+    expect(onToggle).toHaveBeenCalledOnce();
   });
 
   const setTimer = { enabled: false, onToggle: noop };
