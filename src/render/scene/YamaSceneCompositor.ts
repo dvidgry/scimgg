@@ -63,7 +63,7 @@ export class YamaSceneCompositor extends SceneCompositor {
   private _fadedDamageHistoryLen = 0;
   private cachedWaveConfig: WaveConfig | undefined = undefined;
   private flareFrame: number | undefined;
-  private godflyCues: { readonly key: string; readonly cues: readonly ClickCue[] } | null = null;
+  private godflyCues: { readonly key: string; readonly cues: readonly ClickCue[] | null } | null = null;
 
   constructor() {
     super();
@@ -242,8 +242,8 @@ export class YamaSceneCompositor extends SceneCompositor {
    * The Yama Godfly Guide plugin's clicks, planned once a tick: a click made while the tick shows changes
    * the attack target at once, and must not move the cue it answers before the tick acts on it.
    */
-  protected override clickCues(simulationState: SimulationState, options: SceneOptions): readonly ClickCue[] {
-    if (!options.showYamaGodflyGuide) return [];
+  protected override clickCues(simulationState: SimulationState, options: SceneOptions): readonly ClickCue[] | null {
+    if (!options.showYamaGodflyGuide) return null;
     const { currentTick, playerPosition, playerNextAttackTick, npcs, encounter, isAlive } = simulationState;
     const sets = isYamaSnapshot(encounter) ? encounter.visuals.fireballStates : [];
     const key = JSON.stringify([
@@ -255,7 +255,7 @@ export class YamaSceneCompositor extends SceneCompositor {
       npcs.map(({ id, alive }) => [id, alive]),
       sets.map(({ centerPosition, angle }) => [centerPosition, angle]),
     ]);
-    if (this.godflyCues?.key !== key) this.godflyCues = { key, cues: yamaGodflyCues(simulationState) ?? [] };
+    if (this.godflyCues?.key !== key) this.godflyCues = { key, cues: yamaGodflyCues(simulationState) };
     return this.godflyCues.cues;
   }
 

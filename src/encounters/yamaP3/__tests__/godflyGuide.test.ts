@@ -244,10 +244,21 @@ describe('yamaGodflyCues', () => {
           });
         }
       });
-      // The click after the one due shows with it, so clicks on ticks in a row are not a surprise.
-      expect(cues.some((shown) => shown?.length === 2 && shown[0].ticks === 0 && shown[1].ticks === 1)).toBe(true);
     },
   );
+
+  it.runIf(available)('shows clicks on ticks in a row together, and none while the first set is awaited', () => {
+    const { cues } = follow(startFight({ fireballStart: 'vertical' }), 14);
+    const shown = (tick: number) => cues[tick]?.map((cue) => `${describeTarget(cue)} in ${cue.ticks}`);
+
+    expect(shown(6)).toEqual([]);
+    expect(shown(7)).toEqual(['31,32 in 1', 'yama in 2', '32,34 in 3']);
+    expect(shown(8)).toEqual(['31,32 in 0', 'yama in 1', '32,34 in 2']);
+    expect(shown(9)).toEqual(['yama in 0', '32,34 in 1']);
+    // The click after the one due shows with it, however far off.
+    expect(shown(10)).toEqual(['32,34 in 0', 'yama in 2']);
+    expect(shown(11)).toEqual(['yama in 1']);
+  });
 
   it.runIf(available).each([1, 2, 3, 4])(
     'kills every flare and is never hurt, through crashes either way round: seed %i',

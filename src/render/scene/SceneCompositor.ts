@@ -195,11 +195,12 @@ export const COLORS = {
 const FLOOR_TILE_STYLE: SpotAnimStyle = { depthBias: FLOOR_EFFECT_DEPTH_BIAS };
 
 /** Brightness as well as fill tells the click due now from the one to come. */
-const CLICK_CUE_COLORS = { next: '#ffd400', due: '#00ff00' } as const;
+const CLICK_CUE_COLORS = { next: '#ffd400', due: '#00ff00', wait: '#ffffff' } as const;
 const CLICK_CUE_FILL_ALPHA = 0.45;
 const CLICK_CUE_WIDTH = 3;
 /** Twice the RuneScape fonts' 16px, so their pixels stay whole. */
 const CLICK_CUE_FONT_SIZE = 32;
+const CLICK_CUE_WAIT_FONT_SIZE = 16;
 
 /** One highlight to draw on one NPC, whichever plugin asked for it. */
 interface NpcHighlightDraw {
@@ -1579,9 +1580,12 @@ export class SceneCompositor {
     _simulationState: SimulationState,
   ): void {}
 
-  /** The clicks a plugin of this encounter asks for on the displayed tick, the first due first. */
-  protected clickCues(_simulationState: SimulationState, _options: SceneOptions): readonly ClickCue[] {
-    return [];
+  /**
+   * The clicks a plugin of this encounter asks for on the displayed tick, the first due first: empty when
+   * it asks the player to wait, null when none is guiding them.
+   */
+  protected clickCues(_simulationState: SimulationState, _options: SceneOptions): readonly ClickCue[] | null {
+    return null;
   }
 
   /** Numbers this encounter shows over its NPCs' heads this frame. */
@@ -2602,7 +2606,14 @@ export class SceneCompositor {
     if (hidingPlugins.tzhaarHpTracker && hidingPlugins.tzhaarHpTracker.highlightStyle !== 'none') {
       this.buildTzhaarHighlights(queue, projection, hidingPlugins.tzhaarHpTracker, markableNpcs, is2D);
     }
-    this.buildClickCues(queue, projection, this.clickCues(simulationState, options), markableNpcs, is2D);
+    this.buildClickCues(
+      queue,
+      projection,
+      this.clickCues(simulationState, options),
+      simulationState,
+      markableNpcs,
+      is2D,
+    );
     if (!is2D) {
       this.cues.update(
         {
@@ -3510,16 +3521,40 @@ export class SceneCompositor {
 
   /**
    * The clicks the encounter's plugin asks for ({@link clickCues}). One still to come is outlined with the
-   * ticks left on it; the one due now is filled in, an NPC over its model, with no number.
+   * ticks left on it; the one due now is filled in, an NPC over its model, with no number. With none in the
+   * ticks ahead, the player's own tile says to wait.
    */
   private buildClickCues(
     queue: RenderQueue,
     projection: Projection2D,
-    cues: readonly ClickCue[],
+    cues: readonly ClickCue[] | null,
+    { playerPosition }: SimulationState,
     npcs: NpcSnapshot[],
     is2D: boolean,
   ): void {
-    if (cues.length === 0 || (!is2D && !this.terrainHeights)) return;
+    if (!cues || (!is2D && !this.terrainHeights)) return;
+    const label = ([x, y]: readonly [number, number], text: string, textColor: string, fontSize: number) => {
+      const screen = is2D
+        ? projection.tileToScreen({ x: x - 0.5, y: y - 0.5 })
+        : projection.tileToScreen({ x, y, level: -getTerrainHeightInterpolated(this.terrainHeights, x, y) / 128 });
+      if (!screen) return;
+      queue.tickCounters ??= [];
+      queue.tickCounters.push({
+        screenX: screen.x,
+        screenY: screen.y,
+        text,
+        textColor,
+        fontSize,
+        bold: true,
+        key: `click-cue-${x},${y}`,
+      });
+    };
+    if (cues.length === 0) {
+      const color = CLICK_CUE_COLORS.wait;
+      this.markTile(queue, projection, playerPosition, { hex: color, fillAlpha: 0, width: CLICK_CUE_WIDTH }, is2D);
+      label([playerPosition[0] + 0.5, playerPosition[1] + 0.5], 'Wait', color, CLICK_CUE_WAIT_FONT_SIZE);
+      return;
+    }
     for (const { target, ticks } of cues) {
       const due = ticks === 0;
       const color = due ? CLICK_CUE_COLORS.due : CLICK_CUE_COLORS.next;
@@ -3536,22 +3571,7 @@ export class SceneCompositor {
         this.drawNpcHighlights(queue, projection, draws, is2D);
         center = [npc.position[0] + npc.size / 2, npc.position[1] + npc.size / 2];
       }
-      if (due) continue;
-      const [x, y] = center;
-      const screen = is2D
-        ? projection.tileToScreen({ x: x - 0.5, y: y - 0.5 })
-        : projection.tileToScreen({ x, y, level: -getTerrainHeightInterpolated(this.terrainHeights, x, y) / 128 });
-      if (!screen) continue;
-      queue.tickCounters ??= [];
-      queue.tickCounters.push({
-        screenX: screen.x,
-        screenY: screen.y,
-        text: String(ticks),
-        textColor: color,
-        fontSize: CLICK_CUE_FONT_SIZE,
-        bold: true,
-        key: `click-cue-${x},${y}`,
-      });
+      if (!due) label(center, String(ticks), color, CLICK_CUE_FONT_SIZE);
     }
   }
 

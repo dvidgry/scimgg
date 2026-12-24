@@ -103,6 +103,9 @@ const LAST_BURST_TILE_OFFSET = FIRST_AIM_OFFSET + BURST_TILES.vertical.length - 
 /** Both axes hold the hit tile this long, so a plan reaches this far into a burst whose axis is not out yet. */
 const AXIS_FREE_OFFSET = 4;
 
+/** How many clicks ahead to show at most, when they come on ticks in a row. */
+const MAX_CUES = 3;
+
 const PLAN_TICKS = 14;
 const RECOVERY_PLAN_TICKS = 8;
 /** The staff reaches every flare from the step-back tile, 9 tiles from the furthest. */
@@ -183,8 +186,9 @@ const isUnderYama = ([x, y]: Coordinate): boolean =>
 const inMeleeRange = (tile: Coordinate): boolean => isTileInYamaMeleeRange(tile, YAMA_START_POS);
 
 /**
- * The next click, and the one after it while the first is due now; empty when there is nothing to
- * click in the ticks ahead. Null outside the normal phase 3 fight, or once either side is dead.
+ * The next click, the one after it while the first is due now, and any that follow on ticks in a row;
+ * empty when the player is to hold still, with no click in the ticks ahead. Null outside the normal
+ * phase 3 fight, or once either side is dead.
  */
 export function yamaGodflyCues(state: SimulationState): readonly GodflyCue[] | null {
   const situation = readSituation(state);
@@ -504,5 +508,12 @@ function cuesOf(plan: PlanNode): GodflyCue[] {
   const path: PlanNode[] = [];
   for (let node: PlanNode | null = plan; node?.previous; node = node.previous) path.unshift(node);
   const clicks = path.flatMap(({ click }, ticks): GodflyCue[] => (click ? [{ target: click, ticks }] : []));
-  return clicks.slice(0, clicks[0]?.ticks === 0 ? 2 : 1);
+  const shown = clicks.slice(0, 1);
+  for (const click of clicks.slice(1, MAX_CUES)) {
+    const before = shown[shown.length - 1];
+    const backToBack = click.ticks === before.ticks + 1;
+    if (!backToBack && before.ticks !== 0) break;
+    shown.push(click);
+  }
+  return shown;
 }

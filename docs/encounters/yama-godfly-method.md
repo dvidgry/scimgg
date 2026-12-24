@@ -44,6 +44,10 @@ It replans on every tick from the published state, so a late hit or a missed cli
 rather than leaving them behind. Only the tiles of a burst are fixed, because each set is aimed at where
 the player stood. A player off the route is sent round the hazards to the step-back tile first.
 
+It shows the click due now filled in green and the next one outlined in yellow with the ticks left, up to
+three together when they come on ticks in a row. "Wait" on the player's own tile means hold still: no
+click is known yet, as on the tick before a burst shows which way it falls.
+
 ## Limits
 
 - It is for the normal fight without a contract, played as Player 1. As Player 2 the crash angles differ,

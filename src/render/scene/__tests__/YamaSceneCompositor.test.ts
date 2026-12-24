@@ -211,6 +211,7 @@ describe('SceneCompositor terrain loading', () => {
 describe('Yama Godfly Guide plugin', () => {
   const NEXT = rgbaFromHex('#ffd400');
   const DUE = rgbaFromHex('#00ff00');
+  const WAIT = rgbaFromHex('#ffffff');
   const built: SceneCompositor[] = [];
   afterEach(() => {
     for (const scene of built.splice(0)) scene.dispose();
@@ -220,6 +221,15 @@ describe('Yama Godfly Guide plugin', () => {
   function fightOn(tick: number, at: [number, number]): SimulationState {
     const engine = new SimulationEngine({ encounter: new YamaEncounter(), startPos: at });
     while (engine.getState().currentTick < tick) engine.advanceTick(at);
+    return engine.getState();
+  }
+
+  /** Tick 6, on the hit tile and attacking him, before the first fireballs show which way they fall. */
+  function holding(): SimulationState {
+    const engine = new SimulationEngine({ encounter: new YamaEncounter(), startPos: [30, 35] });
+    for (let tick = 1; tick <= 5; tick++) engine.advanceTick([30, 35]);
+    engine.applyAction({ type: 'attackTarget', targetId: 'yama' });
+    engine.advanceTick([30, 33]);
     return engine.getState();
   }
 
@@ -246,6 +256,7 @@ describe('Yama Godfly Guide plugin', () => {
     return {
       due: outlined(DUE),
       next: outlined(NEXT),
+      wait: outlined(WAIT),
       numbers: (queue.tickCounters ?? []).map(({ text, screenX, screenY }) => ({ text, screenX, screenY })),
     };
   }
@@ -283,7 +294,23 @@ describe('Yama Godfly Guide plugin', () => {
   });
 
   it('draws nothing while it is off', () => {
-    expect(drawn(fightOn(3, [30, 33]), false)).toEqual({ due: [], next: [], numbers: [] });
+    const nothing = { due: [], next: [], wait: [], numbers: [] };
+    expect(drawn(fightOn(3, [30, 33]), false)).toEqual(nothing);
+    expect(drawn(holding(), false)).toEqual(nothing);
+  });
+
+  it("says to wait on the player's own tile when there is nothing to click", () => {
+    expect(drawn(holding())).toEqual({
+      due: [],
+      next: [],
+      wait: ['30,33'],
+      numbers: [{ text: 'Wait', screenX: 300, screenY: 330 }],
+    });
+  });
+
+  it('leaves the wait out while a click is to come, and once the player is dead', () => {
+    expect(drawn(fightOn(3, [30, 33])).wait).toEqual([]);
+    expect(drawn({ ...holding(), isAlive: false })).toEqual({ due: [], next: [], wait: [], numbers: [] });
   });
 });
 
