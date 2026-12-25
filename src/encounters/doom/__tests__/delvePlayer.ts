@@ -85,7 +85,8 @@ export class DelvePlayer {
   }
 }
 
-const FIGHT_LIMIT = 500;
+/** Well past the slowest fight, one with infinite health and wrong clicks. */
+const FIGHT_LIMIT = 800;
 
 /** What the method promises never to take. Acid and a larva reaching him cost a few hitpoints and are not in it. */
 const AVOIDABLE: ReadonlySet<string> = new Set([

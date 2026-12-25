@@ -137,6 +137,45 @@ describe('the cues', () => {
     expect(punishes).toBeGreaterThan(0);
   });
 
+  it('take both boulders before the punish', () => {
+    let throws = 0;
+    for (const { state, cues } of [1, 2, 3, 4, 5, 6].flatMap(fight)) {
+      const { visuals, state: doom } = doomOf(state);
+      const placed = [
+        [22, 47],
+        [28, 47],
+      ].filter(([x, y]) =>
+        [...visuals.rocks, ...visuals.debris.map(({ tile }) => tile)].some((at) => at[0] === x && at[1] === y),
+      );
+      const shatters = visuals.upcoming?.shatters ?? [];
+      const [x] = state.npcs.find(({ id }) => id === DOOM_BOSS_ID)?.position ?? [0];
+      // Only from the middle, where the circuit starts.
+      if (doom.charge?.kind !== 'melee' || x !== 29 || placed.length > 0 || shatters.length !== 2) continue;
+      throws++;
+      const punish = cues.find(({ label, target }) => label === 'Punish' && target.kind === 'npc');
+      if (punish) expect(state.currentTick + punish.ticks + 1).toBeGreaterThanOrEqual(shatters[1]);
+    }
+    expect(throws).toBeGreaterThan(0);
+  });
+
+  it('send nobody to B while he is out of bow range of it', () => {
+    let far = 0;
+    for (const { state } of [1, 2, 3, 4].flatMap(fight)) {
+      const doom = doomOf(state);
+      const { upcoming } = doom.visuals;
+      if (doom.state.phase !== 'normal' || upcoming?.waves.length !== 0 || upcoming.shatters.length !== 2) continue;
+      // The side box D3 sends him to: a run to D1 from there would end on the circuit too.
+      const npcs = state.npcs.map((npc) =>
+        npc.id === DOOM_BOSS_ID ? { ...npc, position: [20, 32] as [number, number] } : npc,
+      );
+      const visuals = { ...doom.visuals, rocks: [], debris: [] };
+      const cues = doomDelveCues({ ...state, npcs, encounter: { ...doom, visuals } }) ?? [];
+      for (const { label } of cues) expect(label).not.toMatch(/B1?$|^B1?:/);
+      far++;
+    }
+    expect(far).toBeGreaterThan(3);
+  });
+
   it('restart a charge with 9 ticks left before any larva', () => {
     let larvae = 0;
     for (const { state, cues } of [1, 2, 3].flatMap(fight)) {
