@@ -17,6 +17,7 @@ import type { ReplayPresentationState } from '../core/replayPresentation';
 import type { SimulationEngine } from '../core/SimulationEngine';
 import { EQUIPMENT_PRESETS } from '../data/playerPresets';
 import { getPresetsForEncounter } from '../data/tilePackPresets';
+import { olmGuideInputs } from '../encounters/greatOlm/olmGuideAutoplay';
 import type { DevHarnessSource } from '../harness/devHarnessTypes';
 import { PANEL_FILTER_STORAGE_KEY } from '../hooks/panelFilterState';
 import { TILE_MARKER_DEFAULTS, TILE_MARKER_STORAGE_KEY } from '../hooks/tileMarkerState';
@@ -62,8 +63,8 @@ vi.mock('../components/CollapsibleSection', async (importOriginal) => {
   };
   return { ...actual, CollapsibleSection };
 });
-const godflyAutoplay = vi.hoisted(() => vi.fn());
-vi.mock('../hooks/useYamaGodflyAutoplay', () => ({ useYamaGodflyAutoplay: godflyAutoplay }));
+const guideAutoplay = vi.hoisted(() => vi.fn());
+vi.mock('../hooks/useGuideAutoplay', () => ({ useGuideAutoplay: guideAutoplay }));
 
 vi.mock('../hooks/useAutoOverlayScale', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../hooks/useAutoOverlayScale')>();
@@ -1650,7 +1651,7 @@ describe('App Yama plugins', () => {
   }, 30000);
 
   it("plays the Godfly guide's clicks only at Yama, with the guide and its auto mode both on", async () => {
-    const playing = () => godflyAutoplay.mock.lastCall?.[0].enabled;
+    const playing = () => guideAutoplay.mock.lastCall?.[0].enabled;
     localStorage.setItem('osrs-yama-settings', JSON.stringify({ yamaGodflyGuideAuto: true }));
     await enter('/yama');
     expect(playing()).toBe(false);
@@ -1674,9 +1675,26 @@ describe('App Yama plugins', () => {
     expect(playing()).toBe(false);
   }, 30000);
 
+  it("plays the Olm Guide's inputs at the Great Olm, with the guide and its auto mode both on", async () => {
+    localStorage.setItem('osrs-yama-settings', JSON.stringify({ olmGuideAuto: true, yamaGodflyGuideAuto: true }));
+    await enter('/olm');
+    const playing = () => guideAutoplay.mock.lastCall?.[0];
+    expect([arenaProps.current?.grid?.showOlmGuide, playing()?.enabled]).toEqual([false, false]);
+    fireEvent.click(screen.getByTitle('Open Plugins'));
+    const row = within(
+      document.querySelector<HTMLElement>('[data-search-id="plugins.olmGuide"]') ?? expect.fail('Missing row'),
+    );
+    fireEvent.click(row.getAllByRole('switch')[0]);
+    expect([arenaProps.current?.grid?.showOlmGuide, playing()?.enabled]).toEqual([true, true]);
+    expect(playing()?.inputsFor).toBe(olmGuideInputs);
+    fireEvent.click(row.getByRole('button', { name: /Olm Guide/ }));
+    fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
+    expect(playing()?.enabled).toBe(false);
+  }, 30000);
+
   it('guides and plays Glyphic Attenuation only with its option on', async () => {
     const guide = { yamaGodflyGuideEnabled: true, yamaGodflyGuideAuto: true };
-    const playing = () => godflyAutoplay.mock.lastCall?.[0].enabled;
+    const playing = () => guideAutoplay.mock.lastCall?.[0].enabled;
     localStorage.setItem('osrs-yama-settings', JSON.stringify(guide));
     await enter('/yama/glyphic-attenuation');
     expect([shown('showYamaGodflyGuide'), playing()]).toEqual([false, false]);

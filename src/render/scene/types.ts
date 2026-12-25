@@ -54,6 +54,8 @@ export interface SceneOptions {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  /** The Olm Guide plugin, on in a Great Olm fight. */
+  showOlmGuide?: boolean;
   /** The Yama Godfly Guide plugin, on in a Yama fight. */
   showYamaGodflyGuide?: boolean;
   /** The Yama Melee Counter plugin, on in a Yama fight. */

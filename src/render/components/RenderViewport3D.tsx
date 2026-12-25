@@ -290,6 +290,7 @@ interface RenderViewport3DProps {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** Where the interface covers the top of the scene, in the viewport's pixels. */
@@ -414,6 +415,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   playerOverheadNumbers,
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
+  showOlmGuide = false,
   showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
   topChromeRects,
@@ -578,6 +580,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   const playerOverheadNumbersRef = useRef(playerOverheadNumbers);
   const showAttackTimerMetronomeRef = useRef(showAttackTimerMetronome);
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
+  const showOlmGuideRef = useRef(showOlmGuide);
   const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
   const topChromeRectsRef = useRef(topChromeRects);
@@ -760,10 +763,11 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   }, [showAttackTimerMetronome]);
   useEffect(() => {
     showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
+    showOlmGuideRef.current = showOlmGuide;
     showYamaGodflyGuideRef.current = showYamaGodflyGuide;
     showYamaMeleeCounterRef.current = showYamaMeleeCounter;
     topChromeRectsRef.current = topChromeRects;
-  }, [showNpcAttackTimerMetronome, showYamaGodflyGuide, showYamaMeleeCounter, topChromeRects]);
+  }, [showNpcAttackTimerMetronome, showOlmGuide, showYamaGodflyGuide, showYamaMeleeCounter, topChromeRects]);
   useEffect(() => {
     animationSmoothingRef.current = animationSmoothing;
   }, [animationSmoothing]);
@@ -2225,6 +2229,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
           playerOverheadNumbers: playerOverheadNumbersRef.current,
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
+          showOlmGuide: showOlmGuideRef.current,
           showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,
           topChromeRects: topChromeRectsRef.current,

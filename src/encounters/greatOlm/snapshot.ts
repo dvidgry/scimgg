@@ -1,4 +1,4 @@
-import type { OlmCycleStep, OlmElementState, OlmHeadDirection, OlmPhase, OlmSide } from './constants';
+import type { OlmCycleStep, OlmElementState, OlmHeadDirection, OlmPhase, OlmSide, PrayerSphereType } from './constants';
 
 /** The wall object a part shows: its active LOC, the hidden one (below the wall) or the empty pocket. */
 export type OlmPartLoc = 'active' | 'hidden' | 'empty';
@@ -81,6 +81,16 @@ export interface OlmLifeSiphonSnapshot {
 /** A Flame Wall from its cast to its expiry: its walls stand on `corridorY ± 1`. */
 export interface OlmFlameWallSnapshot {
   readonly corridorY: number;
+  /** Ticks until the walls go, scorching whoever is still between them. Absent in older recordings. */
+  readonly ticksRemaining?: number;
+  /** Ticks until the walls close, or 0 once they have. Absent in older recordings. */
+  readonly closeTicks?: number;
+}
+
+/** A Prayer Sphere in the air: it checks the protection prayer `ticksRemaining` ticks from now. */
+export interface OlmPrayerSphereSnapshot {
+  readonly sphere: PrayerSphereType;
+  readonly ticksRemaining: number;
 }
 
 /**
@@ -96,6 +106,16 @@ export interface GreatOlmPublicState {
   readonly headDirection: OlmHeadDirection;
   readonly cycleStep: OlmCycleStep;
   readonly shiftedAuto: boolean;
+  /**
+   * Ticks until the head takes `cycleStep`: on 1 it acts on the coming tick. Null while no action is
+   * coming, as from a head's fall until the rise. Absent in older recordings.
+   */
+  readonly headActionTicks?: number | null;
+  /**
+   * Whether a hit that can turn the head landed on each claw since its last free step: `left` is the Melee
+   * Hand, `right` the Mage Hand. Absent in older recordings.
+   */
+  readonly clawHits?: { readonly left: boolean; readonly right: boolean };
   readonly specialIndex: number;
   readonly transitionTicks: number;
   readonly risingTicks: number;
@@ -105,6 +125,8 @@ export interface GreatOlmPublicState {
   readonly head: OlmHeadPartSnapshot;
   readonly leftClaw: OlmLeftClawSnapshot;
   readonly rightClaw: OlmRightClawSnapshot;
+  /** Absent in older recordings. */
+  readonly prayerSpheres?: readonly OlmPrayerSphereSnapshot[];
   /** Absent in older recordings. */
   readonly acidPools?: readonly OlmAcidPoolSnapshot[];
   readonly crystalBursts: readonly OlmCrystalBurstSnapshot[];

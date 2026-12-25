@@ -18,6 +18,7 @@ describe('isEncounterPluginShown', () => {
     expect(shownIn('leviathan')).toEqual(['leviathanAdditions']);
     expect(shownIn('vardorvis')).toEqual(['vardorvisAdditions']);
     expect(shownIn('verzik')).toEqual(['tobMistakes']);
+    expect(shownIn('great_olm')).toEqual(['olmGuide']);
     expect(shownIn('yama_p3')).toEqual(['yamaGodflyGuide', 'yamaMeleeCounter']);
     expect(shownIn('lobby')).toEqual([]);
     expect(shownIn(null)).toEqual([]);

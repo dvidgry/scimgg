@@ -53,7 +53,7 @@ click is known yet, as on the tick before a burst shows which way it falls.
 
 ## Auto mode
 
-An option under the plugin, off by default (`godflyAutoplay.ts`, `useYamaGodflyAutoplay.ts`). It makes the
+An option under the plugin, off by default (`godflyAutoplay.ts`, `useGuideAutoplay.ts`). It makes the
 guide's due click as each tick shows, through the handlers the player's own clicks use, and does what the
 guide leaves to the player: Mark of Darkness, the protection prayer against each shot, and the Melee
 loadout's switch for flares. Special attacks, potions and an offensive prayer it uses only under the contract

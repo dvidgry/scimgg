@@ -596,7 +596,7 @@ describe('Great Olm solo running methods (headless SimulationEngine)', () => {
     expect(result.engine.getState().damageHistory.filter((h) => h.source === 'GreatOlm')).toHaveLength(0);
   });
 
-  it('validates 12:0 East Shadow cycle reaching the walkable West alcove [27, 40]', () => {
+  it('with Olm East, the shadow reaches the walkable West alcove [27, 40]', () => {
     const engine = setupSoloEngine([31, 38], { olmSide: 'east', olmStartPhase: '1' }, SHADOW_GEAR, 202);
     // Ticks 1..6 stand at [31, 38] (s = +6); tick 7 Band 3 turns MIDDLE -> RIGHT before Band 4 starts running north to [34, 50].
     for (let i = 0; i < 6; i++) engine.advanceTick([31, 38]);
@@ -640,14 +640,14 @@ describe('Great Olm solo running methods (headless SimulationEngine)', () => {
     expect(engine.getState().playerPosition).toEqual(OLM_WEST_ALCOVE);
   });
 
-  it('validates 8:1 West Shadow cycle reaching the walkable East alcove [38, 48]', () => {
+  it('with Olm West, the shadow reaches the walkable East alcove [38, 48]', () => {
     const engine = setupSoloEngine([33, 50], { olmSide: 'west', olmStartPhase: '1' }, SHADOW_GEAR, 203);
     for (let i = 0; i < 6; i++) engine.advanceTick([33, 50]);
     // Tick 7 Band 3 sees [33, 50] -> turns MIDDLE -> RIGHT before running to East alcove [38, 48].
     engine.advanceTick(OLM_EAST_ALCOVE);
     expect(olmState(engine).headDirection).toBe('RIGHT');
 
-    // Step into the East alcove [38, 48] (s = +4, inside West RIGHT LOS -> tick 8 tanks the single 8:1 shifted auto before running south).
+    // Step into the East alcove [38, 48] (s = +4, inside West RIGHT LOS -> tick 8 tanks the single shifted auto before running south).
     for (let i = 0; i < 3; i++) engine.advanceTick(OLM_EAST_ALCOVE);
     expect(engine.getState().playerPosition).toEqual(OLM_EAST_ALCOVE);
     engine.advanceTick([31, 38]);

@@ -87,6 +87,7 @@ import { exportInventorySetup } from './data/inventorySetupIO';
 import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
+import { olmGuideInputs } from './encounters/greatOlm/olmGuideAutoplay';
 import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
@@ -94,6 +95,7 @@ import { encounterControlsForKind } from './encounters/modules';
 import { EncounterRunPrompt, encounterModifierPresentation } from './encounters/practiceChrome';
 import { encounterRegistry } from './encounters/registry';
 import { composeRouteQuery, encounterRouteMechanics, hasEncounterRouteQuery } from './encounters/routeQuery';
+import { yamaGodflyInputs } from './encounters/yamaP3/godflyAutoplay';
 import type { DevHarnessBoot, DevHarnessSource } from './harness/devHarnessTypes';
 import { GUIDED_PAUSE_SPEECH } from './hooks/trainingSpeech';
 import { useAntiDrag } from './hooks/useAntiDrag';
@@ -106,6 +108,7 @@ import { useEncounterEquipment } from './hooks/useEncounterEquipment';
 import { type EncounterManagerBindings, tutorialSetup, useEncounterManager } from './hooks/useEncounterManager';
 import { ESC_PRIORITY, useEscapeLayer } from './hooks/useEscapeLayer';
 import { useGlobalUiShortcuts } from './hooks/useGlobalUiShortcuts';
+import { useGuideAutoplay } from './hooks/useGuideAutoplay';
 import { useInfernoSetupLink } from './hooks/useInfernoSetupLink';
 import { useInfernoSetupQuery } from './hooks/useInfernoSetupQuery';
 import { useInventoryTags } from './hooks/useInventoryTags';
@@ -134,7 +137,6 @@ import { lessonPlaceMarkers, useTraining } from './hooks/useTraining';
 import { useViewportInteraction } from './hooks/useViewportInteraction';
 import { useWorkspaceDockLayout } from './hooks/useWorkspaceDockLayout';
 import { useXpDropSettings } from './hooks/useXpDropSettings';
-import { useYamaGodflyAutoplay } from './hooks/useYamaGodflyAutoplay';
 import { useZukSetTimer } from './hooks/useZukSetTimer';
 import { osmChromeScale, osmSystemStoneRect } from './layout/osmClientLayout';
 import { osmCssRect, osmFrame, osmFramePlaced } from './layout/osmFrame';
@@ -404,6 +406,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickOrbEnabled,
     prayerFlickAlwaysOn,
     prayerFlickEnabled,
+    olmGuideEnabled,
+    olmGuideAuto,
     yamaGodflyGuideEnabled,
     yamaGodflyGuideAuto,
     yamaGodflyGuideGlyphic,
@@ -1979,15 +1983,16 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     yamaGodflyGuideEnabled &&
     isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
     (yamaGodflyGuideGlyphic || settledEncounterKind !== 'yama_p3_glyphic');
-  useYamaGodflyAutoplay({
+  const showOlmGuide = olmGuideEnabled && isEncounterPluginShown('olmGuide', settledEncounterKind);
+  useGuideAutoplay({
     enabled:
-      showYamaGodflyGuide &&
-      yamaGodflyGuideAuto &&
+      ((showYamaGodflyGuide && yamaGodflyGuideAuto) || (showOlmGuide && olmGuideAuto)) &&
       // Stepping by hand, a click is also the step, so one would set off the next.
       clockAutoAdvances &&
       !replay.replayMode &&
       !tutorialMode &&
       !training.active,
+    inputsFor: showOlmGuide ? olmGuideInputs : yamaGodflyInputs,
     engineRef,
     runAttempt,
     simulationState,
@@ -3623,6 +3628,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             entityHider={entityHiderEnabled ? entityHider : null}
                             tzhaarHpTracker={activeTzhaarHpTracker}
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
+                            showOlmGuide={showOlmGuide}
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
                               yamaMeleeCounterEnabled &&
@@ -4008,6 +4014,10 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onTickAudioMetronomeTockToggle={() => updateSetting('tickAudioMetronomeTock', !tickAudioMetronomeTock)}
             tickAudioMetronomeVolume={tickAudioMetronomeVolume}
             onTickAudioMetronomeVolumeChange={(volume) => updateSetting('tickAudioMetronomeVolume', volume)}
+            olmGuideEnabled={olmGuideEnabled}
+            onOlmGuideToggle={() => updateSetting('olmGuideEnabled', !olmGuideEnabled)}
+            olmGuideAuto={olmGuideAuto}
+            onOlmGuideAutoToggle={() => updateSetting('olmGuideAuto', !olmGuideAuto)}
             yamaGodflyGuideEnabled={yamaGodflyGuideEnabled}
             onYamaGodflyGuideToggle={() => updateSetting('yamaGodflyGuideEnabled', !yamaGodflyGuideEnabled)}
             yamaGodflyGuideAuto={yamaGodflyGuideAuto}

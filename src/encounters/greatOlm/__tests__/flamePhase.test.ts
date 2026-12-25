@@ -294,7 +294,7 @@ describe('Great Olm Flame phase', () => {
     trappedEngine.executeEncounterCommand({ encounter: 'great_olm', type: 'trigger-flame-wall' });
 
     trappedEngine.advanceTick([33, 44]);
-    expect(flameWallsOf(trappedEngine)).toEqual([{ corridorY: 44 }]);
+    expect(flameWallsOf(trappedEngine)).toMatchObject([{ corridorY: 44 }]);
     expect(isWalkable(33, 45)).toBe(true);
 
     // T+2: invisible wall blocks [33, 45] / [33, 46] even though 7558 NPCs have not spawned yet.
@@ -556,7 +556,7 @@ describe('Great Olm Flame phase', () => {
     ] as const) {
       const edgeValidEngine = createOlmHazardEngine({ olmAttacks: false, olmSpecials: false }, [...pos], 99);
       edgeValidEngine.executeEncounterCommand({ encounter: 'great_olm', type: 'trigger-flame-wall' });
-      expect(flameWallsOf(edgeValidEngine)).toEqual([{ corridorY: expectedCorridorY }]);
+      expect(flameWallsOf(edgeValidEngine)).toMatchObject([{ corridorY: expectedCorridorY }]);
       for (let t = 1; t <= 4; t++) {
         edgeValidEngine.advanceTick([...pos]);
       }

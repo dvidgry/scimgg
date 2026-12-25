@@ -2,11 +2,11 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SimulationEngine } from '../../core/SimulationEngine';
-import { type GodflyInput, yamaGodflyInputs } from '../../encounters/yamaP3/godflyAutoplay';
+import type { GodflyInput } from '../../encounters/yamaP3/godflyAutoplay';
 import { PrayerType, type SimulationState } from '../../types/simulation';
-import { useYamaGodflyAutoplay } from '../useYamaGodflyAutoplay';
+import { useGuideAutoplay } from '../useGuideAutoplay';
 
-vi.mock('../../encounters/yamaP3/godflyAutoplay', () => ({ yamaGodflyInputs: vi.fn() }));
+const inputsFor = vi.fn();
 
 const ALL_INPUTS: GodflyInput[] = [
   { type: 'castMarkOfDarkness' },
@@ -28,11 +28,11 @@ interface Shown {
   readonly runAttempt?: number;
 }
 
-describe('useYamaGodflyAutoplay', () => {
+describe('useGuideAutoplay', () => {
   const sent: unknown[][] = [];
   beforeEach(() => {
     sent.length = 0;
-    vi.mocked(yamaGodflyInputs).mockReturnValue(ALL_INPUTS);
+    inputsFor.mockReturnValue(ALL_INPUTS);
   });
 
   function setup(initial: Shown = {}) {
@@ -45,6 +45,7 @@ describe('useYamaGodflyAutoplay', () => {
       engine.currentTick = tick;
       return {
         enabled,
+        inputsFor,
         engineRef: { current: engine as unknown as SimulationEngine },
         runAttempt,
         simulationState: { currentTick: shown, introActive, playerPosition: [30, 35] } as unknown as SimulationState,
@@ -58,7 +59,7 @@ describe('useYamaGodflyAutoplay', () => {
         onMarkOfDarknessCast: send('mark'),
       };
     };
-    const { rerender } = renderHook(useYamaGodflyAutoplay, { initialProps: props(initial) });
+    const { rerender } = renderHook(useGuideAutoplay, { initialProps: props(initial) });
     return (next: Shown) => rerender(props(next));
   }
 
@@ -77,7 +78,7 @@ describe('useYamaGodflyAutoplay', () => {
   });
 
   it('clicks a tile as a walk', () => {
-    vi.mocked(yamaGodflyInputs).mockReturnValue([{ type: 'click', target: { kind: 'tile', tile: [32, 34] } }]);
+    inputsFor.mockReturnValue([{ type: 'click', target: { kind: 'tile', tile: [32, 34] } }]);
     setup();
     expect(sent).toEqual([['click', [32, 34]]]);
   });
