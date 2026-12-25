@@ -11,9 +11,9 @@ import { createDefaultStats, RUN_ENERGY_MAX } from '../../../types/playerState';
 import { type Coordinate, type MechanicsConfig, PrayerType, type SimulationState } from '../../../types/simulation';
 import { createSimulationEngineForNewRun, createSimulationEngineFromRunConfig } from '../../simulationEngineFactory';
 import { GREAT_OLM_KIND, OLM_CLAW_SPECIAL_EVENT, OLM_CYCLE_STEP, type OlmSide } from '../constants';
-import type { OlmCyclePlace, OlmGuidePlan } from '../guidePlan';
+import type { OlmCyclePlace, OlmGuidePlan, OlmGuideTarget } from '../guidePlan';
 import { olmGuide, shownOlmGuide } from '../olmGuide';
-import { olmGuideInputs } from '../olmGuideAutoplay';
+import { olmGuideInputs, olmGuideNextTarget } from '../olmGuideAutoplay';
 import { olmScytheGuide } from '../scytheGuide';
 import { ACCURATE, olmShadowGuide } from '../shadowGuide';
 import { headAttackedThisTick, olmState, restoreArenaGlobalsAfterEach } from './olmTestHelpers';
@@ -529,8 +529,18 @@ describe('Olm Guide', () => {
     let lowest = 99;
     let state = engine.getState();
     const avoidable: string[] = [];
+    /** Where its mouse waits, and how many clicks it was waiting for. */
+    let waitingOn: OlmGuideTarget | null = null;
+    let lastClick: OlmGuideTarget | null = null;
+    let clicks = 0;
+    let foreseen = 0;
     while (state.isAlive && olmState(engine).leftClaw.state !== 'defeated' && state.currentTick < 600) {
-      for (const input of olmGuideInputs(state)) {
+      for (const input of olmGuideInputs(state, lastClick)) {
+        if (input.type === 'click') {
+          clicks++;
+          lastClick = input.target;
+          if (JSON.stringify(input.target) === JSON.stringify(waitingOn)) foreseen++;
+        }
         if (input.type === 'protect') engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
         else if (input.type === 'boost') engine.applyAction({ type: 'offensivePrayer', prayer: input.prayer });
         else if (input.type === 'special') engine.queueSpecialAttackToggle();
@@ -553,6 +563,7 @@ describe('Olm Guide', () => {
           walkTo = input.target.tile;
         }
       }
+      waitingOn = olmGuideNextTarget(state) ?? waitingOn;
       if (fighting) walkTo = state.playerPosition;
       const { energy } = state.specialAttack;
       engine.advanceTick(walkTo);
@@ -580,6 +591,7 @@ describe('Olm Guide', () => {
       unready,
       lowest,
       avoidable,
+      foreseen: foreseen / clicks,
     };
   }
 
@@ -606,6 +618,8 @@ describe('Olm Guide', () => {
       for (let seed = 1; seed <= 4; seed++) {
         const fight = playAuto(seed, side, '2', false);
         expect(fight).toMatchObject({ alive: true, killed: true, avoidable: [], specials: 0, unready: 0 });
+        // Its mouse is there before the click is due.
+        expect(fight.foreseen).toBeGreaterThan(0.9);
         expect(fight.mauls).toBeGreaterThanOrEqual(2);
       }
     },

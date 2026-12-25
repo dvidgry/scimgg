@@ -22,6 +22,7 @@ import { EncounterPanel } from './components/EncounterPanel';
 import { EncounterPicker } from './components/EncounterPicker';
 import { arrivalSubtitle, countdownEncounterName, EncounterTitleCard } from './components/EncounterTitleCard';
 import { FpsOverlay } from './components/FpsOverlay';
+import { GhostMouse } from './components/GhostMouse';
 import { Grid, type GridLobbyExplore } from './components/Grid';
 import { GridProviders } from './components/GridProviders';
 import { HardwareAccelWarning } from './components/HardwareAccelWarning';
@@ -88,7 +89,7 @@ import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
 import { doomDelveInputs } from './encounters/doom/delveAutoplay';
-import { olmGuideInputs } from './encounters/greatOlm/olmGuideAutoplay';
+import { olmGuideInputs, olmGuideNextTarget } from './encounters/greatOlm/olmGuideAutoplay';
 import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
@@ -108,6 +109,7 @@ import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useEncounterEquipment } from './hooks/useEncounterEquipment';
 import { type EncounterManagerBindings, tutorialSetup, useEncounterManager } from './hooks/useEncounterManager';
 import { ESC_PRIORITY, useEscapeLayer } from './hooks/useEscapeLayer';
+import { useGhostMouse } from './hooks/useGhostMouse';
 import { useGlobalUiShortcuts } from './hooks/useGlobalUiShortcuts';
 import { useGuideAutoplay } from './hooks/useGuideAutoplay';
 import { useInfernoSetupLink } from './hooks/useInfernoSetupLink';
@@ -163,7 +165,7 @@ import { hasOpenedTutorialPicker, markTutorialPickerOpened } from './tutorial/pe
 import { tutorialCompletionOwnership, useTutorialDirector } from './tutorial/runtime/useTutorialDirector';
 import { DEFAULT_PLAYER_CONFIG, type PlayerConfig } from './types/player';
 import type { SetupContextControls } from './types/setupContext';
-import { type MechanicsConfig, PrayerType } from './types/simulation';
+import { type MechanicsConfig, OSRS_TICK_MS, PrayerType } from './types/simulation';
 import type { TileGridStyle } from './types/tileGrid';
 import { DEFAULT_TILE_MARKER_WIDTH } from './types/tileMarkers';
 import { vardorvisDisplayEdits } from './types/vardorvisAdditions';
@@ -1988,16 +1990,20 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     (yamaGodflyGuideGlyphic || settledEncounterKind !== 'yama_p3_glyphic');
   const showOlmGuide = olmGuideEnabled && isEncounterPluginShown('olmGuide', settledEncounterKind);
   const showDoomDelveGuide = doomDelveGuideEnabled && isEncounterPluginShown('doomDelveGuide', settledEncounterKind);
+  // Stepping by hand, a click is also the step, so one would set off the next.
+  const canAutoplay = clockAutoAdvances && !replay.replayMode && !tutorialMode && !training.active;
+  const isOlmAutoplaying = canAutoplay && showOlmGuide && olmGuideAuto;
+  const ghostMouse = useGhostMouse({
+    worldToClient: training.worldToClient,
+    tickProgress: tickProgressStore,
+    simulationState,
+    openPanel: tabStore.show,
+    tickMs: OSRS_TICK_MS / speedMultiplier,
+  });
   useGuideAutoplay({
     enabled:
-      ((showYamaGodflyGuide && yamaGodflyGuideAuto) ||
-        (showOlmGuide && olmGuideAuto) ||
-        (showDoomDelveGuide && doomDelveGuideAuto)) &&
-      // Stepping by hand, a click is also the step, so one would set off the next.
-      clockAutoAdvances &&
-      !replay.replayMode &&
-      !tutorialMode &&
-      !training.active,
+      isOlmAutoplaying ||
+      (canAutoplay && ((showYamaGodflyGuide && yamaGodflyGuideAuto) || (showDoomDelveGuide && doomDelveGuideAuto))),
     inputsFor: showDoomDelveGuide ? doomDelveInputs : showOlmGuide ? olmGuideInputs : yamaGodflyInputs,
     engineRef,
     runAttempt,
@@ -2010,6 +2016,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     onPrayerChange: handlePrayerChange,
     onBoostPrayerChange: handleBoostPrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
+    onPlayed: isOlmAutoplaying ? (inputs) => ghostMouse.show(inputs, olmGuideNextTarget(simulationState)) : undefined,
   });
   const simulationStateRef = useRef(simulationState);
   simulationStateRef.current = simulationState;
@@ -3749,6 +3756,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                   </div>
                 )}
                 {/* Portaled to the body itself, over the game view and HUD. */}
+                {isOlmAutoplaying && <GhostMouse {...ghostMouse.props} />}
                 {training.view && <TrainingPointer {...training.pointer} uiScale={effectiveUiScale} />}
                 <DeathModal
                   replayPractice={replay.replayPractice}

@@ -98,6 +98,8 @@ export interface UseTrainingReturn {
   readonly pointer: TrainingPointerSupport;
   /** For the world views (`Grid`'s `onWorldToClientChange`): where the pointer's world targets project. Stable. */
   readonly onWorldToClientChange: (project: WorldToClient | null) => void;
+  /** The mounted world view's projection, for other pointers too. Stable. */
+  readonly worldToClient: () => WorldToClient | null;
   /** For `Grid`'s `onTooltipProbeChange`: the hover text under the pointer. Stable. */
   readonly onTooltipProbeChange: (probe: TooltipProbe | null) => void;
 }
@@ -187,6 +189,7 @@ export function useTraining({
   const onWorldToClientChange = useCallback((project: WorldToClient | null) => {
     worldToClientRef.current = project;
   }, []);
+  const worldToClient = useCallback(() => worldToClientRef.current, []);
   const tooltipProbeRef = useRef<TooltipProbe | null>(null);
   const onTooltipProbeChange = useCallback((probe: TooltipProbe | null) => {
     tooltipProbeRef.current = probe;
@@ -403,7 +406,7 @@ export function useTraining({
       getTrack: () => runningRef.current?.session.getExampleTrack() ?? null,
       getDisplayedTick: () => (runningRef.current === null ? null : shownTick()),
       resolve: createPointerTargetResolver({
-        worldToClient: () => worldToClientRef.current,
+        worldToClient,
         sceneState,
         sceneFraction: () => {
           const tick = shownTick();
@@ -419,7 +422,7 @@ export function useTraining({
       hoverTextAt: ({ x, y }) => tooltipProbeRef.current?.textAt(x, y) ?? null,
       gameTooltipShowing: () => tooltipProbeRef.current?.showing() === true,
     };
-  }, [seam]);
+  }, [seam, worldToClient]);
 
   return {
     view,
@@ -439,6 +442,7 @@ export function useTraining({
     playerSpeech,
     pointer,
     onWorldToClientChange,
+    worldToClient,
     onTooltipProbeChange,
   };
 }

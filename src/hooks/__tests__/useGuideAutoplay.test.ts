@@ -7,6 +7,7 @@ import { PrayerType, type SimulationState } from '../../types/simulation';
 import { useGuideAutoplay } from '../useGuideAutoplay';
 
 const inputsFor = vi.fn();
+const onPlayed = vi.fn();
 
 const ALL_INPUTS: GodflyInput[] = [
   { type: 'castMarkOfDarkness' },
@@ -33,6 +34,8 @@ describe('useGuideAutoplay', () => {
   beforeEach(() => {
     sent.length = 0;
     inputsFor.mockReturnValue(ALL_INPUTS);
+    inputsFor.mockClear();
+    onPlayed.mockClear();
   });
 
   function setup(initial: Shown = {}) {
@@ -57,6 +60,7 @@ describe('useGuideAutoplay', () => {
         onPrayerChange: send('pray'),
         onBoostPrayerChange: send('boost'),
         onMarkOfDarknessCast: send('mark'),
+        onPlayed,
       };
     };
     const { rerender } = renderHook(useGuideAutoplay, { initialProps: props(initial) });
@@ -91,6 +95,24 @@ describe('useGuideAutoplay', () => {
     expect(sent).toHaveLength(16);
     show({ tick: 1, runAttempt: 2 });
     expect(sent).toHaveLength(24);
+  });
+
+  it('tells the guide the last click it made, until a restart', () => {
+    const show = setup();
+    inputsFor.mockReturnValue([]);
+    show({ tick: 1 });
+    show({ tick: 2 });
+    show({ tick: 2, runAttempt: 2 });
+    const yama = { kind: 'npc', npcId: 'yama' };
+    expect(inputsFor.mock.calls.map(([, lastClick]) => lastClick)).toEqual([null, yama, yama, null]);
+  });
+
+  it('says what it played, once a tick, and on a tick with nothing to do', () => {
+    const show = setup();
+    show({ tick: 0 });
+    inputsFor.mockReturnValue([]);
+    show({ tick: 1 });
+    expect(onPlayed.mock.calls).toEqual([[ALL_INPUTS], [[]]]);
   });
 
   it('waits while off, through the intro, and while the screen is behind the fight', () => {

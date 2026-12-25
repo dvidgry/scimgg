@@ -3,10 +3,15 @@ import type { SimulationEngine } from '../core/SimulationEngine';
 import type { GodflyInput } from '../encounters/yamaP3/godflyAutoplay';
 import type { Coordinate, PrayerType, SimulationState } from '../types/simulation';
 
+type GuideTarget = Extract<GodflyInput, { type: 'click' }>['target'];
+
 interface UseGuideAutoplayParams {
   readonly enabled: boolean;
-  /** The guide's inputs for a tick. The other guides' are some of the Godfly guide's kinds. */
-  readonly inputsFor: (state: SimulationState) => readonly GodflyInput[];
+  /**
+   * The guide's inputs for a tick, given the last click made in the run. The other guides' are some of the
+   * Godfly guide's kinds.
+   */
+  readonly inputsFor: (state: SimulationState, lastClick: GuideTarget | null) => readonly GodflyInput[];
   readonly engineRef: MutableRefObject<SimulationEngine>;
   /** A Restart keeps the engine and may land on the tick last played. */
   readonly runAttempt: number;
@@ -19,6 +24,8 @@ interface UseGuideAutoplayParams {
   readonly onPrayerChange: (prayer: PrayerType) => void;
   readonly onBoostPrayerChange: (prayer: PrayerType) => void;
   readonly onMarkOfDarknessCast: () => void;
+  /** Once a tick's inputs are sent, none included, to show them. */
+  readonly onPlayed?: (inputs: readonly GodflyInput[]) => void;
 }
 
 /**
@@ -30,6 +37,7 @@ export function useGuideAutoplay(params: UseGuideAutoplayParams): void {
   const paramsRef = useRef(params);
   paramsRef.current = params;
   const playedRef = useRef<{ engine: SimulationEngine; runAttempt: number; tick: number } | null>(null);
+  const lastClickRef = useRef<GuideTarget | null>(null);
 
   useEffect(() => {
     if (!enabled || simulationState.introActive) return;
@@ -38,7 +46,9 @@ export function useGuideAutoplay(params: UseGuideAutoplayParams): void {
     // A state left over from the run before, still on screen.
     if (engine.currentTick !== tick) return;
     const played = playedRef.current;
-    if (played?.engine === engine && played.runAttempt === runAttempt && played.tick === tick) return;
+    const isSameRun = played?.engine === engine && played.runAttempt === runAttempt;
+    if (isSameRun && played.tick === tick) return;
+    if (!isSameRun) lastClickRef.current = null;
     playedRef.current = { engine, runAttempt, tick };
 
     const {
@@ -51,8 +61,11 @@ export function useGuideAutoplay(params: UseGuideAutoplayParams): void {
       onPrayerChange,
       onBoostPrayerChange,
       onMarkOfDarknessCast,
+      onPlayed,
     } = paramsRef.current;
-    for (const input of inputsFor(simulationState)) {
+    const inputs = inputsFor(simulationState, lastClickRef.current);
+    for (const input of inputs) {
+      if (input.type === 'click') lastClickRef.current = input.target;
       if (input.type === 'castMarkOfDarkness') onMarkOfDarknessCast();
       else if (input.type === 'protect') onPrayerChange(input.prayer);
       else if (input.type === 'boost') onBoostPrayerChange(input.prayer);
@@ -63,5 +76,6 @@ export function useGuideAutoplay(params: UseGuideAutoplayParams): void {
       else if (input.target.kind === 'tile') onTileClick(input.target.tile);
       else onTileClick(simulationState.playerPosition, false, input.target.npcId, 'Attack');
     }
+    onPlayed?.(inputs);
   }, [enabled, engineRef, runAttempt, simulationState]);
 }
