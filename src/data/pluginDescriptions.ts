@@ -17,6 +17,7 @@ export const PLUGIN_DESCRIPTION_MAX_WORDS = 15;
 export const PLUGIN_DESCRIPTIONS = {
   // The loaded encounter's plugins (data/encounterPlugins.ts).
   colosseumAdditions: "Marks the tiles under the Colosseum's pillars, and can hide them.",
+  doomDelveGuide: 'Marks where and when to click through the Doom of Mokhaiotl, and why.',
   infernoAdditions: "Marks the tiles under the Inferno's pillars, and can hide them.",
   leviathanAdditions: "Outlines the Leviathan's tornado and the area around its abyssal pathfinder.",
   tobMistakes: 'Shows overhead messages for Theatre of Blood mistakes like bounces, webs and tornado hits.',

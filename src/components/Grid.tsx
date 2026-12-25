@@ -811,6 +811,7 @@ export interface GridProps {
   /** Attack Timer Metronome's cooldown number; null when hidden. */
   attackCooldownTicks?: OverheadNumberPlacement | null;
   showNpcAttackTimerMetronome?: boolean;
+  showDoomDelveGuide?: boolean;
   showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
@@ -1607,6 +1608,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     showAttackTimerMetronome,
     attackCooldownTicks = null,
     showNpcAttackTimerMetronome,
+    showDoomDelveGuide,
     showOlmGuide,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
@@ -3387,6 +3389,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showDoomDelveGuide={showDoomDelveGuide}
                         showOlmGuide={showOlmGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
@@ -3471,6 +3474,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showDoomDelveGuide={showDoomDelveGuide}
                         showOlmGuide={showOlmGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}

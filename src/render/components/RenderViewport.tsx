@@ -121,6 +121,7 @@ interface RenderViewportProps {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  showDoomDelveGuide?: boolean;
   showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
@@ -192,6 +193,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   playerOverheadNumbers,
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
+  showDoomDelveGuide = false,
   showOlmGuide = false,
   showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
@@ -905,11 +907,13 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   const showAttackTimerMetronomeRef = useRef(showAttackTimerMetronome);
   showAttackTimerMetronomeRef.current = showAttackTimerMetronome;
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
+  const showDoomDelveGuideRef = useRef(showDoomDelveGuide);
   const showOlmGuideRef = useRef(showOlmGuide);
   const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
   const topChromeRectsRef = useRef(topChromeRects);
   showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
+  showDoomDelveGuideRef.current = showDoomDelveGuide;
   showOlmGuideRef.current = showOlmGuide;
   showYamaGodflyGuideRef.current = showYamaGodflyGuide;
   showYamaMeleeCounterRef.current = showYamaMeleeCounter;
@@ -1068,6 +1072,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
           playerOverheadNumbers: playerOverheadNumbersRef.current,
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
+          showDoomDelveGuide: showDoomDelveGuideRef.current,
           showOlmGuide: showOlmGuideRef.current,
           showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,

@@ -5,7 +5,7 @@ import type { Coordinate, PrayerType, SimulationState } from '../types/simulatio
 
 interface UseGuideAutoplayParams {
   readonly enabled: boolean;
-  /** The guide's inputs for a tick. The Olm Guide's are some of the Godfly guide's kinds. */
+  /** The guide's inputs for a tick. The other guides' are some of the Godfly guide's kinds. */
   readonly inputsFor: (state: SimulationState) => readonly GodflyInput[];
   readonly engineRef: MutableRefObject<SimulationEngine>;
   /** A Restart keeps the engine and may land on the tick last played. */

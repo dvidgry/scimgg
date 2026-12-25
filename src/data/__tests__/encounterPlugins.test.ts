@@ -15,6 +15,7 @@ describe('isEncounterPluginShown', () => {
   it('shows each plugin only in its own encounters', () => {
     expect(shownIn('inferno')).toEqual(['infernoAdditions', 'tzhaarHpTracker', 'setTimer']);
     expect(shownIn('sol_heredit')).toEqual(['colosseumAdditions', 'tzhaarHpTracker']);
+    expect(shownIn('doom')).toEqual(['doomDelveGuide']);
     expect(shownIn('leviathan')).toEqual(['leviathanAdditions']);
     expect(shownIn('vardorvis')).toEqual(['vardorvisAdditions']);
     expect(shownIn('verzik')).toEqual(['tobMistakes']);
@@ -60,6 +61,7 @@ describe('encounterPluginSectionName', () => {
     expect(encounterPluginSectionName('inferno')).toBe('Inferno');
     expect(encounterPluginSectionName('zuk')).toBe('Inferno');
     expect(encounterPluginSectionName('sol_heredit')).toBe('Colosseum');
+    expect(encounterPluginSectionName('doom')).toBe('Doom of Mokhaiotl');
     expect(encounterPluginSectionName('leviathan')).toBe('Leviathan');
     expect(encounterPluginSectionName('vardorvis')).toBe('Vardorvis');
     expect(encounterPluginSectionName('yama_p3')).toBe('Yama');

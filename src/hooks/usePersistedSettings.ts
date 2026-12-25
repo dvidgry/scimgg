@@ -525,6 +525,9 @@ export interface PersistedSettings {
   tileGridWidth: number;
   /** Prayer Flick Helper overlay position. `null` = its default slot. */
   prayerFlickPosition: UIPosition | null;
+  doomDelveGuideEnabled: boolean;
+  /** The guide makes its own clicks. Acts only while the guide is on. */
+  doomDelveGuideAuto: boolean;
   /** Visual Ticks plugin (the plugin-hub one): a shape per tick of a cycle, the current one lit. */
   olmGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
@@ -865,6 +868,8 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   tileGridOpacity: DEFAULT_TILE_GRID_OPACITY,
   tileGridWidth: DEFAULT_TILE_GRID_WIDTH,
   prayerFlickPosition: DEFAULT_PRAYER_FLICK_POSITION,
+  doomDelveGuideEnabled: false,
+  doomDelveGuideAuto: false,
   olmGuideEnabled: false,
   olmGuideAuto: false,
   yamaGodflyGuideEnabled: false,
@@ -1406,6 +1411,8 @@ const PersistedSettingsShape = {
     .catch(PERSISTED_SETTINGS_DEFAULTS.tileGridOpacity),
   tileGridWidth: z.number().finite().transform(clampTileGridWidth).catch(PERSISTED_SETTINGS_DEFAULTS.tileGridWidth),
   prayerFlickPosition: z.unknown().transform(parseStoredPosition),
+  doomDelveGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideEnabled),
+  doomDelveGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideAuto),
   olmGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled),
   olmGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto),
   yamaGodflyGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled),

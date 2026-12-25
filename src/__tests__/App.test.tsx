@@ -17,6 +17,7 @@ import type { ReplayPresentationState } from '../core/replayPresentation';
 import type { SimulationEngine } from '../core/SimulationEngine';
 import { EQUIPMENT_PRESETS } from '../data/playerPresets';
 import { getPresetsForEncounter } from '../data/tilePackPresets';
+import { doomDelveInputs } from '../encounters/doom/delveAutoplay';
 import { olmGuideInputs } from '../encounters/greatOlm/olmGuideAutoplay';
 import type { DevHarnessSource } from '../harness/devHarnessTypes';
 import { PANEL_FILTER_STORAGE_KEY } from '../hooks/panelFilterState';
@@ -1673,6 +1674,31 @@ describe('App Yama plugins', () => {
     );
     await enter('/awakened-vardorvis/');
     expect(playing()).toBe(false);
+  }, 30000);
+
+  it('guides the Doom, and plays its clicks only with auto mode on too', async () => {
+    const playing = () => guideAutoplay.mock.lastCall?.[0].enabled;
+    const guiding = () => arenaProps.current?.grid?.showDoomDelveGuide;
+    await enter('/doom');
+    expect([guiding(), playing()]).toEqual([false, false]);
+    fireEvent.click(screen.getByTitle('Open Plugins'));
+    const row = within(
+      document.querySelector<HTMLElement>('[data-search-id="plugins.doomDelveGuide"]') ?? expect.fail('Missing row'),
+    );
+    fireEvent.click(row.getAllByRole('switch')[0]);
+    expect([guiding(), playing()]).toEqual([true, false]);
+    fireEvent.click(row.getByRole('button', { name: /Doom Delve 8 Guide/ }));
+    fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
+    expect([guiding(), playing()]).toEqual([true, true]);
+    expect(guideAutoplay.mock.lastCall?.[0].inputsFor).toBe(doomDelveInputs);
+    expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}')).toMatchObject({
+      doomDelveGuideEnabled: true,
+      doomDelveGuideAuto: true,
+    });
+
+    cleanup();
+    await enter('/yama');
+    expect([guiding(), playing()]).toEqual([false, false]);
   }, 30000);
 
   it("plays the Olm Guide's inputs at the Great Olm, with the guide and its auto mode both on", async () => {

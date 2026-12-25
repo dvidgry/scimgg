@@ -290,6 +290,7 @@ interface RenderViewport3DProps {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  showDoomDelveGuide?: boolean;
   showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
@@ -415,6 +416,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   playerOverheadNumbers,
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
+  showDoomDelveGuide = false,
   showOlmGuide = false,
   showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
@@ -580,6 +582,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   const playerOverheadNumbersRef = useRef(playerOverheadNumbers);
   const showAttackTimerMetronomeRef = useRef(showAttackTimerMetronome);
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
+  const showDoomDelveGuideRef = useRef(showDoomDelveGuide);
   const showOlmGuideRef = useRef(showOlmGuide);
   const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
@@ -763,11 +766,19 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   }, [showAttackTimerMetronome]);
   useEffect(() => {
     showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
+    showDoomDelveGuideRef.current = showDoomDelveGuide;
     showOlmGuideRef.current = showOlmGuide;
     showYamaGodflyGuideRef.current = showYamaGodflyGuide;
     showYamaMeleeCounterRef.current = showYamaMeleeCounter;
     topChromeRectsRef.current = topChromeRects;
-  }, [showNpcAttackTimerMetronome, showOlmGuide, showYamaGodflyGuide, showYamaMeleeCounter, topChromeRects]);
+  }, [
+    showNpcAttackTimerMetronome,
+    showDoomDelveGuide,
+    showOlmGuide,
+    showYamaGodflyGuide,
+    showYamaMeleeCounter,
+    topChromeRects,
+  ]);
   useEffect(() => {
     animationSmoothingRef.current = animationSmoothing;
   }, [animationSmoothing]);
@@ -2229,6 +2240,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
           playerOverheadNumbers: playerOverheadNumbersRef.current,
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
+          showDoomDelveGuide: showDoomDelveGuideRef.current,
           showOlmGuide: showOlmGuideRef.current,
           showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,

@@ -87,6 +87,7 @@ import { exportInventorySetup } from './data/inventorySetupIO';
 import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
+import { doomDelveInputs } from './encounters/doom/delveAutoplay';
 import { olmGuideInputs } from './encounters/greatOlm/olmGuideAutoplay';
 import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
@@ -406,6 +407,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickOrbEnabled,
     prayerFlickAlwaysOn,
     prayerFlickEnabled,
+    doomDelveGuideEnabled,
+    doomDelveGuideAuto,
     olmGuideEnabled,
     olmGuideAuto,
     yamaGodflyGuideEnabled,
@@ -1984,15 +1987,18 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
     (yamaGodflyGuideGlyphic || settledEncounterKind !== 'yama_p3_glyphic');
   const showOlmGuide = olmGuideEnabled && isEncounterPluginShown('olmGuide', settledEncounterKind);
+  const showDoomDelveGuide = doomDelveGuideEnabled && isEncounterPluginShown('doomDelveGuide', settledEncounterKind);
   useGuideAutoplay({
     enabled:
-      ((showYamaGodflyGuide && yamaGodflyGuideAuto) || (showOlmGuide && olmGuideAuto)) &&
+      ((showYamaGodflyGuide && yamaGodflyGuideAuto) ||
+        (showOlmGuide && olmGuideAuto) ||
+        (showDoomDelveGuide && doomDelveGuideAuto)) &&
       // Stepping by hand, a click is also the step, so one would set off the next.
       clockAutoAdvances &&
       !replay.replayMode &&
       !tutorialMode &&
       !training.active,
-    inputsFor: showOlmGuide ? olmGuideInputs : yamaGodflyInputs,
+    inputsFor: showDoomDelveGuide ? doomDelveInputs : showOlmGuide ? olmGuideInputs : yamaGodflyInputs,
     engineRef,
     runAttempt,
     simulationState,
@@ -3628,6 +3634,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             entityHider={entityHiderEnabled ? entityHider : null}
                             tzhaarHpTracker={activeTzhaarHpTracker}
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
+                            showDoomDelveGuide={showDoomDelveGuide}
                             showOlmGuide={showOlmGuide}
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
@@ -4014,6 +4021,10 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onTickAudioMetronomeTockToggle={() => updateSetting('tickAudioMetronomeTock', !tickAudioMetronomeTock)}
             tickAudioMetronomeVolume={tickAudioMetronomeVolume}
             onTickAudioMetronomeVolumeChange={(volume) => updateSetting('tickAudioMetronomeVolume', volume)}
+            doomDelveGuideEnabled={doomDelveGuideEnabled}
+            onDoomDelveGuideToggle={() => updateSetting('doomDelveGuideEnabled', !doomDelveGuideEnabled)}
+            doomDelveGuideAuto={doomDelveGuideAuto}
+            onDoomDelveGuideAutoToggle={() => updateSetting('doomDelveGuideAuto', !doomDelveGuideAuto)}
             olmGuideEnabled={olmGuideEnabled}
             onOlmGuideToggle={() => updateSetting('olmGuideEnabled', !olmGuideEnabled)}
             olmGuideAuto={olmGuideAuto}

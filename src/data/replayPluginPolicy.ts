@@ -17,6 +17,8 @@ export type ReplayPluginPolicy = 'snapshot' | 'markers' | 'layout' | 'viewer' | 
 
 export const REPLAY_PLUGIN_POLICY = {
   colosseumAdditions: 'snapshot',
+  // Planned from each recorded tick; whether to show it is the viewer's.
+  doomDelveGuide: 'viewer',
   infernoAdditions: 'snapshot',
   leviathanAdditions: 'snapshot',
   tobMistakes: 'snapshot',

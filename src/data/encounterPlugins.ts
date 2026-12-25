@@ -9,6 +9,8 @@ import { baseEncounterKind, isEncounterListed } from '../encounters/catalog';
 export const ENCOUNTER_PLUGINS = {
   // Only the Colosseum's pillar LOCs (types/pillarAdditions.ts).
   colosseumAdditions: { encounters: ['sol_heredit'], label: 'Colosseum' },
+  // Planned from his fight's own state (encounters/doom/delveGuide.ts).
+  doomDelveGuide: { encounters: ['doom'], label: 'Doom of Mokhaiotl' },
   // Only the Inferno's pillar LOCs (types/pillarAdditions.ts).
   infernoAdditions: { encounters: ['inferno'], label: 'Inferno' },
   // Only the Leviathan's tornado and pathfinder (types/leviathanAdditions.ts).
@@ -35,6 +37,7 @@ export type EncounterPluginKey = keyof typeof ENCOUNTER_PLUGINS;
  * the place (the Colosseum, not its final boss).
  */
 const ENCOUNTER_PLUGIN_SECTION_NAMES: Readonly<Record<string, string>> = {
+  doom: 'Doom of Mokhaiotl',
   inferno: 'Inferno',
   sol_heredit: 'Colosseum',
   leviathan: 'Leviathan',
