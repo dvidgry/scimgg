@@ -75,8 +75,8 @@ export interface Plan {
 const APPOINTMENT_AGE = 10;
 /** How late fill may make a call. */
 const LATE_TICKS = 1;
-/** How long a teammate's call keeps others off its Nylocas. */
-const MATE_CALL_AGE = 10;
+/** How long a teammate's call keeps others off its Nylocas. Past that, one with nothing better to hit helps. */
+const MATE_CALL_AGE = 6;
 /** Ticks left at which one is not worth hitting. */
 const EXPIRY_TICKS = 8;
 /** Ticks from an attack to its target being gone, with some to spare: past that, one that expires is gone sooner. */

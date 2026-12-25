@@ -7,8 +7,7 @@ Source: the melee-nylos, range-nylos and mage-nylos channels of the Menace Disco
 DPS Nylo Waves" document they link, read 2026-12-25 and restated here. Two of the videos they link were read at chosen ticks (below). Waves
 and timings are in [nylocas-facts-spec.md](nylocas-facts-spec.md).
 
-**Not proven yet.** This says who hits what. It does not give tiles or exact ticks for most calls; those are to be
-worked out on the engine.
+What goes wrong before wave 20, and how often, is in [nylocas-stall-causes.md](nylocas-stall-causes.md).
 
 Words used: a *split* is a small left by a big, named after the wave it will count with. *First tick* is the first
 tick it can be attacked. *Prefire* is an attack into the lane. *Fill* is any useful attack while waiting. E, S and W
@@ -141,25 +140,72 @@ Ages count from the spawn tick, for a wave that did not stall. Read off frames, 
     as expiring; 22 is checked in slice 1.
 - Blert has the melee scythe both the 21 and 22 S doubles as an option; Menace keeps the 23 E prefire instead.
 
+## Prefires and where to stand
+
+| Role | Call | Stand | When |
+| --- | --- | --- | --- |
+| Melee, mage | 4 S big, Ayak | On the tile touching the south gate (mage guide: "hugging the south barrier") | The first tick, 17 |
+| Melee | 5 W big, twisted bow, full void | On the tile touching the west gate | The first tick, 21. "If you are late, you are doing something wrong" |
+| Ranger | 5 W big | The same tile | After the blowpipe on 4 W small in front of it |
+| Ranger | 8-11 W bigs | 1 tile in from the west gate | 11 on the first tick |
+| Melee | 6, 20, 24 E and 29 S bigs, scythe | Where they enter | The first tick |
+| Melee | 23 E big, Ayak | Anywhere in range | The first tick |
+
+The guides give no tile for the other calls, so the planner picks one in range. Holding the later ones to the gate as well
+was tried: it took 2:55.2 from 65% of rooms to 51%.
+
+## Spells
+
+Damage dealers are on Lunar, the mage on Ancient. Vengeance on cooldown, then Vengeance Other for a teammate without it.
+Spellbook Swap to Arceuus for the thrall on entering, and again after the 13 E scythe for Death Charge. The guide swaps as
+you scythe 6 E big because it has used Dinh's bulwark; the simulator has no bulwark, so the swap waits until it delays no
+attack. A thrall is not renewed under 45 prayer points: the loadouts carry no restores.
+
+## Switches
+
+Three items at most, the weapon included ("3 way switches for mage (void gloves/pants), and 2 way switches for range";
+melee document). The rest stays on:
+
+| Role | With the weapon | Stays on |
+| --- | --- | --- |
+| Melee | Gloves and legs: Ferocious and Oathplate, or void | Void helm and top, Infernal cape, Amulet of rancour |
+| Ranger | Gloves and amulet: Ferocious and rancour, or void and rupture | The rest of void, Dizana's quiver |
+| Mage | Gloves, and the ward after a two-handed weapon | Void helm, top and robe, Occult necklace |
+
+By the simulator's damage functions, a full switch kills 1 or 2 more in 100 hits than these do. Auto mode puts a switch on
+over the last ticks before the attack, so it is mostly one item a tick.
+
 ## What the planner plays
 
 `src/encounters/nylocas/calls.ts` holds the calls above that name one wave Nylocas. The rest ("splits", "fill", "the
 newest") is the planner's: a free attack goes to the best Nylocas nobody else has, never to one about to expire, and
 never to a big before wave 20. The bots and the player's marks use the same planner.
 
-- An early call can be held for a later one. A call wanted at age 10 or more (13 E, the later bigs) is an appointment:
-  spare hits that would make the weapon late for it are not offered.
-- Changed after measuring whole rooms, where the written line made the room stall or left a hit nobody made:
-  - Melee 13 E big is scythed at age 22, as in both videos, before 15 W.
-  - Ranger blowpipes 14 E big from age 10, and the 18 bigs from age 14 (Blert's tick for 18 W).
-  - Mage's "15 S big" Ayak is left out.
+- Nothing is started that would make a prefire late, or a call held for a set age (13 E, the later bigs) more than a
+  tick late.
+- For its first 6 ticks a call is left to the role it belongs to. After that a teammate with nothing better helps.
+- 13 E big is scythed at age 24, as 15 W small enters. The videos do it at 22.
+- 14 E big is left until age 15, and the 18 bigs until 14 (Blert's tick for 18 W).
+- 12 S big is the melee's or the mage's only with fewer than 7 up.
+- The mage's "15 S big" Ayak is left out: killing it stalls rooms.
 - Not called: Dinh's bulwark, which the simulator does not support. Menace uses it in bad rooms only.
+- Splits carry the number of the next wave to spawn when they appear, as in the guides and the players' overlay.
 
-Measured over 40 seeds with bots in all three roles: every room clears, at tick 305 on average, with 4.6
-stalls. 23 rooms have none before wave 29, 9 have one, 6 have two and 2 have three, mostly at waves 16-17. The videos had 2-4 stalls.
+## How often it makes 2:55.2
 
-A player who clicks exactly what is marked, in the preset loadout without switching armour, six seeds for each role: every
-room clears at ticks 282-298 with 3-8 stalls, and 21-34 calls are hit for 0-4 missed (`followMarks.cache.test.ts`).
+Auto mode with the default loadouts, their own supplies and 3-item switches, 240 seeded rooms a role, bots in the
+other two:
+
+| Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
+| --- | --- | --- | --- |
+| Melee (void) | 53% | 86% | 12% |
+| Ranger | 73% | 93% | 10% |
+| Mage | 61% | 88% | 13% |
+
+Bots in all three roles make it 73% of the time. They see each other's hits within a tick, which players cannot: 3-16%
+of a player's hits land on something a teammate is killing on the same tick, mostly the bigs both are told to hit. Of the
+post-cap calls tried, moving or dropping any one gained nothing beyond luck. What decides a room is whether hits
+roll high enough.
 
 The default loadouts are Menace's trio sets from their #inventories channel. What differs from the pictures, and why, is
 noted above `EQUIPMENT_PRESETS.nylocas` in `src/data/playerPresets.ts`.

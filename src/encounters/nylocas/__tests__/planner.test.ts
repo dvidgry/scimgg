@@ -144,6 +144,13 @@ describe('the plan', () => {
     expect(plan([small(10, 'melee')]).first).not.toBeNull();
   });
 
+  it("leaves a teammate's call to them for its first ticks, then helps", () => {
+    // 9 E small is the mage's.
+    const theirs = (age: number) => nylo('nine', ['mage'], { wave: 9, split: false, position: [36, 25], age });
+    expect(plan([theirs(5)]).first).toBeNull();
+    expect(plan([theirs(6)]).first?.targetId).toBe('nine');
+  });
+
   it('counts down to the hit after no sooner than it can be made', () => {
     const { first, next } = plan([
       nylo('called', ['melee'], { wave: 7, split: false, position: [33, 25] }),

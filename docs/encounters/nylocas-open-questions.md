@@ -28,6 +28,10 @@ be read off several runs by eye.
 | 8 | A Nylocas can first be hit at age 1 | `planner.ts` |
 | 9 | Bots change weapon only: their armour stays, and their accuracy and max hits are those of `NYLOCAS_BOT_GEAR`, the switch for the style each role uses most | `arsenal.ts` |
 | 10 | A call counts as missed when its Nylocas reaches age 16 untouched by the player, or 6 ticks past the call's own earliest age if that is later | `NylocasEncounter.ts` |
+| 11 | Vengeance and Vengeance Other share one 50 tick cooldown. The rebound lands the next tick, and damages a Nylocas of any style (the melee guide: "let veng kill it") | `lunarSpells.ts`, `NylocasEncounter.ts` |
+| 12 | Spellbook Swap holds back the next attack for 4 ticks and nothing else. No autocast from the swapped book | `CombatSystem.ts` |
+| 13 | Vengeance Other goes by itself to the first teammate without one, the mage first, as bots cannot be clicked. A bot takes no damage but rebounds a rolled hit. Bots have no thralls | `NylocasEncounter.ts` |
+| 14 | Vengeance's graphics are 726 and 725 (Other). Vengeance Other uses Vengeance's sound; Spellbook Swap has none | `lunarSpells.ts`, `coreAudioRules.ts` |
 
 ## Not read
 
