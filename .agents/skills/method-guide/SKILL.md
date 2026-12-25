@@ -45,10 +45,10 @@ Build only the forms asked for, in that order: each checks the one before.
    prayers, gear, potions, specials. Send them through the handlers the player's clicks use, once
    per tick, off in replays, lessons and manual stepping. It must add no positioning of its own, or
    watching it no longer shows the guide is right.
-   - Draw its mouse, as Olm's is in `App.tsx`: give `ghostMouse.show` the tick's inputs from
-     `onPlayed` and the target to wait on next, and mount `GhostMouse` while it plays.
-   - Send the tile of a run once (`lastClick`), or the mouse goes back to it every tick. Test that it
-     waits on what it clicks next.
+   - Its mouse is drawn for every guide: add the guide's cues to `onPlayed` in `App.tsx`, for the target it
+     waits on (`nextGuideTarget`).
+   - Send the tile of a run once (`isRunningTo` in `guideClicks.ts`), or the mouse goes back to it every
+     tick. Test that, and that it waits on what it clicks next.
 4. **Tile preset** in `src/data/tilePackPresets.ts`, with a test that its tiles are exactly those
    the route uses.
 5. **Loadout and tuning**, with [method-tuning](../method-tuning/SKILL.md).

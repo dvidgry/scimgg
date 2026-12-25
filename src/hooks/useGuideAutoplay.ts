@@ -1,9 +1,8 @@
 import { type MutableRefObject, useEffect, useRef } from 'react';
 import type { SimulationEngine } from '../core/SimulationEngine';
+import type { GuideTarget } from '../encounters/guideClicks';
 import type { GodflyInput } from '../encounters/yamaP3/godflyAutoplay';
 import type { Coordinate, PrayerType, SimulationState } from '../types/simulation';
-
-type GuideTarget = Extract<GodflyInput, { type: 'click' }>['target'];
 
 interface UseGuideAutoplayParams {
   readonly enabled: boolean;

@@ -89,7 +89,10 @@ import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
 import { doomDelveInputs } from './encounters/doom/delveAutoplay';
-import { olmGuideInputs, olmGuideNextTarget } from './encounters/greatOlm/olmGuideAutoplay';
+import { doomDelveCues } from './encounters/doom/delveGuide';
+import { shownOlmGuide } from './encounters/greatOlm/olmGuide';
+import { olmGuideInputs } from './encounters/greatOlm/olmGuideAutoplay';
+import { nextGuideTarget } from './encounters/guideClicks';
 import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
@@ -98,6 +101,7 @@ import { EncounterRunPrompt, encounterModifierPresentation } from './encounters/
 import { encounterRegistry } from './encounters/registry';
 import { composeRouteQuery, encounterRouteMechanics, hasEncounterRouteQuery } from './encounters/routeQuery';
 import { yamaGodflyInputs } from './encounters/yamaP3/godflyAutoplay';
+import { yamaGodflyCues } from './encounters/yamaP3/godflyGuide';
 import type { DevHarnessBoot, DevHarnessSource } from './harness/devHarnessTypes';
 import { GUIDED_PAUSE_SPEECH } from './hooks/trainingSpeech';
 import { useAntiDrag } from './hooks/useAntiDrag';
@@ -1992,7 +1996,11 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
   const showDoomDelveGuide = doomDelveGuideEnabled && isEncounterPluginShown('doomDelveGuide', settledEncounterKind);
   // Stepping by hand, a click is also the step, so one would set off the next.
   const canAutoplay = clockAutoAdvances && !replay.replayMode && !tutorialMode && !training.active;
-  const isOlmAutoplaying = canAutoplay && showOlmGuide && olmGuideAuto;
+  const isGuideAutoplaying =
+    canAutoplay &&
+    ((showYamaGodflyGuide && yamaGodflyGuideAuto) ||
+      (showOlmGuide && olmGuideAuto) ||
+      (showDoomDelveGuide && doomDelveGuideAuto));
   const ghostMouse = useGhostMouse({
     worldToClient: training.worldToClient,
     tickProgress: tickProgressStore,
@@ -2001,9 +2009,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     tickMs: OSRS_TICK_MS / speedMultiplier,
   });
   useGuideAutoplay({
-    enabled:
-      isOlmAutoplaying ||
-      (canAutoplay && ((showYamaGodflyGuide && yamaGodflyGuideAuto) || (showDoomDelveGuide && doomDelveGuideAuto))),
+    enabled: isGuideAutoplaying,
     inputsFor: showDoomDelveGuide ? doomDelveInputs : showOlmGuide ? olmGuideInputs : yamaGodflyInputs,
     engineRef,
     runAttempt,
@@ -2016,7 +2022,14 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     onPrayerChange: handlePrayerChange,
     onBoostPrayerChange: handleBoostPrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
-    onPlayed: isOlmAutoplaying ? (inputs) => ghostMouse.show(inputs, olmGuideNextTarget(simulationState)) : undefined,
+    onPlayed: (inputs) => {
+      const cues = showDoomDelveGuide
+        ? doomDelveCues(simulationState)
+        : showOlmGuide
+          ? shownOlmGuide(simulationState)?.cues
+          : yamaGodflyCues(simulationState);
+      ghostMouse.show(inputs, nextGuideTarget(cues));
+    },
   });
   const simulationStateRef = useRef(simulationState);
   simulationStateRef.current = simulationState;
@@ -3756,7 +3769,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                   </div>
                 )}
                 {/* Portaled to the body itself, over the game view and HUD. */}
-                {isOlmAutoplaying && <GhostMouse {...ghostMouse.props} />}
+                {isGuideAutoplaying && <GhostMouse {...ghostMouse.props} />}
                 {training.view && <TrainingPointer {...training.pointer} uiScale={effectiveUiScale} />}
                 <DeathModal
                   replayPractice={replay.replayPractice}

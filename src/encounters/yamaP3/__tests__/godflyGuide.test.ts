@@ -15,6 +15,7 @@ import { installYamaArena, yamaArenaAvailable } from '../../../test/helpers/yama
 import { createEmptyCombatSupplies } from '../../../types/encounterLoadout';
 import { createDefaultStats } from '../../../types/playerState';
 import { type Coordinate, type MechanicsConfig, PrayerType } from '../../../types/simulation';
+import { type GuideTarget, nextGuideTarget } from '../../guideClicks';
 import { ALL_ENCOUNTER_KINDS } from '../../registry';
 import { createSimulationEngineForNewRun, createSimulationEngineFromRunConfig } from '../../simulationEngineFactory';
 import type { YamaFireballStart } from '../constants';
@@ -235,9 +236,21 @@ describe('yamaGodflyCues', () => {
     let shotsPrayed = 0;
     const attackLevels: number[] = [];
     const specials: number[] = [];
+    /** Where its mouse waits, and how many clicks it was waiting for. */
+    let waitingOn: GuideTarget | null = null;
+    let lastClick: GuideTarget | null = null;
+    let clicks = 0;
+    let foreseen = 0;
     let state = engine.getState();
     while (state.isAlive && state.npcs.some((npc) => npc.id === 'yama' && npc.alive) && state.currentTick < maxTicks) {
-      for (const input of yamaGodflyInputs(state)) {
+      for (const input of yamaGodflyInputs(state, lastClick)) {
+        if (input.type === 'click') {
+          clicks += 1;
+          // The tile of a run is clicked once.
+          if (input.target.kind === 'tile' && state.playerIsMoving) expect(input.target).not.toEqual(lastClick);
+          lastClick = input.target;
+          if (JSON.stringify(input.target) === JSON.stringify(waitingOn)) foreseen += 1;
+        }
         if (input.type === 'castMarkOfDarkness') {
           marks.push(state.currentTick);
           engine.castMarkOfDarkness();
@@ -262,6 +275,7 @@ describe('yamaGodflyCues', () => {
           walkTo = input.target.tile;
         }
       }
+      waitingOn = nextGuideTarget(yamaGodflyCues(state)) ?? waitingOn;
       engine.advanceTick(walkTo);
       const { energy } = state.specialAttack;
       state = engine.getState();
@@ -278,7 +292,7 @@ describe('yamaGodflyCues', () => {
         else hurt.push(`${tick} ${source} ${effectiveDamage}`);
       }
     }
-    return { state, hurt, marks, shotsPrayed, attackLevels, specials };
+    return { state, hurt, marks, shotsPrayed, attackLevels, specials, foreseen: foreseen / clicks };
   }
 
   const due = (cues: readonly GodflyCue[] | null) => (cues?.[0]?.ticks === 0 ? describeTarget(cues[0]) : null);
@@ -505,11 +519,13 @@ describe('yamaGodflyCues', () => {
     'auto mode wins the fight, hurt by nothing but shots it prayed against: seed %i',
     (seed) => {
       const engine = startFight({ seed, voidFlares: true, mark: false });
-      const { state, hurt, marks, shotsPrayed, specials } = playAuto(engine, 600);
+      const { state, hurt, marks, shotsPrayed, specials, foreseen } = playAuto(engine, 600);
 
       expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
       expect(hurt).toEqual([]);
       expect(shotsPrayed).toBeGreaterThan(10);
+      // Its mouse is there before the click is due.
+      expect(foreseen).toBeGreaterThan(0.9);
       expect(marks[0]).toBe(0);
       expect(specials).toEqual([]);
     },
@@ -585,12 +601,13 @@ describe('yamaGodflyCues', () => {
       'auto mode wins on the hitpoints, prayer and supplies the loadout has: seed %i',
       (seed) => {
         const engine = startFight({ kind: GLYPHIC, seed, voidFlares: true, mark: false, infiniteHealth: false });
-        const { state, hurt, shotsPrayed } = playAuto(engine, 1400);
+        const { state, hurt, shotsPrayed, foreseen } = playAuto(engine, 1400);
 
         expect(state.isAlive).toBe(true);
         expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
         expect(hurt).toEqual([]);
         expect(shotsPrayed).toBeGreaterThan(20);
+        expect(foreseen).toBeGreaterThan(0.9);
       },
     );
 

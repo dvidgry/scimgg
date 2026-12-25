@@ -6,10 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { DOOM_VOLATILE_EARTH_NPC_ID } from '../../../npcs/doom/actors';
 import type { Coordinate } from '../../../types/simulation';
 import { PrayerType, type SimulationState } from '../../../types/simulation';
+import { type GuideTarget, nextGuideTarget } from '../../guideClicks';
 import { tileKey } from '../arena';
 import { DOOM_BOSS_ID } from '../constants';
 import { DOOM_PHASE_JUMPS } from '../controls';
 import { doomDelveInputs } from '../delveAutoplay';
+import { doomDelveCues } from '../delveGuide';
 import { DOOM_FIXTURE_ITEMS } from '../trace';
 import { avoidable, doomOf, newPlayer, play } from './delvePlayer';
 import { restoreArenaAfterEach } from './doomTestKit';
@@ -20,9 +22,25 @@ restoreArenaAfterEach();
 describe('auto mode', () => {
   it.each([1, 2, 3, 4, 5, 6, 7, 8])('kills him in fight %i on its own hitpoints and supplies', (seed) => {
     const player = newPlayer(seed, false);
+    /** Where its mouse waits, and how many clicks it was waiting for. */
+    let waitingOn: GuideTarget | null = null;
+    let lastClick: GuideTarget | null = null;
+    let clicks = 0;
+    let foreseen = 0;
     const won = play(player, (state) => {
-      for (const input of doomDelveInputs(state)) player.send(input);
+      for (const input of doomDelveInputs(state, lastClick)) {
+        player.send(input);
+        if (input.type !== 'click') continue;
+        clicks++;
+        // The tile of a run is clicked once.
+        if (input.target.kind === 'tile' && state.playerIsMoving) expect(input.target).not.toEqual(lastClick);
+        lastClick = input.target;
+        if (JSON.stringify(input.target) === JSON.stringify(waitingOn)) foreseen++;
+      }
+      waitingOn = nextGuideTarget(doomDelveCues(state)) ?? waitingOn;
     });
+    // Its mouse is there before the click is due, but for what the guide cannot show ahead: larvae, rocks, new plans.
+    expect(foreseen / clicks).toBeGreaterThan(0.3);
     expect(won).toBe(true);
     expect(avoidable(player.hits)).toEqual([]);
     // His orbs are all prayed against, and his tongue, which no prayer stops, is never in reach.

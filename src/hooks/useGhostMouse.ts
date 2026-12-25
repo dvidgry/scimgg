@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import type { GhostMouseProps } from '../components/GhostMouse';
 import type { GhostMousePlan } from '../components/ghostMouseMotion';
 import type { TickProgressStore } from '../core/tickProgressStore';
+import type { GuideTarget } from '../encounters/guideClicks';
 import type { GodflyInput } from '../encounters/yamaP3/godflyAutoplay';
 import type { WorldToClient } from '../render/components/worldToClient';
 import type { PointerPanel, PointerTarget } from '../training/pointer';
@@ -18,8 +19,6 @@ interface UseGhostMouseParams {
 
 /** Off the middle of a tile or a target, where the guides count down to the click. */
 const BESIDE_COUNTDOWN = { x: 10, y: 8 };
-
-type GuideTarget = Extract<GodflyInput, { type: 'click' }>['target'];
 
 /** A guide's auto mode as a mouse: `show` each tick it plays, and mount `GhostMouse` with `props`. */
 export function useGhostMouse({

@@ -2,6 +2,7 @@ import { isDoomSnapshot } from '../../core/encounters/snapshot';
 import { canUseAction } from '../../core/itemActions';
 import { getWeaponCategory } from '../../types/attackStyles';
 import { PrayerType, type SimulationState } from '../../types/simulation';
+import { type GuideTarget, isRunningTo } from '../guideClicks';
 import { type DelveTarget, doomDelveCues } from './delveGuide';
 
 /** One input of the guide's auto mode, as the player would make it. */
@@ -36,9 +37,9 @@ const BOOST_KEPT = 8;
 /**
  * What the Delve 8 Guide's auto mode does while this tick shows, in order: the guide's own due click, and what the
  * guide leaves to the player: the protection prayer for the next projectile to land, the weapon the click is for and
- * its offensive prayer, food and potions. Empty whenever the guide is not guiding.
+ * its offensive prayer, food and potions. Empty whenever the guide is not guiding. `lastClick` is the last it made.
  */
-export function doomDelveInputs(state: SimulationState): readonly DelveInput[] {
+export function doomDelveInputs(state: SimulationState, lastClick: GuideTarget | null = null): readonly DelveInput[] {
   const cues = doomDelveCues(state);
   if (!cues || !isDoomSnapshot(state.encounter)) return [];
   const inputs: DelveInput[] = [];
@@ -62,10 +63,12 @@ export function doomDelveInputs(state: SimulationState): readonly DelveInput[] {
     if (slot !== -1) inputs.push({ type: 'equip', inventoryIndex: slot, itemId: due.weapon });
   }
 
-  if (due) inputs.push({ type: 'click', target: due.target });
-  // The sip called off the attack under way.
-  else if (state.attackTarget !== null && inventoryIndex !== -1)
+  if (due) {
+    if (!isRunningTo(due.target, state, lastClick)) inputs.push({ type: 'click', target: due.target });
+  } else if (state.attackTarget !== null && inventoryIndex !== -1) {
+    // The sip called off the attack under way.
     inputs.push({ type: 'click', target: { kind: 'npc', npcId: state.attackTarget } });
+  }
   return inputs;
 }
 

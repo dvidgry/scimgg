@@ -9,11 +9,12 @@ import { loadCacheLoaders, skipWithoutRealCache } from '../../../test/helpers/re
 import { createEmptyCombatSupplies } from '../../../types/encounterLoadout';
 import { createDefaultStats, RUN_ENERGY_MAX } from '../../../types/playerState';
 import { type Coordinate, type MechanicsConfig, PrayerType, type SimulationState } from '../../../types/simulation';
+import { type GuideTarget, nextGuideTarget } from '../../guideClicks';
 import { createSimulationEngineForNewRun, createSimulationEngineFromRunConfig } from '../../simulationEngineFactory';
 import { GREAT_OLM_KIND, OLM_CLAW_SPECIAL_EVENT, OLM_CYCLE_STEP, type OlmSide } from '../constants';
-import type { OlmCyclePlace, OlmGuidePlan, OlmGuideTarget } from '../guidePlan';
+import type { OlmCyclePlace, OlmGuidePlan } from '../guidePlan';
 import { olmGuide, shownOlmGuide } from '../olmGuide';
-import { olmGuideInputs, olmGuideNextTarget } from '../olmGuideAutoplay';
+import { olmGuideInputs } from '../olmGuideAutoplay';
 import { olmScytheGuide } from '../scytheGuide';
 import { ACCURATE, olmShadowGuide } from '../shadowGuide';
 import { headAttackedThisTick, olmState, restoreArenaGlobalsAfterEach } from './olmTestHelpers';
@@ -530,8 +531,8 @@ describe('Olm Guide', () => {
     let state = engine.getState();
     const avoidable: string[] = [];
     /** Where its mouse waits, and how many clicks it was waiting for. */
-    let waitingOn: OlmGuideTarget | null = null;
-    let lastClick: OlmGuideTarget | null = null;
+    let waitingOn: GuideTarget | null = null;
+    let lastClick: GuideTarget | null = null;
     let clicks = 0;
     let foreseen = 0;
     while (state.isAlive && olmState(engine).leftClaw.state !== 'defeated' && state.currentTick < 600) {
@@ -563,7 +564,7 @@ describe('Olm Guide', () => {
           walkTo = input.target.tile;
         }
       }
-      waitingOn = olmGuideNextTarget(state) ?? waitingOn;
+      waitingOn = nextGuideTarget(shownOlmGuide(state)?.cues) ?? waitingOn;
       if (fighting) walkTo = state.playerPosition;
       const { energy } = state.specialAttack;
       engine.advanceTick(walkTo);

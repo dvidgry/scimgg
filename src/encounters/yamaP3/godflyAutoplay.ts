@@ -5,6 +5,7 @@ import { canUseAction } from '../../core/itemActions';
 import { getAttackKindForStyle } from '../../npcs/yama/timing';
 import { getWeaponCategory } from '../../types/attackStyles';
 import { isPrayerUnlocked, PrayerType, type SimulationState } from '../../types/simulation';
+import { type GuideTarget, isRunningTo } from '../guideClicks';
 import { type GodflyTarget, hasObligator, yamaGodflyCues } from './godflyGuide';
 
 /** One input of the guide's auto mode, as the player would make it. */
@@ -55,8 +56,9 @@ const RESTORE_AT_PRAYER = 60;
  * click, and what the guide leaves to the player (Mark of Darkness, the protection prayer against the
  * shot in the air, the Obligator's 5-tick Thrust, the switch for flares, and under the contract two Elder
  * maul specials to open, potions and the offensive prayer). Empty whenever the guide is not guiding.
+ * `lastClick` is the last it made.
  */
-export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[] {
+export function yamaGodflyInputs(state: SimulationState, lastClick: GuideTarget | null = null): readonly GodflyInput[] {
   const cues = yamaGodflyCues(state);
   if (!cues || !isYamaSnapshot(state.encounter)) return [];
   const inputs: GodflyInput[] = [];
@@ -96,7 +98,7 @@ export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[]
   }
 
   if (cues[0]?.ticks === 0) {
-    inputs.push({ type: 'click', target: cues[0].target });
+    if (!isRunningTo(cues[0].target, state, lastClick)) inputs.push({ type: 'click', target: cues[0].target });
   } else if (state.attackTarget !== null && inputs.at(-1)?.type === 'use') {
     // The sip called off the attack under way. After a switch it stays off: that gear is for the next target.
     inputs.push({ type: 'click', target: { kind: 'npc', npcId: state.attackTarget } });
