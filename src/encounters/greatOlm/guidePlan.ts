@@ -2,8 +2,9 @@ import { isGreatOlmSnapshot } from '../../core/encounters/snapshot';
 import { findPath } from '../../core/pathfinder';
 import { OLM_LEFT_CLAW_ACTOR_ID, OLM_RIGHT_CLAW_ACTOR_ID } from '../../npcs/olm/constants';
 import type { Coordinate, SimulationState } from '../../types/simulation';
-import { isOlmMainFloorTile, OLM_ARENA_RECT, OLM_CYCLE_STEP, type OlmCycleStep, type OlmSide } from './constants';
+import { isOlmMainFloorTile, OLM_ARENA_RECT, type OlmCycleStep, type OlmSide } from './constants';
 import { CYCLE_COST, type CycleState, headAfter } from './cyclePlanner';
+import { describeCycle } from './cycleWords';
 import { onOpenFloor } from './openFloor';
 import type { GreatOlmPublicState } from './snapshot';
 
@@ -24,16 +25,34 @@ export interface OlmGuideCue {
 export interface OlmGuidePlan {
   /** The next clicks, the first due first; empty when there is none in the ticks ahead. */
   readonly cues: readonly OlmGuideCue[];
+  /** Null before there is a method to follow. */
+  readonly cycle: OlmCyclePlace | null;
   /** Null in the loop, with nothing gone wrong. */
   readonly fix: OlmCycleFix | null;
 }
 
-/** How to get back into his cycle, in the player's words. */
+/** Where he is in his cycle, how the player can tell, and what to do about his next step, in their words. */
+export interface OlmCyclePlace {
+  /** The fight's phase, and its element. */
+  readonly phase: string;
+  readonly facing: string;
+  /** The step to come, of A N A S, and the ticks until it: on 1 he takes it on the coming tick. */
+  readonly step: OlmCycleStep;
+  readonly ticks: number;
+  /** What comes on it. */
+  readonly due: string;
+  /** What he did last that shows it is the one. */
+  readonly tell: string;
+  readonly action: string;
+  readonly why: string;
+}
+
+/** Something gone wrong, or something else to answer first. */
 export interface OlmCycleFix {
-  /** What they can see that tells them where he is in it. */
+  /** What is out for the player to answer. */
   readonly seen: readonly string[];
-  /** What to do about his next step, and why. */
-  readonly now: string;
+  /** What to do besides the cycle's own action, if anything. */
+  readonly now: string | null;
   /** Ticks until they are back, or 0 if they never left. */
   readonly back: number;
 }
@@ -120,7 +139,7 @@ const HAZARD_COST = {
 const BOMB_RADIUS = 3;
 const RUN_TILES = 2;
 
-interface UpcomingStep {
+export interface UpcomingStep {
   readonly step: OlmCycleStep;
   readonly kind: 'turn' | 'attack' | 'free';
   readonly special: boolean;
@@ -190,7 +209,12 @@ export function planGuide(situation: Situation): OlmGuidePlan {
     if (click) clicks.push({ target: click, ticks: searched + index });
   });
   const steps = [...path.slice(1), ...followed].map(({ headStep }) => headStep);
-  return { cues: shownClicks(clicks), fix: fixFor(situation, steps) };
+  const next = steps.find((step) => step !== null) ?? null;
+  return {
+    cues: shownClicks(clicks),
+    cycle: next && describeCycle(situation.olm, next),
+    fix: fixFor(situation, steps),
+  };
 }
 
 const sameTile = (a: Readonly<Coordinate>, b: Readonly<Coordinate>): boolean => a[0] === b[0] && a[1] === b[1];
@@ -384,20 +408,13 @@ function fixFor({ olm, tile, method }: Situation, steps: readonly (UpcomingStep 
     );
   };
   const special = specialOut(olm, tile[1]);
-  const seen = [...(special ? [special] : []), FACING_TEXT[olm.headDirection]];
+  const seen = special ? [special] : [];
   if (isLoopFrom(0)) return special ? { seen, now: 'You are still in the loop: carry on', back: 0 } : null;
 
-  const next = steps.find((step) => step !== null);
   let back = 1;
   while (back < CUE_TICKS && !isLoopFrom(back)) back++;
-  return { seen, now: next ? nextStepText(next) : 'Follow the clicks', back };
+  return { seen, now: null, back };
 }
-
-const FACING_TEXT = {
-  LEFT: 'He faces the Mage Hand',
-  MIDDLE: 'He faces the middle',
-  RIGHT: 'He faces the Melee Hand',
-} as const;
 
 /** What is still on the floor for the player to answer, or null: a special, or a Flame Wall they are in. */
 function specialOut(olm: GreatOlmPublicState, row: number): string | null {
@@ -406,15 +423,4 @@ function specialOut(olm: GreatOlmPublicState, row: number): string | null {
   if (olm.portals.length > 0) return 'Teleport: get to your portal';
   if (olm.lightningBolts.length > 0) return 'Lightning: step out of its line';
   return olm.leftClaw.autoHealTicks > 0 ? 'The hand is healing: do not hit it' : null;
-}
-
-function nextStepText({ kind, step, special }: UpcomingStep): string {
-  if (kind === 'turn') {
-    if (step === OLM_CYCLE_STEP.SPECIAL) return 'Get out of his sight to skip the special';
-    return step === OLM_CYCLE_STEP.NULL
-      ? 'Get out of his sight to turn him'
-      : 'Get out of his sight to skip his attack';
-  }
-  if (special) return 'Too late to skip his special';
-  return kind === 'attack' ? 'Take his next attack and keep hitting' : 'He does nothing next: keep hitting';
 }
