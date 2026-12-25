@@ -263,6 +263,7 @@ describe('Great Olm tile packs', () => {
       'great_olm_runelite_5_1_head',
       'great_olm_standard_east',
       'great_olm_standard_west',
+      'great_olm_scythe_3_1',
       'great_olm_shadow',
     ]);
     expect(packs.filter((pack) => pack.defaultActive).map((pack) => pack.id)).toEqual(['great_olm_runelite_standard']);

@@ -12,7 +12,7 @@ is the Yama Godfly Guide:
 | --- | --- |
 | Cues: what to click, and in how many ticks | `src/encounters/yamaP3/godflyGuide.ts` |
 | Auto mode's inputs for a tick | `src/encounters/yamaP3/godflyAutoplay.ts` |
-| Auto mode sending them | `src/hooks/useYamaGodflyAutoplay.ts` |
+| Auto mode sending them | `src/hooks/useGuideAutoplay.ts` |
 | Drawing | `clickCues` in `SceneCompositor.ts`, overridden in `YamaSceneCompositor.ts` |
 | Tests | `src/encounters/yamaP3/__tests__/godflyGuide.test.ts` |
 

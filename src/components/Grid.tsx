@@ -201,6 +201,7 @@ import {
   ordinaryNpcClickAction,
   resolveInteractiveNpcPick,
 } from './npcInteraction';
+import { OlmGuideNote } from './OlmGuideNote';
 import { PixelComposedLayer, tileFill } from './PixelComposedLayer';
 import { PRAYER_FLICK_PANEL_HEIGHT, PrayerFlickOverlay } from './PrayerFlickOverlay';
 import { ReplayControls, type ReplayControlsProps } from './ReplayControls';
@@ -810,6 +811,7 @@ export interface GridProps {
   /** Attack Timer Metronome's cooldown number; null when hidden. */
   attackCooldownTicks?: OverheadNumberPlacement | null;
   showNpcAttackTimerMetronome?: boolean;
+  showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** The Animation Smoothing plugin is on. */
@@ -1605,6 +1607,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     showAttackTimerMetronome,
     attackCooldownTicks = null,
     showNpcAttackTimerMetronome,
+    showOlmGuide,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
     animationSmoothing = false,
@@ -3384,6 +3387,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showOlmGuide={showOlmGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
                         topChromeRects={topChromeRects}
@@ -3467,6 +3471,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showOlmGuide={showOlmGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
                         topChromeRects={topChromeRects}
@@ -3581,6 +3586,9 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                       </WorkspacePortal>
                     )}
                     <HintBar insets={effectiveViewportInsets} />
+                    {showOlmGuide && (
+                      <OlmGuideNote state={simulationState} scene={visibleSceneRect} chrome={bossBarChrome} />
+                    )}
                     <TileMarkerColorPicker
                       isOpen={colorPickerState !== null}
                       anchor={colorPickerState?.anchor ?? null}

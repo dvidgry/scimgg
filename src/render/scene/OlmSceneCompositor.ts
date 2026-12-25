@@ -13,6 +13,7 @@ import {
   type OlmSide,
 } from '../../encounters/greatOlm/constants';
 import { type OlmPresentationState, olmPresentationState } from '../../encounters/greatOlm/presentationState';
+import { shownOlmGuide } from '../../encounters/greatOlm/scytheGuide';
 import {
   OLM_HEAD_ACTIVE_LOC_ID,
   OLM_HEAD_ACTOR_ID,
@@ -47,7 +48,7 @@ import {
 } from '../environment/locPlacement';
 import { resolveSeqPlayhead } from '../graphics/SceneObjectRenderer';
 import { SceneCompositor } from './SceneCompositor';
-import type { NpcHitTestData, RenderContext, SceneCutsceneFrame } from './types';
+import type { ClickCue, NpcHitTestData, RenderContext, SceneCutsceneFrame, SceneOptions } from './types';
 
 const CLIENT_TICKS_PER_GAME_TICK = GAME_TICK_MS / CLIENT_TICK_MS;
 /** Sub-model 0 of LOC 29881 is Olm's animated head (sub-model 1 is the static cave wall). */
@@ -398,6 +399,11 @@ export class OlmSceneCompositor extends SceneCompositor {
     });
     this.olmPlacementMatrixCache.set(key, matrix);
     return matrix;
+  }
+
+  /** The Olm Guide plugin's clicks. */
+  protected override clickCues(simulationState: SimulationState, options: SceneOptions): readonly ClickCue[] | null {
+    return options.showOlmGuide ? (shownOlmGuide(simulationState)?.cues ?? null) : null;
   }
 
   protected override renderEncounterDebugOverlays(

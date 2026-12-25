@@ -1403,6 +1403,7 @@ function createState(): SimulationState {
 
 type ViewportOptionProps = {
   showNpcAttackTimerMetronome?: boolean;
+  showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   topChromeRects?: RenderContext['options']['topChromeRects'];
@@ -1627,6 +1628,18 @@ describe.each(VIEWPORT_HARNESSES)('$label Yama plugin options', ({ renderViewpor
     advanceFrame();
 
     expect(build.mock.lastCall?.[0].options).toMatchObject({ showYamaMeleeCounter: forwarded, topChromeRects });
+  });
+
+  it.each([
+    { prop: undefined, forwarded: false },
+    { prop: true, forwarded: true },
+  ])('forwards showOlmGuide=$prop to the scene as $forwarded', ({ prop, forwarded }) => {
+    const build = vi.fn((_context: RenderContext) => createQueue());
+
+    renderViewport(build, { showOlmGuide: prop });
+    advanceFrame();
+
+    expect(build.mock.lastCall?.[0].options).toMatchObject({ showOlmGuide: forwarded });
   });
 
   it.each([

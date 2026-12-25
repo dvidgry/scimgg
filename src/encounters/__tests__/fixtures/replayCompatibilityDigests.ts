@@ -487,6 +487,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=33,great_olm=9': '23e60738',
     'engine=34,great_olm=9': '23e60738',
     'engine=35,great_olm=9': '23e60738',
+    // Version 10 (listed under 'great_olm/opening-and-turn'): the snapshot gains the Olm Guide's fields.
+    'engine=35,great_olm=10': '4953c987',
   },
   'great_olm/opening-and-turn': {
     'engine=22,great_olm=1': '2018a653',
@@ -537,6 +539,9 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=33,great_olm=9': '4800299e',
     'engine=34,great_olm=9': '4800299e',
     'engine=35,great_olm=9': '4800299e',
+    // Version 10: the snapshot gains `headActionTicks`, `clawHits` and `prayerSpheres`, and a Flame Wall's
+    // `ticksRemaining` and `closeTicks`, for the Olm Guide. The same fight: without them, version 9's digest.
+    'engine=35,great_olm=10': '0d3b3b20',
   },
   'great_olm/crystal-phase': {
     // Crystal phase added: a Crystal Bomb and a Targeted Falling Crystals cast against the Left Claw.
@@ -553,6 +558,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=33,great_olm=9': '5ea60d5e',
     'engine=34,great_olm=9': '5ea60d5e',
     'engine=35,great_olm=9': '5ea60d5e',
+    // Version 10 (listed under 'great_olm/opening-and-turn'): the snapshot gains the Olm Guide's fields.
+    'engine=35,great_olm=10': '7bc8aa0c',
   },
   'great_olm/acid-spray-and-drip': {
     // Acid Spray (31) and Acid Drip (55) with their pools, judged on the start-of-tick tile.
@@ -578,6 +585,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=33,great_olm=9': '38ab6be3',
     'engine=34,great_olm=9': '38ab6be3',
     'engine=35,great_olm=9': '38ab6be3',
+    // Version 10 (listed under 'great_olm/opening-and-turn'): the snapshot gains the Olm Guide's fields.
+    'engine=35,great_olm=10': '2fea428f',
   },
   'great_olm/flame-wall-and-douse': {
     // A Flame Wall (cast 31) with a Fire doused (36) by a watering can to walk out through its tile, then a
@@ -598,6 +607,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=33,great_olm=9': 'f7742874',
     'engine=34,great_olm=9': 'f7742874',
     'engine=35,great_olm=9': 'f7742874',
+    // Version 10 (listed under 'great_olm/opening-and-turn'): the snapshot gains the Olm Guide's fields.
+    'engine=35,great_olm=10': '7c879a4e',
   },
   'leviathan/volley-and-debris': {
     // Restarted at 1 for the encounter's first release on main, where no earlier pair was ever published:

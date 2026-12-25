@@ -12,7 +12,7 @@ Player attacks first: 3:1 is three attacks dealt for one taken.
 
 | Method | Hand and weapon | In the repo | Missing |
 | --- | --- | --- | --- |
-| 3:1 | Melee hand, scythe (5 ticks) | Tiles in the Standard packs; the scythe in the Max (Shadow) loadout; the 4-tick 4:1 played in `soloMethods.test.ts`; a simulator-found loop, [below](#31-found-so-far) | The community's own ticks and flame skip, West, P2 and P3 |
+| 3:1 | Melee hand, scythe (5 ticks) | Done: [method](../../../../docs/encounters/olm-scythe-method.md), guide, auto mode, tiles. Its cycle solver (`cyclePlanner.ts`) takes any hand and weapon speed | The community's own ticks |
 | 12:0 | Mage hand, Tumeken's shadow (5 ticks) | Tiles in the `great_olm_shadow` preset; a head-turn test | A table and test that deal 12 and take 0: the current test casts twice per 16 ticks |
 | 8:1 | Mage hand, Tumeken's shadow | As 12:0 | As 12:0: the current test casts twice per 16 ticks |
 
@@ -52,11 +52,11 @@ the turn out of facing right does not depend on it.
 | --- | --- |
 | Facing, cycle step, auto owed, next special | Yes: `headDirection`, `cycleStep`, `shiftedAuto`, `specialIndex` |
 | Clench, cripple, phase, wall, hazards | Yes |
-| Ticks to his next step | No: private `headActionTimer` |
-| Landed claw hits since his last step | No: private `leftSideHit` (the **Right** Claw, Mage Hand) and `rightSideHit` (the **Left** Claw, Melee Hand) |
+| Ticks to his next step | Yes: `headActionTicks` |
+| Landed claw hits since his last step | Yes: `clawHits` (`right` is the Mage Hand, `left` the Melee Hand) |
+| Prayer Spheres in flight; when a Flame Wall closes and ends | Yes: `prayerSpheres`; `closeTicks`, `ticksRemaining` |
 
-A guide needs the last two. Publish them as neutral facts from the encounter, with a test, and check
-the replay rules in `AGENTS.md`. Do not re-derive them in the guide: two copies of a rule drift apart.
+His step itself is `resolveOlmHeadStep` (`headStep.ts`), shared by the fight and the solver: use it, never a copy.
 `cycleStep` is the step **to come**.
 
 ## Specials
@@ -77,28 +77,6 @@ and breaks a loop that is perfect on the other two. It replaces an attack he mak
 view, so take that attack where `canSpawnOlmFlameWallAt` is false: facing right on the East wall, row 44
 or rows 35 and below; facing middle, row 39 or 49. The 4:1 pack's East "Flame Skip" tile, 36, 36, does
 not pass that check; whether the pack or the simulator is right is open.
-
-## 3:1, found so far
-
-The simulator's own route: no community source has been read for its ticks. East wall, Mage Hand dead,
-all on column 37. +0 is the tick he turns to face right; ticks are when the click acts.
-
-| Tick | Click | Result |
-| --- | --- | --- |
-| +1 | Melee hand | From 37, 37; hit on +2 |
-| +3 | 37, 35 | Takes his one attack on +4, where no Flame Wall can be cast |
-| +5 | Melee hand | Hit on +7 from 37, 37 |
-| +8 | 37, 45 | There by +11; on +12 he turns to the middle |
-| +12 | Melee hand | Dragged to 37, 41; hit on +13 |
-| +14 | 37, 37 | There by +15; on +16 he turns right again, skipping his special |
-
-180 runs of 6 loops (60 seeds, each element), started from "Start 4:1" in P1 with infinite health and
-stamina: 3 hits, 1 attack taken and 0 specials every loop. Without the step to row 35 half the flame runs
-broke. The clicks on +8, +12 and +14 allow no lateness.
-
-One fix, 90 runs of 90: Crystal Burst went off and he **faces the middle** (the +14 click was late).
-Melee hand, then 36, 39 on +3, 37, 37 on +4, melee hand on +5, and on from +8. If he **faces right**, just
-carry on with the loop.
 
 ## Useful starts and tools
 

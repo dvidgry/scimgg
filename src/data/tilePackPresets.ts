@@ -867,6 +867,27 @@ const OLM_RUNELITE_4_1_MELEE: TilePackPreset = {
   ],
 };
 
+/**
+ * The tiles the Olm Guide clicks for the scythe's 3:1 while nothing is on the floor to dodge
+ * (docs/encounters/olm-scythe-method.md). The hand itself is the third click.
+ */
+const OLM_SCYTHE_3_1: TilePackPreset = {
+  id: 'great_olm_scythe_3_1',
+  name: 'Scythe 3:1',
+  description: "The Olm Guide's tiles for the scythe on the Melee Hand, on both walls, with those for the Flame phase",
+  encounterKind: 'great_olm',
+  link: 'https://oldschool.runescape.wiki/w/Chambers_of_Xeric/Strategies#Great_Olm',
+  markers: [
+    rl(37, 45, C.CYCLE, '3:1 1 Turn him'),
+    rl(37, 38, C.SAFE, '3:1 2 Skip special'),
+    rl(37, 37, C.WAVE, '3:1 2 Flame'),
+    rl(37, 35, C.WAVE, '3:1 3 Flame'),
+    rl(28, 43, C.CYCLE, '3:1 1 Turn him'),
+    rl(28, 50, C.SAFE, '3:1 2 Skip special'),
+    rl(28, 51, C.WAVE, '3:1 2 Flame'),
+  ],
+};
+
 /** "CoX Olm 3 tick mage(old)", pack id 87. */
 const OLM_RUNELITE_3_TICK_MAGE_OLD: TilePackPreset = {
   id: 'great_olm_runelite_3_tick_mage_old',
@@ -1028,6 +1049,7 @@ const OLM_PRESETS: TilePackPreset[] = [
   OLM_RUNELITE_5_1_HEAD,
   OLM_STANDARD_EAST,
   OLM_STANDARD_WEST,
+  OLM_SCYTHE_3_1,
   OLM_SHADOW,
 ];
 

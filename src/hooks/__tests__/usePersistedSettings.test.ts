@@ -269,6 +269,8 @@ const MALFORMED_SETTINGS = {
   tileGridOpacity: '0.3',
   tileGridWidth: null,
   prayerFlickPosition: { x: 'left', y: 0 },
+  olmGuideEnabled: 'true',
+  olmGuideAuto: 'true',
   yamaGodflyGuideEnabled: 'true',
   yamaGodflyGuideAuto: 'true',
   yamaGodflyGuideGlyphic: 'true',

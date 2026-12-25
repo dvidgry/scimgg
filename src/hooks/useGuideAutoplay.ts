@@ -1,10 +1,12 @@
 import { type MutableRefObject, useEffect, useRef } from 'react';
 import type { SimulationEngine } from '../core/SimulationEngine';
-import { yamaGodflyInputs } from '../encounters/yamaP3/godflyAutoplay';
+import type { GodflyInput } from '../encounters/yamaP3/godflyAutoplay';
 import type { Coordinate, PrayerType, SimulationState } from '../types/simulation';
 
-interface UseYamaGodflyAutoplayParams {
+interface UseGuideAutoplayParams {
   readonly enabled: boolean;
+  /** The guide's inputs for a tick. The Olm Guide's are some of the Godfly guide's kinds. */
+  readonly inputsFor: (state: SimulationState) => readonly GodflyInput[];
   readonly engineRef: MutableRefObject<SimulationEngine>;
   /** A Restart keeps the engine and may land on the tick last played. */
   readonly runAttempt: number;
@@ -20,10 +22,10 @@ interface UseYamaGodflyAutoplayParams {
 }
 
 /**
- * The Yama Godfly Guide's auto mode: plays each tick once, as it shows, through the handlers the
+ * A guide plugin's auto mode: plays each tick once, as it shows, through the handlers the
  * player's own clicks use, so they meet the same input lag, recording and rules.
  */
-export function useYamaGodflyAutoplay(params: UseYamaGodflyAutoplayParams): void {
+export function useGuideAutoplay(params: UseGuideAutoplayParams): void {
   const { enabled, engineRef, runAttempt, simulationState } = params;
   const paramsRef = useRef(params);
   paramsRef.current = params;
@@ -40,6 +42,7 @@ export function useYamaGodflyAutoplay(params: UseYamaGodflyAutoplayParams): void
     playedRef.current = { engine, runAttempt, tick };
 
     const {
+      inputsFor,
       onTileClick,
       onEquipFromInventory,
       onUseItem,
@@ -49,7 +52,7 @@ export function useYamaGodflyAutoplay(params: UseYamaGodflyAutoplayParams): void
       onBoostPrayerChange,
       onMarkOfDarknessCast,
     } = paramsRef.current;
-    for (const input of yamaGodflyInputs(simulationState)) {
+    for (const input of inputsFor(simulationState)) {
       if (input.type === 'castMarkOfDarkness') onMarkOfDarknessCast();
       else if (input.type === 'protect') onPrayerChange(input.prayer);
       else if (input.type === 'boost') onBoostPrayerChange(input.prayer);

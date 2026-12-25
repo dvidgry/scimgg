@@ -1,0 +1,40 @@
+/* Centered by flex, never a -50% translate, to keep the pixel font on whole pixels (as HintBar). */
+.olm-guide-note-anchor {
+  position: absolute;
+  /* Under the boss health bar's top-center slot. */
+  top: 80px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.olm-guide-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: var(--color-surface-translucent);
+  border: 1px solid var(--color-border-translucent);
+  border-radius: 2px;
+  font-family: "RuneScape Plain 12", sans-serif;
+  /* The faces' native size, and whole-pixel lines: see ZukSetTimerOverlay.css. */
+  font-size: 16px;
+  line-height: 20px;
+  text-align: center;
+  user-select: none;
+}
+
+.olm-guide-note__seen {
+  color: var(--color-secondary);
+}
+
+.olm-guide-note__now {
+  color: var(--color-text-body);
+  font-family: "RuneScape Bold 12", sans-serif;
+}
+
+.olm-guide-note__back {
+  color: var(--color-text-muted);
+}
