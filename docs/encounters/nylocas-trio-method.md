@@ -56,7 +56,7 @@ with the call.
 | 12 S big, during 13 | "if behind and 4 melees in room"; on "the wave 12 big, not the wave 13 big" | 13 is in, 7 or more are up, it hits 4 melees, energy is full, and 13 E big is out of its area |
 | 13 E big, during 15 | "if behind and 12 splits melee/melee" | 15 is in, both 12 S splits are melee and still up, it hits 3, and energy is full |
 | 21 or 22 S small | "1 tick after they enter the room", after a bad transition, "VERY RARE" | More than 8 from before wave 20 are up, or a 19 big is, and it hits 4 |
-| 25 W big | "to fix bad room if bigs didn't die" | A melee big of waves 20-24 is still up (24 W aside: that one gets the scythe), and it hits 4 |
+| 25 W big | "to fix bad room if bigs didn't die" | A melee big of waves 20-24 is still up and past its scythe, at 12 ticks old (24 W aside: that one gets the scythe), and it hits 4 |
 | 26 S big | "force 1-2 stall 29 for better cleanup", "even if it will only kill 3 splits" | It hits the big and 3 more, once the big is 10 ticks old |
 | 29 S big | "252 dim only" | No wave up to 29 has stalled, and it hits 4 |
 
@@ -66,7 +66,7 @@ with the call.
 - If one of the 12 doubles lived, sulphur it before deciding on 12 S big.
 
 The numbers in the last column that the guide does not give (7 up for "behind", what counts as a bad transition or a bad room,
-10 ticks) are this simulator's reading of it.
+the ages in ticks) are this simulator's reading of it.
 
 Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pillar. They expire.
 

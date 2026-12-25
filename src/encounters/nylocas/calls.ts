@@ -31,6 +31,7 @@ export interface SpecialNylo {
   readonly size: 1 | 2;
   readonly split: boolean;
   readonly styles: readonly NylocasStyle[];
+  readonly age: number;
 }
 
 export interface SpecialRoom {
@@ -58,6 +59,8 @@ export interface SpecialRule {
 const BEHIND_FROM = 7;
 /** "A good team can consistently make it through transition with all bigs dead and only 4-8 splits in the room." */
 const GOOD_TRANSITION_UP = 8;
+/** A big has lived once it is older than its scythe can make it: in reach at about 8, "2 late at most". */
+const LIVED_AGE = 12;
 
 const isBadTransition = ({ up }: SpecialRoom) => {
   // Those from before 20 came in: a split of that number was up by then.
@@ -100,7 +103,12 @@ const DINHS_CALLS: readonly NylocasCall[] = [
   ...([21, 22] as const).map(
     (wave): NylocasCall => ({
       ...bash(wave, 'south', 1, 9),
-      special: { why: 'bad transition', when: isBadTransition, least: 4, energy: 50 },
+      special: {
+        why: 'bad transition',
+        when: (room) => room.wave >= wave && isBadTransition(room),
+        least: 4,
+        energy: 50,
+      },
     }),
   ),
   {
@@ -110,8 +118,13 @@ const DINHS_CALLS: readonly NylocasCall[] = [
       why: "bigs didn't die",
       when: ({ up }) =>
         up.some(
-          ({ wave, lane, size, styles }) =>
-            size === 2 && wave >= 20 && wave < 25 && !(wave === 24 && lane === 'west') && styles.at(-1) === 'melee',
+          ({ wave, lane, size, styles, age }) =>
+            size === 2 &&
+            age >= LIVED_AGE &&
+            wave >= 20 &&
+            wave < 25 &&
+            !(wave === 24 && lane === 'west') &&
+            styles.at(-1) === 'melee',
         ),
       least: 4,
       energy: 50,

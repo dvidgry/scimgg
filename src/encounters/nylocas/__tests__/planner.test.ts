@@ -207,6 +207,7 @@ describe('the plan', () => {
       const old = (count: number) => [...some(2, 'melee', { wave: 19 }), ...some(count - 2, 'mage', { wave: 20 })];
       const hit = hitIn([...doubles, ...old(9)], 21, { cooldown: 1 });
       expect(hit).toMatchObject({ weapon: 'bulwark', inTicks: 1 });
+      expect(hitIn([...doubles, ...old(9)], 20, { cooldown: 1 })?.weapon).not.toBe('bulwark');
       expect(hitIn([...doubles, ...old(8)], 21, { cooldown: 1 })?.weapon).not.toBe('bulwark');
       const leftBig = nylo('left', ['range'], { wave: 18, size: 2, split: false, position: [28, 27], age: 45 });
       expect(hitIn([...doubles, ...old(4), leftBig], 21, { cooldown: 1 })?.weapon).toBe('bulwark');
@@ -218,6 +219,12 @@ describe('the plan', () => {
       expect(hitIn([...nylos, left(22, 'east')], 25)).toMatchObject({ targetId: '25', weapon: 'bulwark' });
       expect(hitIn([...nylos, left(24, 'west')], 25)?.weapon).not.toBe('bulwark');
       expect(hitIn(nylos, 25)?.weapon).not.toBe('bulwark');
+      // Nor does being late to 25 W itself make the room a bad one.
+      expect(hitIn([{ ...nylos[0], age: 14 }, ...nylos.slice(1)], 25)?.weapon).not.toBe('bulwark');
+      // One whose scythe is still due has not lived: the panel would call a good room bad.
+      const due = bigOf(24, 'east', [34, 28], 11);
+      const { first, next } = plan([...nylos, due], 'melee', { wave: 25, specialEnergy: 100, tile: [30, 23] });
+      expect([first?.weapon, next?.weapon]).not.toContain('bulwark');
     });
 
     it('waits for 26 S big to be 10 ticks old, so the 25 splits fill the time', () => {
