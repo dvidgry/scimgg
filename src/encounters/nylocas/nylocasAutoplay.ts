@@ -6,6 +6,7 @@ import { NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
 import type { NylocasCast } from './casts';
 import { NYLOCAS_KIND } from './constants';
 import type { NylocasRole } from './controls';
+import type { NylocasPublicState } from './snapshot';
 
 /** One input of the guide's auto mode, as the player would make it. */
 export type NylocasGuideInput =
@@ -35,35 +36,45 @@ const PROTECTION: Readonly<Record<NylocasStyle, PrayerType>> = {
   mage: PrayerType.ProtectMagic,
 };
 type Outfit = Partial<Record<EquipmentSlot, readonly number[]>>;
-/** The most items in one switch, the weapon included. */
+/** The most items put on in one tick, the weapon included. */
 export const SWITCH_ITEMS = 3;
-/** A switch is spread over this many ticks before the attack it is for, where the weapon's cooldown leaves them. */
+/** A quick switch is spread over this many ticks before its attack, where the weapon's cooldown leaves them. */
 const SWITCH_AHEAD_TICKS = 2;
+/** The melee's prefires of waves 4 and 5 are in full void, as they load in: the whole melee set goes on after those. */
+const MELEE_SET_FROM_WAVE = 5;
+/** The style each role hits most in, and so stays dressed for. */
+const MAIN_STYLE: Readonly<Record<NylocasRole, NylocasStyle>> = { melee: 'melee', range: 'range', mage: 'mage' };
 /**
- * What each role swaps with the weapon, at most two slots as in Menace's melee document ("3 way switches for mage (void
- * gloves/pants)"), and what it keeps on throughout. Of the items carried, the first in a list is worn; a slot with none is
- * left as it is. The choices are the simulator's own best within that limit: docs/encounters/nylocas-trio-method.md.
+ * What goes on with the weapon. In the role's main style that is the whole set, the two that a quick switch changes first;
+ * for a hit or two in another style it is two slots, then the same back. Menace's melee document: "3 way switches for mage
+ * (void gloves/pants), and 2 way switches for range (pipe/gloves or pipe/quiver)". Of the items carried, the first in a
+ * list is worn; a slot with none is left as it is.
  */
-const KITS: Readonly<Record<NylocasRole, Readonly<Record<NylocasStyle | 'keptOn', Outfit>>>> = {
+const KITS: Readonly<Record<NylocasRole, Readonly<Record<NylocasStyle, Outfit>>>> = {
   melee: {
-    keptOn: { amulet: [29801], cape: [21295] }, // Amulet of rancour, Infernal cape
-    melee: { hands: [22981], legs: [30756] }, // Ferocious gloves, Oathplate legs
+    melee: {
+      hands: [22981], // Ferocious gloves
+      legs: [30756], // Oathplate legs
+      amulet: [29801], // Amulet of rancour
+      cape: [21295], // Infernal cape
+      body: [30753], // Oathplate chest
+      head: [28254], // Sanguine torva full helm
+    },
+    range: { cape: [28955], amulet: [33639] }, // Blessed Dizana's quiver, Necklace of rupture
     // Void knight gloves and Elite void robe, or Zaryte vambraces and Masori chaps (f)
-    range: { hands: [8842, 26235], legs: [13073, 27241] },
     mage: { hands: [8842, 26235], legs: [13073, 27241] },
   },
   range: {
-    keptOn: {},
     melee: { hands: [22981], amulet: [29801] },
-    range: { hands: [8842], amulet: [33639] }, // Void knight gloves, Necklace of rupture
+    range: { hands: [8842], amulet: [33639] },
     mage: { hands: [8842], amulet: [33639] },
   },
   mage: {
-    keptOn: { amulet: [12002] }, // Occult necklace
+    // Gloves alone: after a two-handed weapon the ward is the third item back.
     melee: { hands: [22981] },
     range: { hands: [8842] },
-    // Elidinis' ward (f), which a two-handed weapon takes off, and Confliction gauntlets
-    mage: { shield: [27251], hands: [31106] },
+    // Elidinis' ward (f), which a two-handed weapon takes off, Confliction gauntlets and Occult necklace
+    mage: { shield: [27251], hands: [31106], amulet: [12002] },
   },
 };
 /** The loadouts' food, the one that heals most first. */
@@ -83,22 +94,24 @@ function aggressiveStyle({ npcs }: SimulationState): NylocasStyle | null {
   return most.up > 0 ? most.style : null;
 }
 
-/** The switch to a call's weapon and what is worn with it. */
-function switchFor(state: SimulationState, role: NylocasRole, weapon: WeaponKey): NylocasGuideInput[] {
+/** Every item still to go on for a call's weapon. */
+function switchFor(state: SimulationState, { role, wave }: NylocasPublicState, weapon: WeaponKey): NylocasGuideInput[] {
   const { itemId, style } = NYLOCAS_WEAPONS[weapon];
+  const kit = KITS[role][style];
+  const { hands, legs } = kit;
+  const isOpening = role === 'melee' && style === 'melee' && wave < MELEE_SET_FROM_WAVE;
   // The weapon first: an off-hand put on beside a two-handed one would take it off again.
-  return switchTo(state, { weapon: [itemId], ...KITS[role][style] });
+  return switchTo(state, { weapon: [itemId], ...(isOpening ? { hands, legs } : kit) });
 }
 
-/** The clicks that put `outfit` on, as far as it is carried and one switch goes. */
+/** The clicks that put `outfit` on, as far as it is carried. */
 function switchTo({ inventory, playerEquipment }: SimulationState, outfit: Outfit): NylocasGuideInput[] {
-  const equips = Object.entries(outfit).flatMap(([slot, choices]): NylocasGuideInput[] => {
+  return Object.entries(outfit).flatMap(([slot, choices]): NylocasGuideInput[] => {
     const worn = playerEquipment[slot as EquipmentSlot];
     const choice = choices.find((id) => id === worn || inventory.some((item) => item?.id === id));
     if (choice === undefined || choice === worn) return [];
     return [{ type: 'equip', inventoryIndex: inventory.findIndex((item) => item?.id === choice), itemId: choice }];
   });
-  return equips.slice(0, SWITCH_ITEMS);
 }
 
 /**
@@ -148,18 +161,18 @@ export function nylocasGuideInputs(
   if (press !== null && hasPrayer && state.activePrayer !== protection) inputs.push({ type: 'protect', prayer: press });
   // Before the click: no spell here calls an attack off.
   if (encounter.state.cast) inputs.push({ type: 'cast', ...encounter.state.cast });
-  if (!now || now.ticks > SWITCH_AHEAD_TICKS) inputs.push(...switchTo(state, KITS[encounter.state.role].keptOn));
   if (!now) return inputs;
-  if (due?.kind !== 'npc' && now.ticks <= SWITCH_AHEAD_TICKS) {
-    // An even share each tick, so that a full switch is an item a tick. It calls off no attack: the last one is made.
-    const switches = switchFor(state, encounter.state.role, now.weapon);
-    inputs.push(...switches.slice(0, Math.ceil(switches.length / (now.ticks + 1))));
+  const isMain = NYLOCAS_WEAPONS[now.weapon].style === MAIN_STYLE[encounter.state.role];
+  if (due?.kind !== 'npc' && (isMain || now.ticks <= SWITCH_AHEAD_TICKS)) {
+    // An even share each tick, so mostly an item a tick. It calls off no attack: the last one is made.
+    const switches = switchFor(state, encounter.state, now.weapon);
+    inputs.push(...switches.slice(0, Math.min(SWITCH_ITEMS, Math.ceil(switches.length / (now.ticks + 1)))));
   }
 
   if (due?.kind === 'npc') {
     const prayer = NYLOCAS_PRAYERS[NYLOCAS_WEAPONS[now.weapon].style];
     if (hasPrayer && !state.boostPrayers.includes(prayer)) inputs.push({ type: 'boost', prayer });
-    inputs.push(...switchFor(state, encounter.state.role, now.weapon));
+    inputs.push(...switchFor(state, encounter.state, now.weapon).slice(0, SWITCH_ITEMS));
     // A bite or a switch calls off the attack under way.
     if (attackTarget !== due.npcId || inputs.some(({ type }) => type === 'use' || type === 'equip')) {
       inputs.push({ type: 'click', target: due });
@@ -183,11 +196,11 @@ export function nextNylocasInput(
 ): NylocasGuideInput | null {
   const { encounter } = state;
   if (encounter.kind !== NYLOCAS_KIND) return null;
-  const { now, next, role } = encounter.state;
+  const { now, next } = encounter.state;
   const coming = now && now.ticks > 0 ? now : next;
   if (coming && coming.ticks <= SWITCH_AHEAD_TICKS + 1) {
     const putOn = inputs.flatMap((input) => (input.type === 'equip' ? [input.itemId] : []));
-    const item = switchFor(state, role, coming.weapon).find(
+    const item = switchFor(state, encounter.state, coming.weapon).find(
       (one) => one.type === 'equip' && !putOn.includes(one.itemId),
     );
     if (item) return item;

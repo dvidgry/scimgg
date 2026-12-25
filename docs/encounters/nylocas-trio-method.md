@@ -163,17 +163,19 @@ attack. A thrall is not renewed under 45 prayer points: the loadouts carry no re
 
 ## Switches
 
-Three items at most, the weapon included ("3 way switches for mage (void gloves/pants), and 2 way switches for range";
-melee document). The rest stays on:
+Each role stays dressed for the style it hits most in, and a run of those hits is made in the whole set. A hit or two in
+another style is a quick switch of three items at most, the weapon included, and the same back ("3 way switches for mage
+(void gloves/pants), and 2 way switches for range"; melee document).
 
-| Role | With the weapon | Stays on |
+| Role | Whole set | Quick switch, with the weapon |
 | --- | --- | --- |
-| Melee | Gloves and legs: Ferocious and Oathplate, or void | Void helm and top, Infernal cape, Amulet of rancour |
-| Ranger | Gloves and amulet: Ferocious and rancour, or void and rupture | The rest of void, Dizana's quiver |
-| Mage | Gloves, and the ward after a two-handed weapon | Void helm, top and robe, Occult necklace |
+| Melee | Torva helm, Oathplate, Ferocious gloves, Amulet of rancour, Infernal cape | Mage: void gloves and robe. Range: quiver and Necklace of rupture |
+| Ranger | Full void, quiver, Necklace of rupture | Melee: Ferocious gloves and rancour. Mage: none |
+| Mage | Void helm, top and robe, Confliction gauntlets, Occult necklace, ward | Melee: Ferocious gloves. Range: void gloves |
 
-By the simulator's damage functions, a full switch kills 1 or 2 more in 100 hits than these do. Auto mode puts a switch on
-over the last ticks before the attack, so it is mostly one item a tick.
+The melee is in full void for the prefires of waves 4 and 5, and puts the melee set on from wave 5. By the simulator's
+damage functions no two slots do better for the melee's quick switches (its mage pair ties with void top and gloves).
+Auto mode changes at most three items a tick, and 87-96% of its switching ticks are one item.
 
 ## What the planner plays
 
@@ -193,14 +195,16 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 
 ## How often it makes 2:55.2
 
-Auto mode with the default loadouts, their own supplies and 3-item switches, 240 seeded rooms a role, bots in the
+Auto mode with the default loadouts, their own supplies and the switches above, 720 seeded rooms a role, bots in the
 other two:
 
 | Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
 | --- | --- | --- | --- |
-| Melee (void) | 53% | 86% | 12% |
-| Ranger | 73% | 93% | 10% |
-| Mage | 61% | 88% | 13% |
+| Melee (void) | 61% | 87% | 5% |
+| Ranger | 73% | 93% | 6% |
+| Mage | 62% | 88% | 6% |
+
+The mage died in 9 of its 720 rooms, all in wave 31, and the melee in 1.
 
 Bots in all three roles make it 73% of the time. They see each other's hits within a tick, which players cannot: 3-16%
 of a player's hits land on something a teammate is killing on the same tick, mostly the bigs both are told to hit. Of the

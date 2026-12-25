@@ -11,10 +11,9 @@ const SCYTHE = NYLOCAS_WEAPONS.scythe.itemId;
 const AYAK = NYLOCAS_WEAPONS.ayak.itemId;
 const ANGLERFISH = 13441;
 const BLADES = NYLOCAS_WEAPONS.sulphur.itemId;
-const [FEROCIOUS, OATH_LEGS, RANCOUR, INFERNAL] = [22981, 30756, 29801, 21295];
-const FULL_SETUP = [SCYTHE, AYAK, 28254, INFERNAL, RANCOUR, 30753, OATH_LEGS, FEROCIOUS, ANGLERFISH, BLADES].map(
-  (id) => ({ id }),
-);
+const [FEROCIOUS, OATH_LEGS, RANCOUR, INFERNAL, OATH_BODY, TORVA_HELM] = [22981, 30756, 29801, 21295, 30753, 28254];
+const MELEE_SET = [FEROCIOUS, OATH_LEGS, RANCOUR, INFERNAL, OATH_BODY, TORVA_HELM];
+const FULL_SETUP = [SCYTHE, AYAK, ...MELEE_SET, ANGLERFISH, BLADES].map((id) => ({ id }));
 
 function room(
   {
@@ -65,6 +64,8 @@ for (const id of [FEROCIOUS, 31106]) slotOf.set(id, 'hands');
 slotOf.set(OATH_LEGS, 'legs');
 for (const id of [RANCOUR, 12002]) slotOf.set(id, 'amulet');
 slotOf.set(INFERNAL, 'cape');
+slotOf.set(OATH_BODY, 'body');
+slotOf.set(TORVA_HELM, 'head');
 /** Takes `itemId` out of the inventory and puts it on, a two-handed weapon and an off-hand in place of each other. */
 function wear(worn: Record<string, number | null>, carried: ({ id: number } | null)[], itemId: number): void {
   const slot = slotOf.get(itemId) ?? 'weapon';
@@ -110,44 +111,71 @@ describe('auto mode', () => {
     expect(inputs.at(-1)).toEqual({ type: 'click', target: { kind: 'npc', npcId: 'a' } });
   });
 
-  it.each(NYLOCAS_ROLES)('never switches more than three items at once as %s', (role) => {
+  /** Plays `calls` back to back from `role`'s loadout: what is put on for each, and what is worn after it. */
+  function play(role: NylocasRole, calls: readonly WeaponKey[]) {
     const { equipment, inventory } = EQUIPMENT_PRESETS.nylocas[role];
-    for (const from of WEAPONS) {
-      for (const to of WEAPONS) {
-        const worn = { ...equipment };
-        const carried = [...inventory];
-        for (const weapon of [from, to]) {
-          const state = room({ weapon, role }, { playerEquipment: worn, inventory: carried });
-          const items = equips(state);
-          expect(items.length, `${from} to ${to}`).toBeLessThanOrEqual(SWITCH_ITEMS);
-          for (const itemId of items) wear(worn, carried, itemId);
-          // All of it is on with that one switch.
-          expect(equips(room({ weapon, role }, { playerEquipment: worn, inventory: carried }))).toEqual([]);
-        }
-      }
-    }
-  });
-
-  it('puts the switch on over the ticks before the attack, an item a tick', () => {
-    const waiting = { playerPosition: [34, 25], attackTarget: null };
-    const worn: Record<string, number> = { weapon: AYAK, hands: 8842, legs: 13073, amulet: RANCOUR, cape: INFERNAL };
-    const carried = [...FULL_SETUP];
-    const put: number[][] = [];
-    for (const ticks of [3, 2, 1, 0]) {
-      const items = equips(room({ ticks }, { ...waiting, playerEquipment: worn, inventory: carried }));
-      put.push(items);
+    const worn: Record<string, number | null> = { ...equipment };
+    const carried = [...inventory];
+    return calls.map((weapon) => {
+      const items = equips(room({ weapon, role }, { playerEquipment: worn, inventory: carried }));
       for (const itemId of items) wear(worn, carried, itemId);
-    }
-    expect(put).toEqual([[], [SCYTHE], [FEROCIOUS], [OATH_LEGS]]);
+      return { items, worn: { ...worn } };
+    });
+  }
+
+  it('puts the whole melee set on over a run of melee hits, three items at most a tick', () => {
+    const run = play('melee', ['scythe', 'sulphur', 'scythe', 'sulphur']);
+    for (const { items } of run) expect(items.length).toBeLessThanOrEqual(SWITCH_ITEMS);
+    expect(Object.values(run[3].worn)).toEqual(expect.arrayContaining(MELEE_SET));
   });
 
-  it('puts on what stays on while there is nothing to hit yet', () => {
-    expect(equips(room({ ticks: 6 }))).toEqual([RANCOUR, INFERNAL]);
+  it.each(NYLOCAS_ROLES)('makes a hit in another style, and the way back, a switch of three at most as %s', (role) => {
+    const main = ({ melee: 'sulphur', range: 'pipe', mage: 'barrage' } as const)[role];
+    const others = WEAPONS.filter((weapon) => NYLOCAS_WEAPONS[weapon].style !== NYLOCAS_WEAPONS[main].style);
+    for (const other of others) {
+      const run = play(role, [main, main, main, other, other, main, main]);
+      for (const { items } of run) expect(items.length, other).toBeLessThanOrEqual(SWITCH_ITEMS);
+      // All of it is on with that one switch, and all of it is back with one more.
+      expect(run[4].items, other).toEqual([]);
+      expect(run[6].items, other).toEqual([]);
+      expect(run[6].worn, other).toEqual(run[2].worn);
+    }
+  });
+
+  it('stays in void around the prefires of waves 4 and 5', () => {
+    const dressed = { playerEquipment: { weapon: SCYTHE, hands: FEROCIOUS, legs: OATH_LEGS } };
+    expect(equips(room({ wave: 4 }, dressed))).toEqual([]);
+    expect(equips(room({ wave: 5 }, dressed))).toEqual([RANCOUR, INFERNAL, OATH_BODY]);
+  });
+
+  it('puts a switch on over the ticks before the attack, an item a tick', () => {
+    const waiting = { playerPosition: [34, 25], attackTarget: null };
+    const putOn = (weapon: WeaponKey, worn: Record<string, number>, carried: ({ id: number } | null)[]) =>
+      [3, 2, 1, 0].map((ticks) => {
+        const items = equips(room({ weapon, ticks }, { ...waiting, playerEquipment: worn, inventory: carried }));
+        for (const itemId of items) wear(worn, carried, itemId);
+        return items;
+      });
+    const melee = { amulet: RANCOUR, cape: INFERNAL, body: OATH_BODY, head: TORVA_HELM };
+    // Back to melee as soon as it is next; out of it no sooner than it has to be.
+    expect(putOn('scythe', { weapon: AYAK, hands: 8842, legs: 13073, ...melee }, [...FULL_SETUP])).toEqual([
+      [SCYTHE],
+      [FEROCIOUS],
+      [OATH_LEGS],
+      [],
+    ]);
+    const void2 = [{ id: AYAK }, { id: 8842 }, { id: 13073 }];
+    expect(putOn('ayak', { weapon: SCYTHE, hands: FEROCIOUS, legs: OATH_LEGS, ...melee }, void2)).toEqual([
+      [],
+      [AYAK],
+      [8842],
+      [13073],
+    ]);
   });
 
   it("waits with the mouse on the next item of a close switch, else on the guide's next target", () => {
     const state = room({ ticks: 2 }, { playerPosition: [34, 25] });
-    expect(nextNylocasInput(state, nylocasGuideInputs(state))).toMatchObject({ type: 'equip', itemId: FEROCIOUS });
+    expect(nextNylocasInput(state, nylocasGuideInputs(state))).toMatchObject({ type: 'equip', itemId: RANCOUR });
     expect(nextNylocasInput(room({ ticks: 0 }), [])).toEqual({
       type: 'click',
       target: { kind: 'npc', npcId: 'after' },
