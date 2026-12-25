@@ -112,6 +112,33 @@ the player's own tile means hold still. The reasons:
 It works from any of Practice's phase choices, which is the way to drill one part. It needs a Twisted or Scorching
 bow, and says nothing without one. It leaves prayers, food and potions to the player.
 
+## Learn mode
+
+An option under the plugin, off by default (`delveLearn.ts`, `DoomLearnNote.tsx`). The guide says what to click next;
+this teaches the fight, so that it can be played without the guide. The clicks fall into four patterns, each counted
+from something the player sees. A count is the number shown as the click is made; it acts on the next.
+
+| Pattern | Count from | Clicks |
+| --- | --- | --- |
+| Placing the rocks | He throws | 0 B, 5 B1, 8 off B1, 10 the halberd if he is charging |
+| Later rock throws | He throws | 3 the halberd if he charges, 6 and 9 off the tile |
+| Burrow | He burrows | 0 D1, 7 out of his way |
+| | He slams | 0 the next run's tile, 3 out of his way |
+| Trees and waves | The trees are up | 0 a far tree, 15 the near one, 19 under the shield; waves at 21, 23, 25, 27, 29 |
+
+He charges after about three throws in five. B1 is clicked on 5, a tick before the shatter shows: on 6 it is a tick late.
+
+Each pattern has its own help, kept between fights: the tiles and the counted clicks; then the counts alone; then
+nothing. Three right in a row take a level away and a miss gives one back. A miss brings the guide back for the rest of
+that pattern, with the reason. The halberd counts as late 1 tick before the beam's, while a swing can still stop it.
+
+- Right means what the engine makes of it: on B and B1 as the rocks shatter, a run drawn to the circuit's place from
+  any tile that draws it, the swing and the second tree in time, and no beam, rock, trample, slam or wave taken.
+- Not judged: prayers, larvae, and a burrow that is off the circuit, whose tiles depend on the rocks standing. That one
+  is counted and shown. So is everything in auto mode, which learns nothing.
+- Tile markers are the player's own and stay.
+- Over 56 auto mode fights every pattern was found and none was judged wrong.
+
 ## Auto mode
 
 An option under the plugin, off by default (`delveAutoplay.ts`, `useGuideAutoplay.ts`). It makes the guide's due

@@ -90,6 +90,7 @@ import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
 import { doomDelveInputs, nextDelvePrayer } from './encounters/doom/delveAutoplay';
 import { doomDelveCues } from './encounters/doom/delveGuide';
+import { delveLessons } from './encounters/doom/delveLearn';
 import { shownOlmGuide } from './encounters/greatOlm/olmGuide';
 import { olmGuideInputs } from './encounters/greatOlm/olmGuideAutoplay';
 import { nextGuideTarget } from './encounters/guideClicks';
@@ -109,6 +110,7 @@ import { useAudioManager, useEventAudioScope } from './hooks/useAudioManager';
 import { useAutoOverlayScales } from './hooks/useAutoOverlayScale';
 import { useBossHealthBarSettings } from './hooks/useBossHealthBarSettings';
 import { useCacheBootstrap } from './hooks/useCacheBootstrap';
+import { useDelveLearn } from './hooks/useDelveLearn';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useEncounterEquipment } from './hooks/useEncounterEquipment';
 import { type EncounterManagerBindings, tutorialSetup, useEncounterManager } from './hooks/useEncounterManager';
@@ -415,6 +417,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickEnabled,
     doomDelveGuideEnabled,
     doomDelveGuideAuto,
+    doomDelveGuideLearn,
+    doomDelveLearnProgress,
     olmGuideEnabled,
     olmGuideAuto,
     yamaGodflyGuideEnabled,
@@ -2001,6 +2005,14 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     ((showYamaGodflyGuide && yamaGodflyGuideAuto) ||
       (showOlmGuide && olmGuideAuto) ||
       (showDoomDelveGuide && doomDelveGuideAuto));
+  const doomLearn = useDelveLearn({
+    enabled: showDoomDelveGuide && doomDelveGuideLearn,
+    isPlayer: !isGuideAutoplaying && !replay.replayMode,
+    simulationState,
+    progress: doomDelveLearnProgress,
+    onProgress: (progress) => updateSetting('doomDelveLearnProgress', progress),
+  });
+  const lessons = terminalDialog === 'none' ? undefined : delveLessons(doomLearn?.view(simulationState).summary ?? []);
   const ghostMouse = useGhostMouse({
     worldToClient: training.worldToClient,
     tickProgress: tickProgressStore,
@@ -3657,6 +3669,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             tzhaarHpTracker={activeTzhaarHpTracker}
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
                             showDoomDelveGuide={showDoomDelveGuide}
+                            doomLearn={doomLearn}
                             showOlmGuide={showOlmGuide}
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
@@ -3783,6 +3796,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                   onEnterReplay={replay.controlProps.hasRecording ? replay.controlProps.onEnterReplay : undefined}
                   isReplaying={replay.replayMode}
                   onReturnToLobby={handleReturnToLobby}
+                  lessons={lessons}
                 />
                 {/* The run's prompt between stages (the Colosseum's modifier choice): live fights only. */}
                 {!replay.replayMode && terminalDialog === 'none' && (
@@ -3810,6 +3824,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                     isReplaying={replay.replayMode}
                     onReturnToLobby={handleReturnToLobby}
                     hasRecording={replay.controlProps.hasRecording}
+                    lessons={lessons}
                   />
                 )}
               </div>
@@ -4048,6 +4063,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onDoomDelveGuideToggle={() => updateSetting('doomDelveGuideEnabled', !doomDelveGuideEnabled)}
             doomDelveGuideAuto={doomDelveGuideAuto}
             onDoomDelveGuideAutoToggle={() => updateSetting('doomDelveGuideAuto', !doomDelveGuideAuto)}
+            doomDelveGuideLearn={doomDelveGuideLearn}
+            onDoomDelveGuideLearnToggle={() => updateSetting('doomDelveGuideLearn', !doomDelveGuideLearn)}
             olmGuideEnabled={olmGuideEnabled}
             onOlmGuideToggle={() => updateSetting('olmGuideEnabled', !olmGuideEnabled)}
             olmGuideAuto={olmGuideAuto}

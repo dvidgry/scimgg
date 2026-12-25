@@ -48,7 +48,7 @@ describe('OlmGuideNote', () => {
 
   it('marks the second A as his second attack, not both', () => {
     lines({ cues: [], cycle: { ...PLACE, step: 2 }, fix: null });
-    const steps = [...document.querySelectorAll('.olm-guide-note__step')];
+    const steps = [...document.querySelectorAll('.guide-note__step')];
     expect(steps.map((step) => step.hasAttribute('aria-current'))).toEqual([false, false, true, false]);
   });
 

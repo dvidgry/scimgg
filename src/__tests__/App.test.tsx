@@ -1691,14 +1691,22 @@ describe('App Yama plugins', () => {
     fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
     expect([guiding(), playing()]).toEqual([true, true]);
     expect(guideAutoplay.mock.lastCall?.[0].inputsFor).toBe(doomDelveInputs);
+    const learn = () => arenaProps.current?.grid?.doomLearn;
+    expect(learn()).toBeNull();
+    fireEvent.click(row.getByRole('checkbox', { name: 'Learn mode' }));
+    expect(learn()?.isPlayer).toBe(false);
+    fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
+    expect(learn()?.isPlayer).toBe(true);
+    fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
     expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}')).toMatchObject({
       doomDelveGuideEnabled: true,
       doomDelveGuideAuto: true,
+      doomDelveGuideLearn: true,
     });
 
     cleanup();
     await enter('/yama');
-    expect([guiding(), playing()]).toEqual([false, false]);
+    expect([guiding(), playing(), learn()]).toEqual([false, false, null]);
   }, 30000);
 
   it("plays the Olm Guide's inputs at the Great Olm, with the guide and its auto mode both on", async () => {

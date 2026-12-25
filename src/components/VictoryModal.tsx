@@ -1,7 +1,9 @@
 import { createPortal } from 'react-dom';
 import type { EncounterVictoryAccent, EncounterVictoryDescriptor } from '../core/encounters/encounterFactory';
+import type { DelveLesson } from '../encounters/doom/delveLearn';
 import type { PracticeSessionState } from '../types/practiceSession';
 import type { ReplayPracticeControls } from '../types/replayPractice';
+import { OutcomeLessons } from './OutcomeLessons';
 import { OutcomePracticeActions } from './ReplayPractice';
 import './VictoryModal.css';
 import './OutcomeCrest.css';
@@ -26,6 +28,8 @@ export type VictoryModalProps = {
   readonly isReplaying?: boolean;
   /** Whether a replay recording exists; when false, Watch Replay is omitted. */
   readonly hasRecording?: boolean;
+  /** How the parts a guide's Learn mode teaches went. */
+  readonly lessons?: readonly DelveLesson[];
 };
 
 export function VictoryModal({
@@ -39,6 +43,7 @@ export function VictoryModal({
   hasRecording = true,
   replayPractice,
   encounterSession,
+  lessons = [],
 }: VictoryModalProps): React.ReactElement | null {
   // deriveVictoryStats walks the whole damage history twice. Gate it on
   // visibility first: this component stays mounted through fights and replays,
@@ -99,6 +104,8 @@ export function VictoryModal({
             </div>
           </dl>
         </section>
+
+        <OutcomeLessons lessons={lessons} />
 
         <div className="victory-modal-actions">
           <OutcomePracticeActions

@@ -9,6 +9,7 @@ import { createProjection, type Projection, type ProjectionType } from '../../co
 import type { ReplayClickType } from '../../core/ReplayRecorder';
 import { frameIndexAtMs } from '../../core/replayTimeline';
 import type { SimulationEngine } from '../../core/SimulationEngine';
+import type { DelveLearn } from '../../encounters/doom/delveLearn';
 import { useClickAnimation } from '../../hooks/useClickAnimation';
 import { useDevicePixelRatio } from '../../hooks/useDevicePixelRatio';
 import { REPLAY_CLICK_OWNERSHIP_PROPS, type WorldClickType } from '../../input/replayClickFeedback';
@@ -122,6 +123,7 @@ interface RenderViewportProps {
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
   showDoomDelveGuide?: boolean;
+  doomLearn?: DelveLearn | null;
   showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
@@ -194,6 +196,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
   showDoomDelveGuide = false,
+  doomLearn = null,
   showOlmGuide = false,
   showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
@@ -908,6 +911,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   showAttackTimerMetronomeRef.current = showAttackTimerMetronome;
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
   const showDoomDelveGuideRef = useRef(showDoomDelveGuide);
+  const doomLearnRef = useRef(doomLearn);
   const showOlmGuideRef = useRef(showOlmGuide);
   const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
@@ -915,6 +919,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
   showDoomDelveGuideRef.current = showDoomDelveGuide;
   showOlmGuideRef.current = showOlmGuide;
+  doomLearnRef.current = doomLearn;
   showYamaGodflyGuideRef.current = showYamaGodflyGuide;
   showYamaMeleeCounterRef.current = showYamaMeleeCounter;
   topChromeRectsRef.current = topChromeRects;
@@ -1073,6 +1078,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
           showDoomDelveGuide: showDoomDelveGuideRef.current,
+          doomLearn: doomLearnRef.current,
           showOlmGuide: showOlmGuideRef.current,
           showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,

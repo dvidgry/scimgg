@@ -1,0 +1,389 @@
+import { type DoomSnapshot, isDoomSnapshot } from '../../core/encounters/snapshot';
+import type { Coordinate, SimulationState } from '../../types/simulation';
+import { DOOM_SHOCKWAVE_AFTER_EARTH_TICKS } from './constants';
+import { type DelveCue, doomDelvePlan } from './delveGuide';
+import {
+  afterAttempt,
+  DELVE_PATTERNS,
+  type DelveHelp,
+  type DelveLearnProgress,
+  type DelvePattern,
+  NEW_DELVE_LEARN_PROGRESS,
+  type PatternProgress,
+} from './delveLearnProgress';
+import { DELVE_B, DELVE_B1, runDrawnBy, sameTile, tileDistance } from './delvePlanner';
+
+/**
+ * Learn mode of the Delve 8 Guide: the clicks of the fight as four patterns, each counted from something the player
+ * sees. It judges every pattern played and takes that pattern's help away as it is got right, until it is played
+ * unaided. The counts are the ticks shown as the click is made (docs/encounters/doom-delve-8-method.md).
+ */
+export const PATTERN_NAMES: Readonly<Record<DelvePattern, string>> = {
+  boulders: 'Placing the rocks',
+  punish: 'Later rock throws',
+  runs: 'Burrow',
+  trees: 'Trees and waves',
+};
+
+/** One click of a pattern, by the count shown as it is made. */
+export interface DelveBeat {
+  readonly at: number;
+  readonly click: string;
+}
+
+/** What starts a count, and the clicks counted from it. */
+interface Rhythm {
+  readonly cue: string;
+  readonly beats: readonly DelveBeat[];
+}
+
+const BOULDERS: Rhythm = {
+  cue: 'He throws a rock',
+  beats: [
+    { at: 0, click: 'Click B' },
+    { at: 5, click: 'Click B1, as the first rock shatters' },
+    { at: 8, click: 'Step off B1: a rock lands there' },
+    { at: 10, click: 'If he is charging, hit him with the halberd' },
+  ],
+};
+const PUNISH: Rhythm = {
+  cue: 'He throws a rock',
+  beats: [
+    { at: 3, click: 'If he charges, hit him with the halberd' },
+    { at: 6, click: 'Step off your tile: a rock lands there' },
+    { at: 9, click: 'Step off again for the second' },
+  ],
+};
+const TREES: Rhythm = {
+  cue: 'The trees are up',
+  beats: [
+    { at: 0, click: 'Hit a tree far from the one you will wait at' },
+    { at: 15, click: 'Hit the tree you wait at' },
+    { at: 19, click: 'Get under the shield, and walk with it' },
+  ],
+};
+const COVER: Readonly<Record<string, string>> = {
+  D1: 'Get out of his way, behind the B1 rock',
+  D2: 'Get out of his way, toward D3',
+};
+/** From his dive, and from each slam, to the click away from where he was drawn. */
+const LEAVE_AFTER_DIVE = 7;
+const LEAVE_AFTER_SLAM = 3;
+
+const runRhythm = (first: boolean, mark: string): Rhythm => ({
+  cue: first ? 'He burrows' : 'He slams',
+  beats: [
+    { at: 0, click: `Click ${mark}, and stand there` },
+    { at: first ? LEAVE_AFTER_DIVE : LEAVE_AFTER_SLAM, click: COVER[mark] ?? 'Get out of his way, behind a rock' },
+  ],
+});
+
+/** The guide's labels for clicks on an NPC that belong to a pattern. Its tiles all do. */
+const PATTERN_TARGETS: ReadonlySet<string> = new Set(['Punish', '1st earth', '2nd earth']);
+
+/** The swing is late with this long left before the beam: the guide then steps in while there is time for it. */
+const SWING_LATE_BEFORE_BEAM = 2;
+/** A swing that lands before this has his next rocks shatter as the last orb of these lands. */
+const SWING_LANDS_FROM = 5;
+const SECOND_TREE = { from: 15, until: 17 } as const;
+/** From a throw to its second rock landing. */
+const ROCKS_DOWN = 12;
+/** How long the outcome of a pattern stays up. */
+const RESULT_TICKS = 6;
+
+export interface DelveAttempt {
+  readonly pattern: DelvePattern;
+  readonly help: DelveHelp;
+  /** What went wrong, or null when it was got right. */
+  readonly miss: string | null;
+}
+
+export interface DelveLearnNote {
+  readonly pattern: DelvePattern;
+  readonly cue: string;
+  readonly count: number;
+  readonly beats: readonly DelveBeat[];
+  readonly help: DelveHelp;
+  readonly miss: string | null;
+}
+
+export interface DelveLearnView {
+  /** The pattern under way, or null. */
+  readonly note: DelveLearnNote | null;
+  /** The pattern just finished and what its help is from now on. */
+  readonly result: (DelveAttempt & { readonly next: PatternProgress }) | null;
+  /** Once the fight is over, every pattern judged in it. */
+  readonly summary: readonly DelveAttempt[] | null;
+}
+
+interface Attempt {
+  readonly pattern: DelvePattern;
+  readonly startTick: number;
+  readonly help: DelveHelp;
+  /** False once something other than the player decides it: auto mode, or a fight off the circuit. */
+  isJudged: boolean;
+  rhythm: Rhythm;
+  /** A throw he charges a beam after, which is to be hit for. He does not after every one. */
+  readonly isCharged: boolean;
+  /** The tick its counts are from. */
+  from: number;
+  miss: string | null;
+  /** Runs: the lure asked for before the run to come. */
+  lure: {
+    readonly mark: string;
+    readonly corner: Coordinate;
+    readonly centre: Coordinate;
+    readonly byTick: number;
+  } | null;
+}
+
+const EMPTY: DelveLearnView = { note: null, result: null, summary: null };
+const tiles = (count: number) => `${count} ${count === 1 ? 'tile' : 'tiles'}`;
+
+const isRunOver = ({ isAlive, encounter }: SimulationState): boolean =>
+  !isAlive ||
+  (isDoomSnapshot(encounter) && (encounter.state.stage === 'cleared' || encounter.state.stage === 'complete'));
+
+/** How a pattern went over a whole fight, for its end screen. */
+export interface DelveLesson {
+  readonly name: string;
+  readonly score: string;
+  readonly misses: readonly string[];
+}
+
+export function delveLessons(attempts: readonly DelveAttempt[]): readonly DelveLesson[] {
+  return DELVE_PATTERNS.flatMap((pattern) => {
+    const made = attempts.filter((attempt) => attempt.pattern === pattern);
+    if (made.length === 0) return [];
+    const right = made.filter(({ miss }) => miss === null);
+    const unaided = right.filter(({ help }) => help === 'recall').length;
+    return {
+      name: PATTERN_NAMES[pattern],
+      score: `${right.length} of ${made.length} right, ${unaided} unaided`,
+      misses: [...new Set(made.flatMap(({ miss }) => miss ?? []))],
+    };
+  });
+}
+
+export class DelveLearn {
+  private attempt: Attempt | null = null;
+  private attempts: DelveAttempt[] = [];
+  private lastResult: { readonly at: number; readonly shown: NonNullable<DelveLearnView['result']> } | null = null;
+  private lastTick = Number.NEGATIVE_INFINITY;
+  private lastPhase: string | null = null;
+  /** Ticks have gone back since the player last had the clicks. */
+  private isOtherRun = false;
+  private lastView: DelveLearnView = EMPTY;
+  /** Whether the player makes the clicks: auto mode and replays are shown everything and judge nothing. */
+  isPlayer = true;
+
+  constructor(private known: DelveLearnProgress = NEW_DELVE_LEARN_PROGRESS) {}
+
+  get progress(): DelveLearnProgress {
+    return this.known;
+  }
+
+  /** Takes up progress changed elsewhere: settings reset or loaded. */
+  set progress(known: DelveLearnProgress) {
+    this.known = known;
+  }
+
+  /** Reads a tick the first time it is shown; asked again on the same tick it answers the same. */
+  view(state: SimulationState): DelveLearnView {
+    const { currentTick } = state;
+    if (currentTick === this.lastTick) return this.lastView;
+    if (currentTick < this.lastTick) {
+      this.attempt = null;
+      this.lastResult = null;
+      this.lastPhase = null;
+      this.isOtherRun = true;
+    }
+    // A replay goes back over the run and leaves its summary for the end screen it returns to.
+    if (this.isOtherRun && this.isPlayer) {
+      this.isOtherRun = false;
+      if (!isRunOver(state)) this.attempts = [];
+    }
+    // Ticks that never showed could hold anything: what was under way is left unjudged.
+    if (currentTick > this.lastTick + 1) this.attempt = null;
+    this.lastTick = currentTick;
+    this.lastView = this.read(state);
+    return this.lastView;
+  }
+
+  /** The guide's clicks less those the player is to know, or null to draw nothing. */
+  cues(state: SimulationState, cues: readonly DelveCue[] | null): readonly DelveCue[] | null {
+    const { note } = this.view(state);
+    if (!cues || !note || note.help === 'show') return cues;
+    const left = cues.filter(({ target, label }) => target.kind === 'npc' && !PATTERN_TARGETS.has(label));
+    // Not an empty list: "Wait" would tell.
+    return left.length > 0 ? left : null;
+  }
+
+  private read(state: SimulationState): DelveLearnView {
+    const { encounter, currentTick } = state;
+    if (!isDoomSnapshot(encounter)) return EMPTY;
+    if (this.attempt) this.judge(this.attempt, state, encounter);
+    if (isRunOver(state)) {
+      // Killed by a pattern is a miss of it; a fight that ends in the middle of one says nothing about it.
+      if (this.attempt?.miss) this.finish(this.attempt, currentTick);
+      this.attempt = null;
+      return { ...EMPTY, summary: this.attempts };
+    }
+    if (!this.attempt) this.attempt = this.begin(state, encounter);
+    this.lastPhase = encounter.state.phase;
+    const { attempt } = this;
+    const last = this.lastResult;
+    return {
+      note: attempt && {
+        pattern: attempt.pattern,
+        cue: attempt.rhythm.cue,
+        count: currentTick - attempt.from,
+        beats: attempt.rhythm.beats,
+        help: attempt.miss !== null || !attempt.isJudged ? 'show' : attempt.help,
+        miss: attempt.miss,
+      },
+      result: last && currentTick < last.at + RESULT_TICKS ? last.shown : null,
+      summary: null,
+    };
+  }
+
+  private begin(state: SimulationState, { state: doom, visuals }: DoomSnapshot): Attempt | null {
+    const { currentTick } = state;
+    const { upcoming } = visuals;
+    if (doom.stage !== 'fight' || !upcoming) return null;
+    const start = (pattern: DelvePattern, rhythm: Rhythm, isJudged = true): Attempt => ({
+      pattern,
+      startTick: currentTick,
+      help: this.isPlayer ? this.known[pattern].help : 'show',
+      isJudged: isJudged && this.isPlayer,
+      isCharged: doom.charge?.kind === 'melee',
+      rhythm,
+      from: currentTick,
+      miss: null,
+      lure: null,
+    });
+
+    if (doom.phase === 'burrow') {
+      if (this.lastPhase === 'burrow' || this.lastPhase === null) return null;
+      return this.nextRun(start('runs', runRhythm(true, 'D1')), state, true);
+    }
+    const [firstWave] = upcoming.waves;
+    if (firstWave !== undefined)
+      return currentTick === firstWave - DOOM_SHOCKWAVE_AFTER_EARTH_TICKS ? start('trees', TREES) : null;
+    if (doom.lastAttack?.name !== 'rock' || doom.lastAttack.launchTick !== currentTick) return null;
+    const marks = doomDelvePlan(state)?.boulders.map(({ mark }) => mark) ?? [];
+    if (marks.length === 2) return start('boulders', BOULDERS);
+    // One of the two up already, or lost: the guide shows it, and it is no pattern to learn.
+    return marks.length === 0 ? start('punish', PUNISH) : null;
+  }
+
+  /** Counts afresh for the run to come. Off the circuit its tile cannot be known by heart, so it is only shown. */
+  private nextRun(attempt: Attempt, state: SimulationState, isFirst: boolean): Attempt {
+    const lure = doomDelvePlan(state)?.lure;
+    attempt.from = state.currentTick;
+    attempt.lure = lure?.mark ? { ...lure, mark: lure.mark } : null;
+    attempt.rhythm = runRhythm(isFirst, lure?.mark ?? 'the lure tile');
+    if (!lure?.mark && attempt.miss === null) attempt.isJudged = false;
+    return attempt;
+  }
+
+  private judge(attempt: Attempt, state: SimulationState, snapshot: DoomSnapshot): void {
+    if (!this.isPlayer) attempt.isJudged = false;
+    const count = state.currentTick - attempt.startTick;
+    const { miss, isDone } = JUDGES[attempt.pattern](attempt, count, state, snapshot);
+    attempt.miss ??= miss;
+    if (isDone) {
+      this.finish(attempt, state.currentTick);
+      this.attempt = null;
+    } else if (attempt.pattern === 'runs') this.followRuns(attempt, state, snapshot);
+  }
+
+  private followRuns(attempt: Attempt, state: SimulationState, { state: doom, visuals }: DoomSnapshot): void {
+    const slammed = doom.lastAttack?.name === 'slam' && doom.lastAttack.launchTick === state.currentTick;
+    if (slammed && (visuals.upcoming?.runsLeft ?? 0) > 0) this.nextRun(attempt, state, false);
+    else if (attempt.lure && state.currentTick < attempt.lure.byTick) {
+      // Its advice for the third run turns on where the player is.
+      const lure = doomDelvePlan(state)?.lure;
+      if (lure?.mark && lure.byTick === attempt.lure.byTick) attempt.lure = { ...lure, mark: lure.mark };
+    }
+  }
+
+  private finish({ pattern, help, miss, isJudged }: Attempt, at: number): void {
+    if (!isJudged) return;
+    const made = { pattern, help, miss };
+    const next = afterAttempt(this.known[pattern], miss === null);
+    this.known = { ...this.known, [pattern]: next };
+    this.attempts = [...this.attempts, made];
+    this.lastResult = { at, shown: { ...made, next } };
+  }
+}
+
+// --- What counts as right --------------------------------------------------------------------------------
+
+type Judge = (
+  attempt: Attempt,
+  count: number,
+  state: SimulationState,
+  snapshot: DoomSnapshot,
+) => { readonly miss: string | null; readonly isDone: boolean };
+
+/** What a hit on the player this tick says about the pattern under way. */
+function hitBy({ damageHistory, currentTick }: SimulationState, reasons: Readonly<Record<string, string>>) {
+  for (const { tick, targetId, source, effectiveDamage } of damageHistory) {
+    if (tick === currentTick && targetId === 'player' && effectiveDamage > 0 && reasons[source]) return reasons[source];
+  }
+  return null;
+}
+
+const ROCK_HITS = { DoomRockfall: 'A rock landed on you: step off sooner', DoomBeam: 'No hit on him before his beam' };
+
+function swing(
+  { startTick, isCharged }: Attempt,
+  { currentTick }: SimulationState,
+  { state: { charge } }: DoomSnapshot,
+) {
+  if (!isCharged) return { isDone: true, miss: null };
+  const isCharging = charge?.kind === 'melee';
+  const count = currentTick - startTick;
+  if (!isCharging) return { isDone: true, miss: count < SWING_LANDS_FROM ? 'Halberd too early' : null };
+  return { isDone: false, miss: currentTick > charge.fireTick - SWING_LATE_BEFORE_BEAM ? 'Halberd late' : null };
+}
+
+/** Where the player is to have ended the tick before each rock shatters. */
+const BOULDER_STANDS = [
+  { by: 5, tile: DELVE_B, mark: 'B' },
+  { by: 8, tile: DELVE_B1, mark: 'B1' },
+] as const;
+
+const JUDGES: Readonly<Record<DelvePattern, Judge>> = {
+  boulders(attempt, count, state, snapshot) {
+    const plan = BOULDER_STANDS.find(({ by }) => by === count);
+    const away = plan ? tileDistance(state.playerPosition, plan.tile) : 0;
+    const swung = swing(attempt, state, snapshot);
+    return {
+      miss:
+        hitBy(state, ROCK_HITS) ?? (plan && away > 0 ? `${tiles(away)} from ${plan.mark} on ${plan.by}` : swung.miss),
+      isDone: count >= ROCKS_DOWN && swung.isDone,
+    };
+  },
+  punish(attempt, count, state, snapshot) {
+    const swung = swing(attempt, state, snapshot);
+    return { miss: hitBy(state, ROCK_HITS) ?? swung.miss, isDone: count >= ROCKS_DOWN && swung.isDone };
+  },
+  runs({ lure }, _count, state, { state: doom }) {
+    const hit = hitBy(state, { DoomTrample: 'In his way as he ran', DoomCarSlam: 'No rock between you and his slam' });
+    let miss = hit;
+    if (miss === null && lure && state.currentTick === lure.byTick) {
+      const { centre } = runDrawnBy(lure.corner, state.playerPosition);
+      if (!sameTile(centre, lure.centre)) miss = `Not on ${lure.mark} as he chose his run`;
+    }
+    return { miss, isDone: doom.phase !== 'burrow' };
+  },
+  trees(_attempt, count, state, { visuals: { upcoming } }) {
+    const attacked = upcoming?.earthAttacked.length ?? 0;
+    let miss = hitBy(state, { DoomShockwave: 'A wave hit you outside the shield' });
+    if (miss === null && attacked > 1 && count < SECOND_TREE.from) miss = `Second tree hit on ${count - 1}, not 15`;
+    if (miss === null && attacked < 2 && count === SECOND_TREE.until + 1) miss = 'Second tree late';
+    return { miss, isDone: (upcoming?.waves.length ?? 0) === 0 };
+  },
+};
