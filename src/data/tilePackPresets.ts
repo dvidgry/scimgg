@@ -1013,30 +1013,23 @@ const OLM_STANDARD_WEST: TilePackPreset = {
 };
 
 /**
- * Both Tumeken's shadow cycles in one pack, so it stays useful whichever wall Olm takes: 12:0 with Olm
- * East (using the West alcove) and 8:1 with Olm West (using the East alcove). The two sets share no
- * tile; labels carry the cycle so the off-wall set is recognisable.
+ * The tiles the Olm Guide clicks for Tumeken's shadow while nothing is on the floor to dodge, whichever wall
+ * he takes (docs/encounters/olm-shadow-method.md): 12:0 with Olm West and 8:1 with Olm East. Between them the
+ * player clicks the Mage Hand, which pulls them back into its range.
  */
 const OLM_SHADOW: TilePackPreset = {
   id: 'great_olm_shadow',
   name: 'Shadow',
-  description:
-    "Tumeken's shadow Mage-hand cycles for both walls: 12:0 with Olm East (West alcove 27, 40) and 8:1 with Olm West (East alcove 38, 48)",
+  description: "The Olm Guide's tiles for Tumeken's shadow on the Mage Hand: 12:0 with Olm West and 8:1 with Olm East",
   encounterKind: 'great_olm',
   link: 'https://oldschool.runescape.wiki/w/Chambers_of_Xeric/Strategies#Great_Olm',
   markers: [
-    rl(37, 50, C.WAVE, '12:0 Mage Far'),
-    rl(37, 45, C.WAVE, '12:0 Mage Mid'),
-    rl(27, 40, C.SAFE, '12:0 LR-PULL'),
-    rl(30, 39, C.WAVE, '12:0 1'),
-    rl(31, 38, C.SAFE, '12:0 LR'),
-    rl(28, 38, C.WAVE, '8:1 Mage Far'),
-    rl(28, 43, C.WAVE, '8:1 Mage Mid'),
-    rl(38, 48, C.SAFE, '8:1 LR-TANK'),
-    rl(33, 50, C.CYCLE, '8:1 Turn'),
-    rl(35, 49, C.WAVE, '8:1 1'),
-    rl(35, 47, C.WAVE, '8:1 2'),
-    rl(35, 45, C.WAVE, '8:1 3'),
+    rl(31, 50, C.CYCLE, '12:0 1'),
+    rl(35, 44, C.WAVE, '12:0 2'),
+    rl(31, 48, C.SAFE, '12:0 3'),
+    rl(28, 38, C.CYCLE, '8:1 1'),
+    rl(28, 50, C.WAVE, '8:1 2'),
+    rl(31, 38, C.SAFE, '8:1 3'),
   ],
 };
 

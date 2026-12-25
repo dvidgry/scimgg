@@ -23,7 +23,7 @@ export const PLUGIN_DESCRIPTIONS = {
   tzhaarHpTracker: "Writes each monster's hitpoints over it and marks it alive or dead.",
   setTimer: "Times Zuk's sets by hand.",
   vardorvisAdditions: "Hides Vardorvis' pillars and floor clutter, and restyles his head's projectiles.",
-  olmGuide: "Marks where and when to click to fight the Great Olm's Melee Hand 3:1.",
+  olmGuide: "Marks where and when to click to fight the Great Olm's hands.",
   yamaGodflyGuide: 'Marks where and when to click for the Godfly melee method.',
   yamaMeleeCounter: "Counts down to Yama's next attack, red when standing beside him means a melee.",
   // The general list, in panel order.

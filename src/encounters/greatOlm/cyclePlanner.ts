@@ -243,7 +243,12 @@ function tickOfCycle({ step, stepTicks }: CycleState): number {
 export function headAfter(
   state: CycleState,
   tile: Readonly<Coordinate>,
-  { side, claw, flameWalls }: Pick<CycleMethod, 'side' | 'claw' | 'flameWalls'>,
+  {
+    side,
+    claw,
+    flameWalls,
+    headAttackCost = CYCLE_COST.headAttack,
+  }: Pick<CycleMethod, 'side' | 'claw' | 'flameWalls'> & { readonly headAttackCost?: number },
 ): {
   readonly state: CycleState;
   readonly kind: CycleMove['headStep'];
@@ -261,7 +266,7 @@ export function headAfter(
   const result = resolve(state.clawHit !== 'no');
   let cost = 0;
   if (result.kind === 'attack') {
-    cost += CYCLE_COST.headAttack;
+    cost += headAttackCost;
     if (flameWalls && canSpawnOlmFlameWallAt(tile, state.headDirection, side)) cost += CYCLE_COST.flameWall;
   }
   if (result.allowsSpecial) cost += CYCLE_COST.special;

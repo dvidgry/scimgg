@@ -12,8 +12,8 @@ import {
   OLM_WEST_ALCOVE,
   type OlmSide,
 } from '../../encounters/greatOlm/constants';
+import { shownOlmGuide } from '../../encounters/greatOlm/olmGuide';
 import { type OlmPresentationState, olmPresentationState } from '../../encounters/greatOlm/presentationState';
-import { shownOlmGuide } from '../../encounters/greatOlm/scytheGuide';
 import {
   OLM_HEAD_ACTIVE_LOC_ID,
   OLM_HEAD_ACTOR_ID,

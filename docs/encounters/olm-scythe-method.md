@@ -13,7 +13,7 @@ hits for each attack taken, every special skipped. The fight's own rules are in
 
 ## The loop
 
-The Mage Hand is down, and the player stays on the column beside him: 37 with Olm East, 28 with Olm West.
+The Mage Hand is down ([the shadow's part](olm-shadow-method.md)), and the player stays on the column beside him: 37 with Olm East, 28 with Olm West.
 +0 is the tick he turns to face the Melee Hand. A click is made on the tick shown, for the next to act on.
 
 | Tick | East | West | What it does |
@@ -59,8 +59,8 @@ A special does not lose the loop by itself. If he faces the same way as the loop
   owes, the weapon's cooldown. The guide replans each tick, so a slip needs no script.
 - While something is on the floor, a short search finds the way through it to the solved cycle.
 - The words on screen say what the player sees, what to do and when they are back. In the loop there are none.
-- It guides nothing without a scythe, with a Melee Hand that is not up, in the Head Phase, or in phases 1 and
-  2 while the Mage Hand is alive, as the Melee Hand can clench until then.
+- It does not guide the scythe without one, with a Melee Hand that is not up, in the Head Phase, or in phases 1
+  and 2 while the Mage Hand is alive, as the Melee Hand can clench until then.
 
 ## Measured in the simulator
 
@@ -78,5 +78,5 @@ special whenever there is energy for it, then back to the scythe. The Max (Shado
 On that loadout with its own hitpoints and supplies, over 120 fights (both walls, phases 1 and 2), it killed the
 hand every time, in a median 102 to 104 ticks, hurt by no sphere, burst, portal, wall or lightning.
 
-It plays the Melee Hand only. In phase 3 a hand left down for 33 ticks comes back, so there it does not finish
+In phase 3 it plays the Melee Hand only: there, a hand left down for 33 ticks comes back, so it does not finish
 the phase by itself.

@@ -4,19 +4,25 @@ import { canUseAction } from '../../core/itemActions';
 import { RUN_ENERGY_MAX } from '../../types/playerState';
 import { PrayerType, type SimulationState } from '../../types/simulation';
 import type { PrayerSphereType } from './constants';
-import { type OlmGuideTarget, olmScytheGuide, SCYTHES } from './scytheGuide';
+import type { OlmGuideTarget } from './guidePlan';
+import { olmScytheGuide, SCYTHES } from './scytheGuide';
+import { ACCURATE, olmShadowGuide, SHADOWS } from './shadowGuide';
 
 /** One input of the guide's auto mode, as the player would make it. */
 export type OlmGuideInput =
   | { readonly type: 'protect'; readonly prayer: PrayerType }
   | { readonly type: 'boost'; readonly prayer: PrayerType }
   | { readonly type: 'special' }
+  | { readonly type: 'attackStyle'; readonly index: number }
   | { readonly type: 'use'; readonly inventoryIndex: number }
   | { readonly type: 'equip'; readonly inventoryIndex: number; readonly itemId: number }
   | { readonly type: 'click'; readonly target: OlmGuideTarget };
 
 const ELDER_MAUL = 21003;
 const MAUL_SPECIAL_ENERGY = 50;
+/** The Max (Shadow) loadout's gear for each hand, but for the weapon. */
+const MAGIC_GEAR: readonly number[] = [21018, 21021, 21024, 21791, 12002, 31106];
+const MELEE_GEAR: readonly number[] = [26382, 26384, 26386, 21295, 29801, 22981];
 
 /** The Chambers potions of the Great Olm loadouts, every dose. */
 const OVERLOAD: readonly number[] = [20993, 20994, 20995, 20996];
@@ -42,14 +48,16 @@ const SPHERE_PRAYER: Readonly<Record<PrayerSphereType, PrayerType>> = {
  * whenever the guide is not guiding.
  */
 export function olmGuideInputs(state: SimulationState): readonly OlmGuideInput[] {
-  const plan = olmScytheGuide(state);
+  const shadowPlan = olmShadowGuide(state);
+  const plan = shadowPlan ?? olmScytheGuide(state);
   if (!plan || !isGreatOlmSnapshot(state.encounter)) return [];
   const inputs: OlmGuideInput[] = [];
 
   if (state.prayerState.points > 0) {
     const prayer = protectionNow(state.encounter);
     if (prayer !== state.activePrayer) inputs.push({ type: 'protect', prayer });
-    if (!state.boostPrayers.includes(PrayerType.Piety)) inputs.push({ type: 'boost', prayer: PrayerType.Piety });
+    const boost = shadowPlan ? PrayerType.Augury : PrayerType.Piety;
+    if (!state.boostPrayers.includes(boost)) inputs.push({ type: 'boost', prayer: boost });
   }
 
   // Before the click, which a switch or a sip made after it would cancel.
@@ -58,14 +66,24 @@ export function olmGuideInputs(state: SimulationState): readonly OlmGuideInput[]
 
   const { weapon } = state.playerEquipment;
   const carried = (ids: readonly number[]) => state.inventory.findIndex((item) => item && ids.includes(item.id));
+  // On the Mage Hand its energy is kept for the Melee Hand's Defence.
   const mauling =
-    state.specialAttack.energy >= MAUL_SPECIAL_ENERGY && (weapon === ELDER_MAUL || carried([ELDER_MAUL]) !== -1);
-  const wanted = mauling ? [ELDER_MAUL] : SCYTHES;
+    !shadowPlan &&
+    state.specialAttack.energy >= MAUL_SPECIAL_ENERGY &&
+    (weapon === ELDER_MAUL || carried([ELDER_MAUL]) !== -1);
+  const wanted = shadowPlan ? SHADOWS : mauling ? [ELDER_MAUL] : SCYTHES;
   if (weapon == null || !wanted.includes(weapon)) {
     const slot = carried(wanted);
     const item = state.inventory[slot];
     if (item) inputs.push({ type: 'equip', inventoryIndex: slot, itemId: item.id });
   }
+  if (weapon != null && SHADOWS.includes(weapon) && state.selectedAttackStyleIndex !== ACCURATE) {
+    inputs.push({ type: 'attackStyle', index: ACCURATE });
+  }
+  const gear = shadowPlan ? MAGIC_GEAR : MELEE_GEAR;
+  state.inventory.forEach((item, slot) => {
+    if (item && gear.includes(item.id)) inputs.push({ type: 'equip', inventoryIndex: slot, itemId: item.id });
+  });
   if (mauling && !state.isSpecialAttackActive) inputs.push({ type: 'special' });
 
   const interrupted = inputs.some(({ type }) => type === 'use' || type === 'equip');

@@ -184,7 +184,7 @@ export const OLM_PLAYER_START: Coordinate = [32, 31];
 /** In-room start for direct P2/P3/Head starts and `Start 4:1 (Mage Dead)`. */
 export const OLM_ARENA_PLAYER_START: Coordinate = [32, 38];
 
-/** Walkable 1-tile wall alcoves used in Tumeken's shadow 12:0 East and 8:1 West cycles. */
+/** Walkable 1-tile wall alcoves, each only with Olm on the other wall. */
 export const OLM_WEST_ALCOVE: Coordinate = [27, 40];
 export const OLM_EAST_ALCOVE: Coordinate = [38, 48];
 

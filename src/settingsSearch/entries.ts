@@ -855,7 +855,21 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
   plugin('olmGuide', 'Olm Guide', {
     availability: 'At the Great Olm',
     whenUnavailable: { reason: 'Available at the Great Olm.' },
-    keywords: ['great olm', 'cox', '3:1', 'scythe', 'melee hand', 'cycle', 'head turn', 'where to click', 'tile guide'],
+    keywords: [
+      'great olm',
+      'cox',
+      '3:1',
+      '12:0',
+      '8:1',
+      'scythe',
+      'shadow',
+      'melee hand',
+      'mage hand',
+      'cycle',
+      'head turn',
+      'where to click',
+      'tile guide',
+    ],
   }),
   pluginOption('olmGuide', 'Olm Guide', 'Auto mode', {
     availability: 'At the Great Olm',

@@ -13,8 +13,8 @@ Player attacks first: 3:1 is three attacks dealt for one taken.
 | Method | Hand and weapon | In the repo | Missing |
 | --- | --- | --- | --- |
 | 3:1 | Melee hand, scythe (5 ticks) | Done: [method](../../../../docs/encounters/olm-scythe-method.md), guide, auto mode, tiles. Its cycle solver (`cyclePlanner.ts`) takes any hand and weapon speed | The community's own ticks |
-| 12:0 | Mage hand, Tumeken's shadow (5 ticks) | Tiles in the `great_olm_shadow` preset; a head-turn test | A table and test that deal 12 and take 0: the current test casts twice per 16 ticks |
-| 8:1 | Mage hand, Tumeken's shadow | As 12:0 | As 12:0: the current test casts twice per 16 ticks |
+| 12:0 | Mage hand, Tumeken's shadow (5 ticks), Olm West | Done: [method](../../../../docs/encounters/olm-shadow-method.md), guide, auto mode, tiles. Its solver (`floorPlanner.ts`) takes any ranged weapon over the whole floor | The community's own ticks |
+| 8:1 | Mage hand, Tumeken's shadow, Olm East | As 12:0 | As 12:0. The simulator's best loop has no short repeat |
 
 - The [wiki](https://oldschool.runescape.wiki/w/Chambers_of_Xeric/Strategies#Great_Olm) (read
   December 2026) names all three but gives no tiles or ticks for them. It says the scythe usually beats the
@@ -23,9 +23,11 @@ Player attacks first: 3:1 is three attacks dealt for one taken.
 - The wiki's [Perfect Olm (Solo)](https://oldschool.runescape.wiki/w/Perfect_Olm_(Solo)) has the eight
   numbered safespots with their coordinates and which way each forces the head, but no ticks and no
   fixes. Its spots 3 and 6 (28, 46 and 37, 42) are one tile off the repo's Mage Back tiles.
-- **Open conflict: which wall.** The wiki gives 12:0 for Olm appearing to the *west* and 8:1 to the
-  *east*. The repo has 12:0 with Olm *East* (alcove 27, 40) and 8:1 with Olm *West* (alcove 38, 48).
-  Settle it before teaching either; do not assume one is a typo.
+- **Which wall, settled.** 12:0 is for Olm *West* and 8:1 for Olm *East*: the wiki says so, and the simulator's
+  own solve finds a loop with no attack at full speed on the west wall only. The repo's old preset had them
+  the other way round.
+- A powered staff starts on Longrange in the simulator. Set Accurate before testing a method that counts on
+  being pulled into range.
 - Videos not yet watched, so nothing here rests on them. For 3:1: `5d_tTwsGhxk`, `3q4U2Ux2rnU` and
   above all `jyLEqjElFDQ`, whose chapters include a flame skip and fixes for a bad rotation: the best
   lead for cycle recovery. For Shadow: `oY2DerlrdsE`, the 5 Tick Mage pack's.

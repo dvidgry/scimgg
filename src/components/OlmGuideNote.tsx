@@ -1,5 +1,5 @@
 import type React from 'react';
-import { shownOlmGuide } from '../encounters/greatOlm/scytheGuide';
+import { shownOlmGuide } from '../encounters/greatOlm/olmGuide';
 import type { Rect } from '../layout/osrsClientLayout';
 import type { SimulationState } from '../types/simulation';
 import './OlmGuideNote.css';

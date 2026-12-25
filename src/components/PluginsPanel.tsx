@@ -1738,7 +1738,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 onToggleExpand={() => toggleExpand('olmGuide')}
               >
                 <p className="tick-metronome-hint">
-                  Needs a Scythe of vitur, and in phases 1 and 2 the Mage Hand down: use Start 4:1 (Mage Dead).
+                  Mage Hand: Tumeken's shadow, 12:0 with Olm West or 8:1 with Olm East. Melee Hand: Scythe of vitur,
+                  3:1.
                 </p>
                 <SettingRow
                   isModified={olmGuideAuto}

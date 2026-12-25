@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OlmGuidePlan } from '../../encounters/greatOlm/scytheGuide';
+import type { OlmGuidePlan } from '../../encounters/greatOlm/guidePlan';
 import type { SimulationState } from '../../types/simulation';
 import { OlmGuideNote } from '../OlmGuideNote';
 
 const plan = vi.hoisted(() => ({ current: null as OlmGuidePlan | null }));
-vi.mock('../../encounters/greatOlm/scytheGuide', () => ({ shownOlmGuide: () => plan.current }));
+vi.mock('../../encounters/greatOlm/olmGuide', () => ({ shownOlmGuide: () => plan.current }));
 afterEach(cleanup);
 
 const SCENE = { x: 0, y: 0, width: 1000, height: 800 };
