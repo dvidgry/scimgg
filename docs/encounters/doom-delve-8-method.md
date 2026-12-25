@@ -116,7 +116,7 @@ bow, and says nothing without one. It leaves prayers, food and potions to the pl
 
 An option under the plugin, off by default (`delveLearn.ts`, `DoomLearnNote.tsx`). The guide says what to click next;
 this teaches the fight, so that it can be played without the guide. The clicks fall into four patterns, each counted
-from something the player sees. A count is the number shown as the click is made; it acts on the next.
+from something the player sees, and a rock's prayers are a fifth that runs beside them. A count is the number shown as the click is made; it acts on the next.
 
 | Pattern | Count from | Clicks |
 | --- | --- | --- |
@@ -125,6 +125,9 @@ from something the player sees. A count is the number shown as the click is made
 | Burrow | He burrows | 0 D1, 7 out of his way |
 | | He slams | 0 the next run's tile, 3 out of his way |
 | Trees and waves | The trees are up | 0 a far tree, 15 the near one, 19 under the shield; waves at 21, 23, 25, 27, 29 |
+| Rock prayers | He throws | 9 to 14, one a tick: the style he threw, the other, his, his, the other, his |
+
+The six orbs land on 10 to 15. Both shatters, on 6 and 9, switch prayers off, so none clicked before 9 lasts.
 
 He charges after about three throws in five. B1 is clicked on 5, a tick before the shatter shows: on 6 it is a tick late.
 
@@ -134,10 +137,26 @@ that pattern, with the reason. The halberd counts as late 1 tick before the beam
 
 - Right means what the engine makes of it: on B and B1 as the rocks shatter, a run drawn to the circuit's place from
   any tile that draws it, the swing and the second tree in time, and no beam, rock, trample, slam or wave taken.
-- Not judged: prayers, larvae, and a burrow that is off the circuit, whose tiles depend on the rocks standing. That one
+- Not judged: prayers against single orbs, which come in no set order, larvae, and a burrow that is off the circuit, whose tiles depend on the rocks standing. That one
   is counted and shown. So is everything in auto mode, which learns nothing.
 - Tile markers are the player's own and stay.
 - Over 56 auto mode fights every pattern was found and none was judged wrong.
+
+## Pattern book
+
+"Open the pattern book" under the plugin (`DoomPatternBook.tsx`, `delvePatternBook.ts`). Six lessons: his attacks,
+placing the rocks, later throws, the shield, the burrow, and the trees. Each has a map and a timeline to play, step or
+halve in speed, with what to see, where to stand, how long to wait and what to pray. "Test me" hides the clicks and
+asks for the tile or the prayer.
+
+The ticks are recorded from fights the guide plays on the engine, not drawn by hand. When the engine or the guide
+changes them, `delvePatternBook.test.ts` fails. Check the lessons' words against the new ticks, then record again:
+
+    npx vitest run src/encounters/doom/__tests__/delvePatternBook.test.ts -u
+
+"Practice in the fight" starts a drill (`delveDrill.ts`), with Learn mode on and auto mode off. It repeats one part by
+the restart and Practice's phase choices. Later throws and the burrow start from placing the rocks, which they need.
+"Practice the circuit" repeats rocks, burrow and trees in a row. His standard attacks have no drill of their own.
 
 ## Auto mode
 

@@ -91,7 +91,7 @@ const LARVA_WEAPONS = { range: SCORCHING_BOW, magic: PURGING_STAFF, melee: EMBER
 /** The halberds first: from two tiles out his tongue never reaches, so the swing is one click with no way back. */
 const PUNISH_WEAPONS = [NOXIOUS_HALBERD, CRYSTAL_HALBERD, SCYTHE, EMBERLIGHT];
 
-const LARVA_STYLE: Readonly<Record<number, keyof typeof LARVA_WEAPONS>> = {
+export const LARVA_STYLE: Readonly<Record<number, keyof typeof LARVA_WEAPONS>> = {
   [DOOM_RANGE_LARVA_NPC_ID]: 'range',
   [DOOM_GIANT_RANGE_LARVA_NPC_ID]: 'range',
   [DOOM_MAGIC_LARVA_NPC_ID]: 'magic',
