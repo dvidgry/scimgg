@@ -206,9 +206,9 @@ const YAMA_GODFLY: TilePackPreset = {
  */
 const YAMA_GODFLY_GLYPHIC: TilePackPreset = {
   id: 'yama_p3_godfly_glyphic',
-  name: 'Godfly (Glyphic Attenuation)',
+  name: 'Godfly Mace (Glyphic Attenuation)',
   description:
-    'The Yama Godfly Guide route for the contract. V and H: dodges when the first fireballs run vertical or horizontal',
+    'The Yama Godfly Guide route for the contract with a mace; the Obligator has its own. V and H: dodges when the first fireballs run vertical or horizontal',
   encounterKind: 'yama_p3',
   markers: [
     rl(30, 35, C.SAFE, 'out'),
