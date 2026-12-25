@@ -1996,6 +1996,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     onUseItem: handleUseItem,
     onAttackStyleChange: handleAttackStyleChange,
     onPrayerChange: handlePrayerChange,
+    onBoostPrayerChange: handleBoostPrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
   });
   const simulationStateRef = useRef(simulationState);

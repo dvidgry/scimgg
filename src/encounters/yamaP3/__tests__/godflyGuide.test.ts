@@ -14,7 +14,7 @@ import { loadCacheLoaders } from '../../../test/helpers/real-cache';
 import { installYamaArena, yamaArenaAvailable } from '../../../test/helpers/yamaArena';
 import { createEmptyCombatSupplies } from '../../../types/encounterLoadout';
 import { createDefaultStats } from '../../../types/playerState';
-import type { Coordinate, MechanicsConfig } from '../../../types/simulation';
+import { type Coordinate, type MechanicsConfig, PrayerType } from '../../../types/simulation';
 import { ALL_ENCOUNTER_KINDS } from '../../registry';
 import { createSimulationEngineForNewRun, createSimulationEngineFromRunConfig } from '../../simulationEngineFactory';
 import type { YamaFireballStart } from '../constants';
@@ -223,6 +223,7 @@ describe('yamaGodflyCues', () => {
     const hurt: string[] = [];
     const marks: number[] = [];
     let shotsPrayed = 0;
+    const attackLevels: number[] = [];
     let state = engine.getState();
     while (state.isAlive && state.npcs.some((npc) => npc.id === 'yama' && npc.alive) && state.currentTick < maxTicks) {
       for (const input of yamaGodflyInputs(state)) {
@@ -231,6 +232,8 @@ describe('yamaGodflyCues', () => {
           engine.castMarkOfDarkness();
         } else if (input.type === 'protect') {
           engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
+        } else if (input.type === 'boost') {
+          engine.applyAction({ type: 'offensivePrayer', prayer: input.prayer });
         } else if (input.type === 'attackStyle') {
           engine.setSelectedAttackStyleIndex(input.index);
         } else if (input.type === 'use') {
@@ -248,6 +251,10 @@ describe('yamaGodflyCues', () => {
       }
       engine.advanceTick(walkTo);
       state = engine.getState();
+      for (const event of engine.getLastTickEvents()) {
+        if (event.type !== 'attack_started' || event.sourceId !== 'player' || event.targetId !== 'yama') continue;
+        attackLevels.push(state.stats.attack.current);
+      }
       if (state.attackTarget !== null) walkTo = state.playerPosition;
       for (const { tick, source, targetId, prayedCorrectly, effectiveDamage } of state.damageHistory) {
         if (tick !== state.currentTick || targetId !== 'player') continue;
@@ -256,7 +263,7 @@ describe('yamaGodflyCues', () => {
         else hurt.push(`${tick} ${source} ${effectiveDamage}`);
       }
     }
-    return { state, hurt, marks, shotsPrayed };
+    return { state, hurt, marks, shotsPrayed, attackLevels };
   }
 
   const due = (cues: readonly GodflyCue[] | null) => (cues?.[0]?.ticks === 0 ? describeTarget(cues[0]) : null);
@@ -557,8 +564,8 @@ describe('yamaGodflyCues', () => {
       expect(preset?.markers.map(({ x, y }) => `${x},${y}`).sort()).toEqual([...used].sort());
     });
 
-    // Fights that take two brews before a pair of flares among them.
-    it.runIf(available).each([1, 3, 4, 10])(
+    // Fights that take several brews among them, and in 32 one is drunk while changing back from the staff.
+    it.runIf(available).each([3, 7, 14, 32])(
       'auto mode wins on the hitpoints, prayer and supplies the loadout has: seed %i',
       (seed) => {
         const engine = startFight({ kind: GLYPHIC, seed, voidFlares: true, mark: false, infiniteHealth: false });
@@ -567,7 +574,7 @@ describe('yamaGodflyCues', () => {
         expect(state.isAlive).toBe(true);
         expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
         expect(hurt).toEqual([]);
-        expect(shotsPrayed).toBeGreaterThan(40);
+        expect(shotsPrayed).toBeGreaterThan(20);
       },
     );
 
@@ -576,8 +583,39 @@ describe('yamaGodflyCues', () => {
       const { state, hurt } = playAuto(engine, 1400);
 
       expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
-      expect(state.currentTick).toBeGreaterThan(400);
+      expect(state.currentTick).toBeGreaterThan(300);
       expect(hurt).toEqual([]);
+    });
+
+    it.runIf(available)('auto mode keeps attacking through a sip, and waits out the potion delay', () => {
+      const engine = startFight({ kind: GLYPHIC });
+      const attackUnderWay = () =>
+        engine.getState().attackTarget === 'yama' && due(yamaGodflyCues(engine.getState())) === null;
+      for (let tick = 0; tick < 30 && !attackUnderWay(); tick++) follow(engine, 1);
+      const state = engine.getState();
+      expect(attackUnderWay()).toBe(true);
+
+      const drinks = ({ type }: { type: string }) => type === 'use';
+      const inputs = yamaGodflyInputs(state);
+      expect(inputs.filter(drinks)).toHaveLength(1);
+      // The sip alone would call the attack off.
+      expect(inputs.at(-1)).toEqual({ type: 'click', target: { kind: 'npc', npcId: 'yama' } });
+
+      const cooldownTracks = { ...state.cooldownTracks, potion: state.currentTick + 2 };
+      expect(yamaGodflyInputs({ ...state, cooldownTracks }).filter(drinks)).toEqual([]);
+    });
+
+    it('auto mode prays Zeal where it is unlocked, and Piety where not', () => {
+      const state = startFight({ kind: GLYPHIC }).getState();
+      const prayedWith = (zealPrayer: boolean, boostPrayers: readonly PrayerType[] = []) =>
+        yamaGodflyInputs({ ...state, boostPrayers, mechanicsConfig: { ...state.mechanicsConfig, zealPrayer } }).filter(
+          ({ type }) => type === 'boost',
+        );
+
+      expect(prayedWith(true)).toEqual([{ type: 'boost', prayer: PrayerType.Zeal }]);
+      expect(prayedWith(false)).toEqual([{ type: 'boost', prayer: PrayerType.Piety }]);
+      // Another click would turn it off.
+      expect(prayedWith(true, [PrayerType.Zeal])).toEqual([]);
     });
   });
 
@@ -641,6 +679,26 @@ describe('yamaGodflyCues', () => {
         expect(hurt).toEqual([]);
       },
     );
+
+    it.runIf(available)('auto mode brews and boosts again between attacks, on one divine dose', () => {
+      const engine = startFight({
+        kind: GLYPHIC,
+        loadout: 'obligator',
+        seed: 7,
+        voidFlares: true,
+        mark: false,
+        infiniteHealth: false,
+      });
+      const { state, attackLevels } = playAuto(engine, 1400);
+      const held = (id: number) => state.inventory.filter((item) => item?.id === id).length;
+
+      // Not on a full set of brews, so the levels did drop.
+      expect(held(6685)).toBeLessThan(6);
+      expect(attackLevels.length).toBeGreaterThan(50);
+      expect(Math.min(...attackLevels)).toBe(118);
+      expect(held(23688)).toBe(1);
+      expect(held(4417)).toBe(0);
+    });
 
     it.runIf(available)('auto mode keeps it on when another melee weapon is carried', () => {
       const state = startFight({ kind: GLYPHIC, loadout: 'obligator' }).getState();

@@ -48,6 +48,12 @@ const YAMA_SUPPLIES: CombatSupplies = {
   spellbook: 'arceuus',
 };
 
+/** Glyphic Attenuation's: a blessing in the ammo slot, as prayer bonus adds damage there. */
+const YAMA_GLYPHIC_SUPPLIES: CombatSupplies = {
+  ...YAMA_SUPPLIES,
+  equippedAmmo: { id: 22947 }, // Rada's blessing 4
+};
+
 /**
  * Sensory Clouding is the one Yama set that carries a bow (the scorching bow switch, for its
  * demon-binding special), and a bow with an empty ammo slot resolves to `unavailable` and simply
@@ -1638,31 +1644,34 @@ export const EQUIPMENT_PRESETS: Record<string, Record<string, EncounterPreset>> 
     },
     naked: NO_EQUIPMENT_FALLBACK,
   },
+  // Prayer bonus adds damage under this contract but no accuracy, and Inquisitor's armour's crush accuracy is
+  // worth more: the best of every mix with Torva and Sunfire at the simulator's rate of 1.55% a point
+  // (docs/encounters/yama-godfly-method.md).
   yama_p3_glyphic: {
     melee: {
       name: 'Melee',
       equipment: {
-        head: 28933, // Sunfire fanatic helm
-        cape: 13124, // Ardougne cloak 4
-        amulet: 22986, // Bonecrusher necklace
+        head: 24419, // Inquisitor's great helm
+        cape: 25344, // Soul cape
+        amulet: 29801, // Amulet of rancour
         // Kept although weapon verification lists a gap: only its Spike (stab) style is unverified,
         // and Glyphic leaves stab useless. Its crush styles are verified from the Glyphic captures.
         weapon: 24417, // Inquisitor's mace
-        body: 28936, // Sunfire fanatic cuirass
+        body: 24420, // Inquisitor's hauberk
         shield: 22322, // Avernic defender
-        legs: 28939, // Sunfire fanatic chausses
+        legs: 24421, // Inquisitor's plateskirt
         hands: 22981, // Ferocious gloves
-        boots: 22954, // Devout boots
+        boots: 28945, // Echo boots
         ring: 13202, // Ring of the gods (i)
       },
       inventory: parseInventoryFromSetup([
         // No style switch: the specials lead, the Defence-reducing Elder maul in slot 1 with the free slot
         // the Avernic defender drops into directly under it (5), and the godsword at the next zig-zag
         // stop (2). The one-way Purging staff magic switch sits in column 4; the boosts fill the rest of
-        // rows 1-2.
+        // rows 1-2: a divine dose to hold the levels, and super combats to put them back after a brew.
         { id: 21003 }, // Elder maul
         { id: 11806 }, // Saradomin godsword
-        { id: 12695 }, // Super combat potion(4)
+        { id: 23685 }, // Divine super combat potion(4)
         { id: 29594 }, // Purging staff (one-way magic switch)
         null, // Free: the Avernic defender lands here, under the Elder maul, when a two-handed weapon is equipped
         { id: 12695 }, // Super combat potion(4)
@@ -1680,8 +1689,8 @@ export const EQUIPMENT_PRESETS: Record<string, Record<string, EncounterPreset>> 
         { id: 6685 }, // Saradomin brew(4)
         { id: 10925 }, // Sanfew serum(4)
         { id: 10925 }, // Sanfew serum(4)
-        { id: 13441 }, // Anglerfish
-        { id: 13441 }, // Anglerfish
+        { id: 4417 }, // Guthix rest(4)
+        { id: 4417 }, // Guthix rest(4)
         { id: 10925 }, // Sanfew serum(4)
         { id: 13441 }, // Anglerfish
         { id: 13441 }, // Anglerfish
@@ -1689,28 +1698,29 @@ export const EQUIPMENT_PRESETS: Record<string, Record<string, EncounterPreset>> 
         { id: 25818 }, // Book of the dead
         { id: 27281 }, // Divine rune pouch
       ]),
-      supplies: YAMA_SUPPLIES,
+      supplies: YAMA_GLYPHIC_SUPPLIES,
     },
     // `melee` above with the Obligator, the page's first choice of melee weapon here, in place of the mace and
-    // defender. Not in the base fight: his crush defence there, +449, turns nearly every hit.
+    // defender, and the cape that suits it better. Not in the base fight: his crush defence there, +449, turns
+    // nearly every hit.
     obligator: {
       name: 'Obligator',
       equipment: {
-        head: 28933, // Sunfire fanatic helm
-        cape: 13124, // Ardougne cloak 4
-        amulet: 22986, // Bonecrusher necklace
+        head: 24419, // Inquisitor's great helm
+        cape: 21295, // Infernal cape
+        amulet: 29801, // Amulet of rancour
         weapon: 34715, // Obligator
-        body: 28936, // Sunfire fanatic cuirass
-        legs: 28939, // Sunfire fanatic chausses
+        body: 24420, // Inquisitor's hauberk
+        legs: 24421, // Inquisitor's plateskirt
         hands: 22981, // Ferocious gloves
-        boots: 22954, // Devout boots
+        boots: 28945, // Echo boots
         ring: 13202, // Ring of the gods (i)
       },
       inventory: parseInventoryFromSetup([
         // As `melee`, with one more anglerfish in the slot kept free for the defender there.
         { id: 21003 }, // Elder maul
         { id: 11806 }, // Saradomin godsword
-        { id: 12695 }, // Super combat potion(4)
+        { id: 23685 }, // Divine super combat potion(4)
         { id: 29594 }, // Purging staff (one-way magic switch)
         { id: 13441 }, // Anglerfish
         { id: 12695 }, // Super combat potion(4)
@@ -1728,8 +1738,8 @@ export const EQUIPMENT_PRESETS: Record<string, Record<string, EncounterPreset>> 
         { id: 6685 }, // Saradomin brew(4)
         { id: 10925 }, // Sanfew serum(4)
         { id: 10925 }, // Sanfew serum(4)
-        { id: 13441 }, // Anglerfish
-        { id: 13441 }, // Anglerfish
+        { id: 4417 }, // Guthix rest(4)
+        { id: 4417 }, // Guthix rest(4)
         { id: 10925 }, // Sanfew serum(4)
         { id: 13441 }, // Anglerfish
         { id: 13441 }, // Anglerfish
@@ -1737,7 +1747,7 @@ export const EQUIPMENT_PRESETS: Record<string, Record<string, EncounterPreset>> 
         { id: 25818 }, // Book of the dead
         { id: 27281 }, // Divine rune pouch
       ]),
-      supplies: YAMA_SUPPLIES,
+      supplies: YAMA_GLYPHIC_SUPPLIES,
     },
     naked: NO_EQUIPMENT_FALLBACK,
   },

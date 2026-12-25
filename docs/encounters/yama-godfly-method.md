@@ -56,8 +56,8 @@ click is known yet, as on the tick before a burst shows which way it falls.
 An option under the plugin, off by default (`godflyAutoplay.ts`, `useYamaGodflyAutoplay.ts`). It makes the
 guide's due click as each tick shows, through the handlers the player's own clicks use, and does what the
 guide leaves to the player: Mark of Darkness, the protection prayer against each shot, and the Melee
-loadout's switch for flares. It uses no special attack or boost prayer, and potions only under the contract
-below. It needs the clock to run by itself, and does nothing in a replay or a lesson.
+loadout's switch for flares. It uses no special attack, and potions and an offensive prayer only under the
+contract below. It needs the clock to run by itself, and does nothing in a replay or a lesson.
 
 ## Glyphic Attenuation
 
@@ -77,10 +77,26 @@ source gives the method's route there, so this one is the guide's own, planned b
 - **Flares:** the loadout's purging staff alone kills each in one cast with Mark of Darkness up, through the
   contract's damage bonus.
 
-The fight is about 650 to 1200 ticks without boosts, too long for the player's own hitpoints and prayer, so
-auto mode also drinks the loadout's potions, which cost no attack time: Saradomin brews when low, and Sanfew
-serums for prayer and after each brew. Two brews in a row leave less than the 82 Magic that Dark Demonbane
-needs, and the flares then explode.
+The fight is too long for the player's own hitpoints and prayer, so auto mode also prays Zeal (Piety where its
+setting is off) and drinks the loadout's potions, none of which delays an attack:
+
+- **A divine super combat** to start, which holds the levels for five minutes and costs 10 hitpoints.
+- **A Saradomin brew** from 55 hitpoints, just after an attack, then **a super combat** three ticks later: the
+  levels are back at 118 before the next attack. A click on Yama goes with a sip that would call off the attack.
+- **Guthix rests** for chip damage from 90 hitpoints: 5 each, and they lower nothing.
+- **Sanfew serums** for prayer and after each brew. Two brews in a row leave less than the 82 Magic that Dark
+  Demonbane needs, and the flares then explode.
+
+### The gear
+
+Prayer bonus adds damage under this contract, not accuracy. The loadouts are the best of every mix of
+Inquisitor's, Torva and Sunfire armour with the usual capes, necklaces, boots and rings, scored on the
+simulator's own damage at 118 with Zeal. Inquisitor's crush accuracy is worth more than either: the best mix
+with a Sunfire piece does about 2% less, and with a Torva piece 3%.
+
+It rests on 1.55% damage a point of prayer bonus, fitted at +44 and +46 alone. Should the bonus grow much faster
+at the high end, Sunfire body and legs come out ahead. The simulator leaves the ammo slot out of its equipment
+bonuses, so the blessing changes nothing there.
 
 ### With the Obligator
 
@@ -90,11 +106,12 @@ its 5-tick Thrust. The simulator starts it on the 3-tick Smash: auto mode change
 - **Vertical fireballs first:** 29, 33 on B+5; 30, 34 on B+7; hit from 30, 33 on B+10; out. RedEyeJedi's own
   dodge is three clicks on ticks in a row, under Yama and out again, for a hit a 5-tick weapon is seldom ready
   for. This one is chosen for being easier: three clicks, none on ticks in a row. It costs about three hits in
-  43, and auto mode took a median 861 ticks to win against 808 (40 fights each).
+  43, and auto mode took a median 861 ticks to win against 808 (40 fights each, unboosted in prayer gear).
 - **Horizontal fireballs first:** the same tiles as with a 4-tick weapon. No other dodge hits more.
 - **The rest,** wave skips included, is the same.
 
-The mace took a median 930 ticks. The Obligator is only for this contract: in the normal fight his phase 3
+Auto mode wins in a median 314 ticks with it and 370 with the mace, with Zeal; 358 and 400 with Piety (60 fights
+each). The Obligator is only for this contract: in the normal fight his phase 3
 crush defence is +449, not +108, and nine Thrusts in ten do no damage. The guide still leads a player who
 wears one there, but auto mode runs out of prayer long before the kill.
 
