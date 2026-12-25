@@ -1,0 +1,122 @@
+# The Nylocas: Menace trio method
+
+Boss: Theatre of Blood, Nylocas waves, Normal Mode, trio: one melee, one ranger, one mage. The aim is no stalls
+before wave 20 and a clean room after it, so that the last Nylocas die soon after wave 31.
+
+Source: the melee-nylos, range-nylos and mage-nylos channels of the Menace Discord (trio section) and the "Trio Melee
+DPS Nylo Waves" document they link, read 2026-12-25 and restated here. The videos they link were not watched. Waves
+and timings are in [nylocas-facts-spec.md](nylocas-facts-spec.md).
+
+**Not proven yet.** This says who hits what. It does not give tiles or exact ticks for most calls; those are to be
+worked out on the engine.
+
+Words used: a *split* is a small left by a big, named after the wave it will count with. *First tick* is the first
+tick it can be attacked. *Prefire* is an attack into the lane. *Fill* is any useful attack while waiting. E, S and W
+are lanes. "Claws" is a dragon claw scratch.
+
+## Melee
+
+| Wave | Call |
+| --- | --- |
+| Start | Mage thrall on entering |
+| 1 | Ayak S mage |
+| 2 | Sulphur the wave 1 E melee once; ignore it if it lives |
+| 4 | Ayak S mage big from the gate |
+| 5 | Twisted bow W ranged big from the gate, the tick it spawns. Then sulphur the wave 2 aggressive melee once, go south, sulphur 5 S melee |
+| 5-6 | Kill wave 6 splits; at least 3 must die |
+| 6 | **Scythe E melee big first tick** (1 late at most); stay until it is dead |
+| 7 | Sulphur E melee small, then the splits of the wave 6 big: every melee; ranged + mage, hit the mage once; two ranged, blowpipe twice going south |
+| 8 | South splits, then sulphur S melee small (1-2 late is fine) |
+| 9 | Go west, kill W melee small in the lane, then the 4 west splits |
+| 11 | Ayak W mage big first tick. With 4 wave 10 splits up: once, then splits. With 3: twice, then splits. With 2 or fewer: until dead |
+| 12 | Hit east splits on the way, then **scythe the E doubles**. Sulphur any that lived. Kill the S melee big if the mage does not |
+| 13 | Sulphur S melee small as it enters; hit a split of the wave 12 big |
+| 14 | Sulphur W melee small as it enters. Older wave 12-13 smalls can now be ignored |
+| 15 | **Scythe the wave 13 E big as 15 W melee enters**, not before (it stalls). Sulphur 15 W melee, then the splits of 13 E and 14 E |
+| 17 | Splits. Up to 4, 3 or 2 smalls may stay if 3, 2 or 1 of the bigs died. Never hit a 17 that has turned melee |
+| 19 | Ayak W mage big 2 ticks after it spawns, unless the room is full of splits. Help with 18s and 19s: all must die before wave 20 |
+| 20 | **Scythe E melee big first tick**, then splits |
+| 21 | **Scythe S doubles**, or a clump on a pillar if the room is bad |
+| 22 | Blowpipe the S flicker as it turns ranged; then sulphur it, or the other melee if it died. Do not scythe |
+| 23 | Ayak E mage big the tick it spawns, then wave 23-24 splits: melee in the north, ranged, mage |
+| 24 | **Scythe E melee big** (2 late at most) |
+| 25 | Hit a wave 23-25 split on the way west; **scythe 24 W** if it lived, then **25 W melee big** (2 late at most) |
+| 26 | Fill 6-8 ticks, *then* **scythe S melee big**: killed sooner, its splits stall wave 28. Wait for the west splits |
+| 29 | **Scythe S melee big as it enters**, then E small if it lived |
+| 30 | Kill S smalls that lived through the chins. The 29 small and both 30s must never change style |
+| Cleanup | South to north. No melee left: lone mage, then lone ranged |
+
+Usual split order is melee, mage, ranged. Dinh's bulwark is for a bad room only: 12 big during wave 13, 13 big during
+wave 15, waves 21-22, and 25-26.
+
+Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pillar. They expire.
+
+## Ranger
+
+| Wave | Call |
+| --- | --- |
+| 1-3 | Bow 1 W, 2 E, 3 S smalls |
+| 4-5 | Blowpipe 4 W small, bow 5 W big. Then ranged and mage splits of 4 S and 5 W; claws if none |
+| 6-7 | Chin into bow: 6 S small, 7 S big |
+| 8 | Ayak W mage big with the mage |
+| 9 | Chin W ranged big (bow it if the mage big is still up), then 8 E small, then splits going west |
+| 10 | Chin the W and S doubles, blowpipe any left |
+| 11 | Ayak W mage big first tick if the room is clean |
+| 12 | Splits, then **scythe the W doubles** |
+| 13 | Blowpipe W small, then S small and ranged splits |
+| 14 | Mage behind: ayak S mage small, blowpipe S ranged small. Then E ranged big |
+| 15-16 | Blowpipe 15 W small or chin a 16 before it changes |
+| 17 | W mage big before it changes, then its splits |
+| 18 | Blowpipe W big so that it dies after wave 20 spawns, then the other two |
+| 20 | Bow W big when it turns ranged |
+| 21 | 6-8 ticks of fill, then chin the E doubles |
+| 22 | Bow W big when it turns ranged, go south |
+| 23 | One blowpipe, bow S ranged big on spawn. Then W smalls as they turn ranged: north, south |
+| 24 | Bow W big |
+| 25 | One blowpipe, then S ranged big |
+| 26-27 | Ranged splits, not ones about to expire. 27 S big when it turns ranged |
+| 28 | New ranged and mage splits, east to west |
+| 29 | Blowpipe the W flickers |
+| 30 | Blowpipe W ranged big from 2 tiles off the lane, step back 2, chin the S doubles when they turn ranged, aiming at the east one |
+| 31 | Blowpipe the W flickers, chin the S doubles |
+| Cleanup | Wave 29-31 ranged first, then mage, then melee, south to north. Not wave 28: they expire |
+
+## Mage
+
+| Wave | Call |
+| --- | --- |
+| 1-3 | Ayak 1 S; ignore 2 W; ayak 3 E |
+| 4 | Ayak S big first tick until dead |
+| 5 | Ayak E small, then mage splits, north first |
+| 6-7 | Ayak 6 W small, bow 7 S ranged big, ayak 7 S small |
+| 8 | Ayak W big until dead |
+| 9 | Bow W ranged big if 8 took one or two Ayaks. Then ayak E small |
+| 10 | Bow E ranged big once; one blowpipe if it lived, or on 10 E small if it died |
+| 11 | **Barrage the E doubles, then the S doubles** |
+| 12 | Scythe S melee big if only 2 smalls are in the room; else smalls |
+| 13-14 | Ayak 13 W, then 14 W and 14 S smalls; blowpipe 13 W ranged if there is time |
+| 15 | Ayak E small if first tick to it; else blowpipe it, then 14 E big |
+| 16-17 | Ayak 16 E small, then 17 E big until dead, splits, then 17 W. Leave 17 S |
+| 19 | Ayak E big 2 ticks after it spawns; blowpipe the north 18; then 19 S |
+| 20 | Ayak S big once, bow it when it turns ranged, claws if it lived |
+| 21 | **Barrage the W doubles** |
+| 22 | Ayak E big; scythe it as it enters if it lived. 12 ticks of fill if it died in one, 9 in two |
+| 23 | Ayak E big; then the ranger's S big when it turns mage, or a small |
+| 24 | Ayak S big until dead |
+| 25 | Ayak E big (optional in a full room) |
+| 26-27 | Ayak 26 W once, 27 W until dead, 26 W again if up, 27 E until dead, then 26 E |
+| 28-29 | Last mage bigs, good barrages, newest smalls. 29 E aggressive small inside the room |
+| 30-31 | Ayak 30 E big until dead, then the 31 E smalls |
+| Cleanup | 31s, then north to south. In a stack, pick the newer Nylocas from the right-click menu |
+
+## Where the sources pull apart
+
+- The melee guide has the mage bigs of 23 E hit by melee and mage; both mean it. The ranger's guide has 11 W big hit by
+  ranger and melee too. The bots therefore share a target when the calls do.
+- Blert's trio guide fills in what Menace leaves open. It is not used against Menace:
+  - Wave 13 E big: kill it 22 ticks after it spawns, as the wave 15 smalls enter.
+  - Wave 18 W big: blowpipe on tick 14. Wave 19 bigs: 2 ticks after spawning, or their splits beat the wave 20 check.
+  - At the wave 20 check one 15, three 18s and three 19s are up: 7 of 12.
+  - Nylocas of wave 22 or older are gone by the wave 28 check. Those of wave 28 or older need not be killed in cleanup.
+    These are the two moments to dim older ones.
+- Blert has the melee scythe both the 21 and 22 S doubles as an option; Menace keeps the 23 E prefire instead.
