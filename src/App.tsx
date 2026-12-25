@@ -1995,6 +1995,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     onEquipFromInventory: handleEquipFromInventory,
     onUseItem: handleUseItem,
     onAttackStyleChange: handleAttackStyleChange,
+    onSpecialAttackToggle: handleSpecialAttackToggle,
     onPrayerChange: handlePrayerChange,
     onBoostPrayerChange: handleBoostPrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,

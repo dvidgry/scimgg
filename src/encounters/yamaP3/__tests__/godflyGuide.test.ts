@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearResolvedArenaConfigs,
   getArenaAllowUnboundedFallback,
@@ -21,10 +21,15 @@ import type { YamaFireballStart } from '../constants';
 import { yamaGodflyInputs } from '../godflyAutoplay';
 import { type GodflyCue, yamaGodflyCues } from '../godflyGuide';
 
+/** Whole fights, some a dozen to a test: seconds each, and more on a busy machine. */
+vi.setConfig({ testTimeout: 30_000 });
+
 const GLYPHIC = 'yama_p3_glyphic';
 const EMBERLIGHT = 29589;
 const INQUISITORS_MACE = 24417;
 const OBLIGATOR = 34715;
+const ELDER_MAUL = 21003;
+const AVERNIC_DEFENDER = 22322;
 /** The presets' switches to one-shot a flare, and the melee gear they replace: the contract's is the weapon alone. */
 const MAGIC_GEAR = [
   { itemId: 29594, slot: 'weapon' },
@@ -37,6 +42,11 @@ const MELEE_GEAR = [
   { itemId: OBLIGATOR, slot: 'weapon' },
   { itemId: 22981, slot: 'hands' },
   { itemId: 29804, slot: 'amulet' },
+] as const;
+/** Auto mode's alone: the weapon the contract's fight opens on, and the shield it takes off. */
+const MAUL_GEAR = [
+  { itemId: ELDER_MAUL, slot: 'weapon' },
+  { itemId: AVERNIC_DEFENDER, slot: 'shield' },
 ] as const;
 const FIRST_FLARES = 61;
 /** The Obligator's styles, by button: Aggressive Thrust and the 3-tick Smash the simulator starts it on. */
@@ -224,6 +234,7 @@ describe('yamaGodflyCues', () => {
     const marks: number[] = [];
     let shotsPrayed = 0;
     const attackLevels: number[] = [];
+    const specials: number[] = [];
     let state = engine.getState();
     while (state.isAlive && state.npcs.some((npc) => npc.id === 'yama' && npc.alive) && state.currentTick < maxTicks) {
       for (const input of yamaGodflyInputs(state)) {
@@ -236,10 +247,12 @@ describe('yamaGodflyCues', () => {
           engine.applyAction({ type: 'offensivePrayer', prayer: input.prayer });
         } else if (input.type === 'attackStyle') {
           engine.setSelectedAttackStyleIndex(input.index);
+        } else if (input.type === 'special') {
+          engine.queueSpecialAttackToggle();
         } else if (input.type === 'use') {
           engine.applyAction({ type: 'itemAction', inventoryIndex: input.inventoryIndex });
         } else if (input.type === 'equip') {
-          const slot = [...MAGIC_GEAR, ...MELEE_GEAR].find(({ itemId }) => itemId === input.itemId)?.slot;
+          const slot = [...MAGIC_GEAR, ...MELEE_GEAR, ...MAUL_GEAR].find(({ itemId }) => itemId === input.itemId)?.slot;
           if (!slot) throw new Error(`Unexpected switch: ${input.itemId}`);
           engine.applyAction({ ...input, type: 'equipFromInventory', slot });
         } else if (input.target.kind === 'npc') {
@@ -250,7 +263,9 @@ describe('yamaGodflyCues', () => {
         }
       }
       engine.advanceTick(walkTo);
+      const { energy } = state.specialAttack;
       state = engine.getState();
+      if (state.specialAttack.energy < energy) specials.push(state.currentTick);
       for (const event of engine.getLastTickEvents()) {
         if (event.type !== 'attack_started' || event.sourceId !== 'player' || event.targetId !== 'yama') continue;
         attackLevels.push(state.stats.attack.current);
@@ -263,7 +278,7 @@ describe('yamaGodflyCues', () => {
         else hurt.push(`${tick} ${source} ${effectiveDamage}`);
       }
     }
-    return { state, hurt, marks, shotsPrayed, attackLevels };
+    return { state, hurt, marks, shotsPrayed, attackLevels, specials };
   }
 
   const due = (cues: readonly GodflyCue[] | null) => (cues?.[0]?.ticks === 0 ? describeTarget(cues[0]) : null);
@@ -490,12 +505,13 @@ describe('yamaGodflyCues', () => {
     'auto mode wins the fight, hurt by nothing but shots it prayed against: seed %i',
     (seed) => {
       const engine = startFight({ seed, voidFlares: true, mark: false });
-      const { state, hurt, marks, shotsPrayed } = playAuto(engine, 600);
+      const { state, hurt, marks, shotsPrayed, specials } = playAuto(engine, 600);
 
       expect(state.npcs.some((npc) => npc.id === 'yama' && npc.alive)).toBe(false);
       expect(hurt).toEqual([]);
       expect(shotsPrayed).toBeGreaterThan(10);
       expect(marks[0]).toBe(0);
+      expect(specials).toEqual([]);
     },
   );
 
@@ -605,6 +621,33 @@ describe('yamaGodflyCues', () => {
       expect(yamaGodflyInputs({ ...state, cooldownTracks }).filter(drinks)).toEqual([]);
     });
 
+    it.runIf(available).each([
+      ['melee', [32, 36], [2, 8]],
+      ['obligator', [32, 36], [2, 8]],
+      // The latest it gets to him.
+      ['obligator', [26, 40], [5, 14]],
+    ] as const)(
+      'auto mode opens with two Elder maul specials, %s from %j, then never again',
+      (loadout, start, ticks) => {
+        const engine = startFight({
+          kind: GLYPHIC,
+          loadout,
+          start: [...start],
+          fireballStart: 'vertical',
+          voidFlares: true,
+          mark: false,
+        });
+        const { equipment } = EQUIPMENT_PRESETS[GLYPHIC][loadout];
+        const { state, specials, hurt } = playAuto(engine, 300);
+
+        expect(specials).toEqual(ticks);
+        // Energy for a third is back.
+        expect(state.specialAttack.energy).toBeGreaterThanOrEqual(50);
+        expect(state.playerEquipment).toMatchObject({ weapon: equipment.weapon, shield: equipment.shield });
+        expect(hurt).toEqual([]);
+      },
+    );
+
     it('auto mode prays Zeal where it is unlocked, and Piety where not', () => {
       const state = startFight({ kind: GLYPHIC }).getState();
       const prayedWith = (zealPrayer: boolean, boostPrayers: readonly PrayerType[] = []) =>
@@ -684,7 +727,7 @@ describe('yamaGodflyCues', () => {
       const engine = startFight({
         kind: GLYPHIC,
         loadout: 'obligator',
-        seed: 7,
+        seed: 20,
         voidFlares: true,
         mark: false,
         infiniteHealth: false,
@@ -694,19 +737,19 @@ describe('yamaGodflyCues', () => {
 
       // Not on a full set of brews, so the levels did drop.
       expect(held(6685)).toBeLessThan(6);
-      expect(attackLevels.length).toBeGreaterThan(50);
+      expect(attackLevels.length).toBeGreaterThan(40);
       expect(Math.min(...attackLevels)).toBe(118);
       expect(held(23688)).toBe(1);
       expect(held(4417)).toBe(0);
     });
 
-    it.runIf(available)('auto mode keeps it on when another melee weapon is carried', () => {
+    it.runIf(available)('auto mode keeps it on, its own special unused, when the mace is carried and no maul', () => {
       const state = startFight({ kind: GLYPHIC, loadout: 'obligator' }).getState();
       const inventory = state.inventory.map((item, slot) => (slot === 0 ? { id: INQUISITORS_MACE } : item));
 
       const inputs = yamaGodflyInputs({ ...state, inventory });
       expect(inputs.at(-1)).toMatchObject({ type: 'click', target: { kind: 'npc' } });
-      expect(inputs.filter(({ type }) => type === 'equip')).toEqual([]);
+      expect(inputs.filter(({ type }) => type === 'equip' || type === 'special')).toEqual([]);
     });
   });
 

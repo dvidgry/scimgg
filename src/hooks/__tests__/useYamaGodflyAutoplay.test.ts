@@ -15,6 +15,7 @@ const ALL_INPUTS: GodflyInput[] = [
   { type: 'attackStyle', index: 1 },
   { type: 'use', inventoryIndex: 7 },
   { type: 'equip', inventoryIndex: 4, itemId: 29589 },
+  { type: 'special' },
   { type: 'click', target: { kind: 'npc', npcId: 'yama' } },
 ];
 
@@ -50,6 +51,7 @@ describe('useYamaGodflyAutoplay', () => {
         onTileClick: send('click'),
         onEquipFromInventory: send('equip'),
         onUseItem: send('use'),
+        onSpecialAttackToggle: send('special'),
         onAttackStyleChange: send('style'),
         onPrayerChange: send('pray'),
         onBoostPrayerChange: send('boost'),
@@ -69,6 +71,7 @@ describe('useYamaGodflyAutoplay', () => {
       ['style', 1],
       ['use', 7],
       ['equip', 4],
+      ['special'],
       ['click', [30, 35], false, 'yama', 'Attack'],
     ]);
   });
@@ -82,11 +85,11 @@ describe('useYamaGodflyAutoplay', () => {
   it('plays a tick once however often it is published, and again after a restart onto it', () => {
     const show = setup();
     show({ tick: 0 });
-    expect(sent).toHaveLength(7);
+    expect(sent).toHaveLength(8);
     show({ tick: 1 });
-    expect(sent).toHaveLength(14);
+    expect(sent).toHaveLength(16);
     show({ tick: 1, runAttempt: 2 });
-    expect(sent).toHaveLength(21);
+    expect(sent).toHaveLength(24);
   });
 
   it('waits while off, through the intro, and while the screen is behind the fight', () => {
@@ -95,6 +98,6 @@ describe('useYamaGodflyAutoplay', () => {
     show({ tick: 2, shown: 1 });
     expect(sent).toEqual([]);
     show({ tick: 2 });
-    expect(sent).toHaveLength(7);
+    expect(sent).toHaveLength(8);
   });
 });

@@ -56,8 +56,8 @@ click is known yet, as on the tick before a burst shows which way it falls.
 An option under the plugin, off by default (`godflyAutoplay.ts`, `useYamaGodflyAutoplay.ts`). It makes the
 guide's due click as each tick shows, through the handlers the player's own clicks use, and does what the
 guide leaves to the player: Mark of Darkness, the protection prayer against each shot, and the Melee
-loadout's switch for flares. It uses no special attack, and potions and an offensive prayer only under the
-contract below. It needs the clock to run by itself, and does nothing in a replay or a lesson.
+loadout's switch for flares. Special attacks, potions and an offensive prayer it uses only under the contract
+below. It needs the clock to run by itself, and does nothing in a replay or a lesson.
 
 ## Glyphic Attenuation
 
@@ -87,6 +87,14 @@ setting is off) and drinks the loadout's potions, none of which delays an attack
 - **Sanfew serums** for prayer and after each brew. Two brews in a row leave less than the 82 Magic that Dark
   Demonbane needs, and the flares then explode.
 
+### The opening
+
+Auto mode opens with both Elder maul specials full energy pays for, then changes to the loadout's own weapon.
+Each that hits takes 35% off what is left of his Defence. They go out as he comes into reach and as soon as the
+6-tick maul is ready again: ticks 2 and 8 from the usual start, 5 and 14 at the latest from any tile. The guide
+plans for the weapon worn, so its clicks and the first crash's dodge need nothing special. In 240 fights both hit
+in 56% and neither in 12%. It leaves the energy that comes back later alone.
+
 ### The gear
 
 Prayer bonus adds damage under this contract, not accuracy. The loadouts are the best of every mix of
@@ -110,8 +118,8 @@ its 5-tick Thrust. The simulator starts it on the 3-tick Smash: auto mode change
 - **Horizontal fireballs first:** the same tiles as with a 4-tick weapon. No other dodge hits more.
 - **The rest,** wave skips included, is the same.
 
-Auto mode wins in a median 314 ticks with it and 370 with the mace, with Zeal; 358 and 400 with Piety (60 fights
-each). The Obligator is only for this contract: in the normal fight his phase 3
+Auto mode wins in a median 225 ticks with it and 275 with the mace, with Zeal; 238 and 297 with Piety (60 fights
+each). Without the maul specials it took 314 and 370, and 358 and 400. The Obligator is only for this contract: in the normal fight his phase 3
 crush defence is +449, not +108, and nine Thrusts in ten do no damage. The guide still leads a player who
 wears one there, but auto mode runs out of prayer long before the kill.
 
