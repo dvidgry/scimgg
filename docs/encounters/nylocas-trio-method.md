@@ -117,6 +117,9 @@ Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pi
   - Wave 13 E big: kill it 22 ticks after it spawns, as the wave 15 smalls enter.
   - Wave 18 W big: blowpipe on tick 14. Wave 19 bigs: 2 ticks after spawning, or their splits beat the wave 20 check.
   - At the wave 20 check one 15, three 18s and three 19s are up: 7 of 12.
-  - Nylocas of wave 22 or older are gone by the wave 28 check. Those of wave 28 or older need not be killed in cleanup.
-    These are the two moments to dim older ones.
+  - Those of wave 28 or older need not be killed in cleanup: dim them once 28 spawns.
+  - It also dims wave 22 and older when 22 spawns, as gone before "the stall check on 28". Without stalls 28 spawns on
+    tick 224 and a 22 small is removed about tick 228, so that fits the check *after* 28, for wave 29. Menace says
+    splits of 20 and 21 are gone before the 28 check, which fits the ticks. For the 28 check, only 21 and older count
+    as expiring; 22 is checked in slice 1.
 - Blert has the melee scythe both the 21 and 22 S doubles as an option; Menace keeps the 23 E prefire instead.
