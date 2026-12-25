@@ -3,8 +3,8 @@ import type { WaveNylo } from './waves';
 
 /**
  * Which pillar each wave Nylocas goes to. Each always goes to the same one (Blert guide), but no source lists them. The
- * overrides were seen in replays; the rest is a simulator policy: a pair splits to its lane's two pillars, and a single
- * alternates between them by wave.
+ * overrides were seen in replays. A pair splits, each to the pillar on its own side: a player of the role has it so for
+ * 22 south, and the other pairs follow it as a simulator policy. So is a single's, which alternates by wave.
  */
 const LANE_PILLARS: Readonly<Record<NylocasLane, readonly [PillarKey, PillarKey]>> = {
   east: ['northEast', 'southEast'],
@@ -29,9 +29,7 @@ export function pillarFor(wave: number, lane: NylocasLane, slot: 0 | 1, nylos: r
   if (seen) return seen;
   const [first, second] = LANE_PILLARS[lane];
   if (nylos.filter((nylo) => nylo.lane === lane).length > 1) {
-    // The south pair crosses. Not seen; but a player of the role scythes both 22s 11 ticks after they spawn, when two that
-    // went each to the pillar on its own side would be three tiles apart.
-    return (slot === 0) === (lane !== 'south') ? first : second;
+    return slot === 0 ? first : second;
   }
   const odd = wave % 2 === 1;
   if (lane === 'south') return odd ? second : first;

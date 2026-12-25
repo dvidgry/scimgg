@@ -206,7 +206,7 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     19 W big ayak @2
     20 E big scythe !
     21 S small scythe -10
-    22 S small pipe x1, 22 S small scythe -11 ?, 22 S small sulphur !
+    22 S small pipe x1, 22 S small scythe -10 ?, 22 S small sulphur !
     23 E big ayak x1 !
     24 E big scythe !
     24 W big scythe

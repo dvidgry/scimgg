@@ -343,16 +343,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
    */
   const sweep = (nylo: PlannedNylo, weapon: WeaponKey) =>
     weapon === 'scythe' && nylo.size === 1
-      ? {
-          least: 1,
-          takenIn: (at: Reach) => {
-            const [x, y] = positionIn(nylo, at.inTicks);
-            const [dx, dy] = LANE_SPAWNS[nylo.lane].step;
-            // Of two that take in as many, the one facing the gate, where the next come from.
-            const facesGate = (at.tile[0] - x) * dx + (at.tile[1] - y) * dy > 0;
-            return hit(nylo, weapon, at, null).npcIds.length + (facesGate ? 0.5 : 0);
-          },
-        }
+      ? { least: 1, takenIn: (at: Reach) => hit(nylo, weapon, at, null).npcIds.length }
       : undefined;
 
   const calls: PlannedHit[] = [];

@@ -4,7 +4,15 @@ import type { Coordinate } from '../../../types/simulation';
 import { NYLOCAS_WEAPONS } from '../arsenal';
 import { NYLOCAS_CALLS } from '../calls';
 import { NYLOCAS_ROLES, type NylocasRole } from '../controls';
-import { areaTargets, comingWave, footprintDistance, type PlannedNylo, planHits, willExpire } from '../planner';
+import {
+  areaTargets,
+  comingWave,
+  footprintDistance,
+  type PlannedNylo,
+  planHits,
+  positionIn,
+  willExpire,
+} from '../planner';
 import { NYLOCAS_WAVES } from '../waves';
 
 const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<PlannedNylo> = {}): PlannedNylo => ({
@@ -424,20 +432,17 @@ describe("an area weapon's targets", () => {
         expect(first?.npcIds).toHaveLength(2);
       });
 
-      it('has a hit of 4 ticks between the 21s and the 22s, up to their last tick together', () => {
-        const spare = nylo('spare', ['melee'], { position: [30, 21], wave: 21 });
-        expect(hitOn(7, 0, {}, [spare]).first).toMatchObject({ targetId: 'spare', weapon: 'sulphur' });
-        expect(hitOn(8, 0, {}, [spare]).first).toMatchObject({ weapon: 'scythe', npcIds: ['east', 'west'] });
+      it('fits an Ayak hit in between, but no hit that ends after their last tick together', () => {
+        const spare = (style: NylocasStyle) => nylo('spare', [style], { position: [30, 21], wave: 21 });
+        expect(hitOn(7, 0, {}, [spare('mage')]).first).toMatchObject({ targetId: 'spare', weapon: 'ayak' });
+        expect(hitOn(7, 0, {}, [spare('melee')]).first).toMatchObject({ weapon: 'scythe', npcIds: ['east', 'west'] });
       });
 
-      it('is stood for two tiles in on their last tick: they step off the gate, and one tile in is under them', () => {
-        const walking = twentyTwo(10).map((one, slot) => ({
-          ...one,
-          pillar: slot === 0 ? ('southWest' as const) : ('southEast' as const),
-        }));
-        const { first } = plan(walking, 'melee', { wave: 22, tile: [32, 20], cooldown: 1 });
-        expect(first).toMatchObject({ weapon: 'scythe', inTicks: 1, npcIds: ['east', 'west'] });
-        expect(first?.tile[1]).toBe(21);
+      it('has them scythed from one tile in on their last tick together, and not as a pair after it', () => {
+        const both = hitOn(9, 1).first;
+        expect(both).toMatchObject({ inTicks: 1, call: { weapon: 'scythe' }, npcIds: ['east', 'west'] });
+        expect(both?.tile[1]).toBe(20);
+        expect(hitOn(10, 1).first?.call?.weapon).not.toBe('scythe');
       });
 
       it('has the east one sulphured after the blowpipe, with no spare hit between: 23 E is next', () => {
@@ -453,6 +458,19 @@ describe("an area weapon's targets", () => {
       const { first } = plan([under], 'melee');
       expect(footprintDistance(under, first!.tile)).toBe(1);
     });
+  });
+
+  it('is reckoned where they will be: down the lane, then each to the pillar on its own side', () => {
+    const coming = comingWave(22, 0).filter(({ lane }) => lane === 'south');
+    const at = (ticks: number) => coming.map((one) => positionIn(one, ticks));
+    expect(at(10)).toEqual([
+      [32, 19],
+      [31, 19],
+    ]);
+    expect(at(12)).toEqual([
+      [34, 20],
+      [29, 20],
+    ]);
   });
 
   it('scythes up to three smalls in the arc in front, and one big', () => {
