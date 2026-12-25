@@ -309,6 +309,86 @@ describe('the plan', () => {
 });
 
 describe("an area weapon's targets", () => {
+  describe('the tile for a scythe on doubles', () => {
+    interface Pair {
+      readonly wave: number;
+      readonly lane: NylocasLane;
+      readonly at: readonly Coordinate[];
+      /** In reach of one of them only. */
+      readonly beside: Coordinate;
+      readonly square: (tile: Coordinate) => boolean;
+    }
+    const pairs: Record<string, Pair> = {
+      '12 east': {
+        wave: 12,
+        lane: 'east',
+        at: [
+          [37, 25],
+          [37, 24],
+        ],
+        beside: [37, 26],
+        square: ([x]) => x === 36,
+      },
+      '12 west': {
+        wave: 12,
+        lane: 'west',
+        at: [
+          [26, 24],
+          [26, 25],
+        ],
+        beside: [26, 23],
+        square: ([x]) => x === 27,
+      },
+      '21 south': {
+        wave: 21,
+        lane: 'south',
+        at: [
+          [32, 19],
+          [31, 19],
+        ],
+        beside: [33, 19],
+        square: ([, y]) => y === 20,
+      },
+    };
+    const pairOf = ({ wave, lane, at }: Pair, age: number) =>
+      at.map((position, slot) => nylo(`${slot}`, ['melee'], { wave, lane, split: false, age, position }));
+
+    it.each(Object.keys(pairs))('%s: square to the gate, for both, though one is in reach', (key) => {
+      const pair = pairs[key];
+      const { first } = plan(pairOf(pair, 10), pair.lane === 'west' ? 'range' : 'melee', {
+        wave: pair.wave,
+        tile: pair.beside,
+      });
+      expect(first).toMatchObject({ weapon: 'scythe', inTicks: 0 });
+      expect([...first!.npcIds].sort()).toEqual(['0', '1']);
+      expect(pair.square(first!.tile)).toBe(true);
+    });
+
+    it('starts no spare hit that would bring it there after they part', () => {
+      // Eight tiles off, it is there as they step onto the floor. A Sulphur hit first would make it a tick later.
+      const pair = (age: number) =>
+        pairOf(pairs['21 south'], age).map((one) => ({ ...one, position: [one.position[0], 9 + age] as Coordinate }));
+      const spare = nylo('spare', ['melee'], { position: [29, 27], wave: 21 });
+      const first = (age: number) => plan([...pair(age), spare], 'melee', { wave: 21, tile: [29, 28] }).first;
+      expect(first(7)).toMatchObject({ weapon: 'scythe', inTicks: 3 });
+      expect(first(6)).toMatchObject({ targetId: 'spare' });
+    });
+
+    it('swings at one once they are apart', () => {
+      const apart = pairOf(pairs['21 south'], 13).map((one, slot) => ({
+        ...one,
+        position: slot ? one.position : ([35, 21] as Coordinate),
+      }));
+      expect(plan(apart, 'melee', { wave: 21, tile: [32, 22] }).first?.npcIds).toHaveLength(1);
+    });
+
+    it("is never one of its target's own", () => {
+      const under = nylo('under', ['melee'], { position: [32, 25] });
+      const { first } = plan([under], 'melee');
+      expect(footprintDistance(under, first!.tile)).toBe(1);
+    });
+  });
+
   it('scythes up to three smalls in the arc in front, and one big', () => {
     const row = [24, 25, 26, 27].map((y) => nylo(`y${y}`, ['melee'], { position: [33, y] }));
     expect(areaTargets('scythe', row[1], [32, 25], row).map(({ id }) => id)).toEqual(['y25', 'y24', 'y26']);

@@ -68,6 +68,19 @@ with the call.
 The numbers in the last column that the guide does not give (7 up for "behind", what counts as a bad transition or a bad room,
 the ages in ticks) are this simulator's reading of it.
 
+**Where to stand for doubles.** The Scythe hits the tile in front of you and the one on each side of that. Two smalls that come
+in side by side are both in it only from square in front of the gate:
+
+| Doubles | Stand | Not |
+| --- | --- | --- |
+| 12 E (melee) | Directly west of the east gate, in line with either small | North or south of them, or in their column |
+| 12 W (ranger) | Directly east of the west gate | The same |
+| 21 S, and 22 S if you scythe them | Directly north of the south gate | East or west of them, or in their row |
+
+From the side or a diagonal only one is hit. They stay side by side until the first tile of the floor, 10 ticks after they
+spawn, and part on the next tick. Be on the tile before that, and start no other hit that would make you late.
+The guides do not give the tile; this follows from the Scythe's arc and was pointed out by a player of the role.
+
 Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pillar. They expire.
 
 ## Ranger
@@ -206,6 +219,9 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 
 - Nothing is started that would make a prefire late, or a call held for a set age (13 E, the later bigs) more than a
   tick late.
+- A scythe on smalls is swung from the tile that takes in most, and doubles count as an appointment: nothing is started that
+  would bring the swing after they part. Over 720 rooms a role, 12 E, 12 W and 21 S are each hit together in 97% or more.
+- 22 S doubles are not scythed, as the document keeps the 23 E prefire. Scything them instead came out level: 91% either way.
 - For its first 6 ticks a call is left to the role it belongs to. After that a teammate with nothing better helps.
 - 13 E big is scythed at age 24, as 15 W small enters. The videos do it at 22.
 - 14 E big is left until age 15, and the 18 bigs until 14 (Blert's tick for 18 W).
@@ -225,21 +241,21 @@ other two:
 
 | Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
 | --- | --- | --- | --- |
-| Melee (void) | 85% | 96% | 5.8% |
-| Ranger | 90% | 98% | 5.1% |
-| Mage | 84% | 96% | 6.1% |
+| Melee (void) | 85% | 97% | 5.6% |
+| Ranger | 91% | 98% | 5.1% |
+| Mage | 85% | 96% | 5.6% |
 
-The mage died in 3 of its 720 rooms. In the melee's 720, Dinh's special went on 26 S big in 628, 29 S in 259, 25 W in 247,
-12 S in 108, 13 E in 1 and 21-22 in none. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
+The mage died in 3 of its 720 rooms and the melee in 2. In the melee's 720, Dinh's special went on 26 S big in 629, 29 S in 274,
+25 W in 224, 12 S in 84, 13 E in 3 and 21-22 in none. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
 
 What Dinh's special gives, in rooms with bots in all three roles (1620 a line, so about 2 points either way is luck):
 
 | Dinh's special | 2:52.8 | 2:55.2 |
 | --- | --- | --- |
 | Never | 1% | 83% |
-| By the guide's conditions (what is played) | 8% | 90% |
+| By the guide's conditions (what is played) | 9% | 91% |
 | On 26 S and 29 S whenever it hits 4 | 10% | 91% |
-| By the guide's conditions, and on 29 S whenever it hits 4 | 8% | 91% |
+| By the guide's conditions, and on 29 S whenever it hits 4 | 10% | 92% |
 
 So the conditions make rooms no faster than using it on every 26 and 29. They are the procedure, and they keep the energy for
 the boss when a 252 is off. Using it before the cap moved the result by no more than luck.

@@ -96,6 +96,8 @@ const RUN_TILES = 2;
 /** The age at which one has left its lane: standing at the gate is over. */
 const IN_ROOM_AGE = 8;
 const HORIZON = 14;
+/** The age at which a pair is on its first tiles of the floor, still side by side. After it each goes its own way. */
+const PAIR_AGE = 10;
 /** A call this old is over: whatever is left of it is fill. */
 const CALL_OVER_AGE = 34;
 
@@ -170,7 +172,7 @@ function firstReach(
   floor: ReturnType<typeof floorSteps>,
   earliest: number,
   gate?: number,
-  /** For a special: the first tick a tile takes in `least`, and the tile that takes in most. Absent, the nearest. */
+  /** For an area: the first tick a tile takes in `least`, and the tile that takes in most. Absent, the nearest. */
   crowd?: { readonly least: number; readonly takenIn: (reach: Reach) => number },
 ): Reach | null {
   const { style, range } = NYLOCAS_WEAPONS[weapon];
@@ -184,6 +186,8 @@ function firstReach(
       if (steps > (inTicks + 1) * RUN_TILES) break;
       if (gate !== undefined && nylo.age + inTicks < IN_ROOM_AGE && !isAtGate(tile, nylo.lane, gate)) continue;
       if (!isInAttackRange(tile, position, nylo.size, range, true)) continue;
+      // Nobody hits in melee what they stand under.
+      if (range === 1 && footprintDistance({ position, size: nylo.size }, tile) === 0) continue;
       const reach = { inTicks, tile };
       if (!crowd) return reach;
       const takenIn = crowd.takenIn(reach);
@@ -322,7 +326,18 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     };
   };
 
+  /**
+   * The Scythe's arc depends on the tile it is swung from, unlike the areas centred on their target. Doubles are both in it
+   * only from square in front of the gate: from beside them, or in their row, it takes in one.
+   */
+  const sweep = (nylo: PlannedNylo, weapon: WeaponKey) =>
+    weapon === 'scythe' && nylo.size === 1
+      ? { least: 1, takenIn: (at: Reach) => hit(nylo, weapon, at, null).npcIds.length }
+      : undefined;
+
   const calls: PlannedHit[] = [];
+  /** By target, how late the swing at a pair may be and still take in both. */
+  const pairSlack = new Map<string, number>();
   const called = new Set<string>();
   for (const role of ['melee', 'range', 'mage'] as const) {
     if (role === agent.role) continue;
@@ -338,11 +353,11 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     const beside = call.beside;
     const most =
       beside === undefined ? call.hits : hitsBeside(alive.filter(({ split, wave }) => split && wave === beside).length);
+    // The special goes in place of the call it stands before, on both of a pair.
+    if (calls.some((one) => one.call?.special && matches(call, { ...one.call, split: false }))) continue;
     let best: PlannedHit | null = null;
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
-      // The special goes in place of the call it stands before.
-      if (calls.some((one) => one.call?.special && one.targetId === nylo.id)) continue;
       if (most !== undefined && (agent.spent.get(nylo.id) ?? 0) >= most) continue;
       const earliest = Math.max(agent.cooldown, call.from - nylo.age);
       const takenIn = (reach: Reach) => {
@@ -351,21 +366,31 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
           size === 2 && !split && wave === special?.spares?.wave && lane === special.spares.lane && ids.includes(id);
         return alive.some(isSpared) ? 0 : ids.length;
       };
-      const crowd = special && { least: special.least, takenIn };
+      const crowd = special ? { least: special.least, takenIn } : sweep(nylo, call.weapon);
       const reach = firstReach(nylo, call.weapon, floor, earliest, call.gate, crowd);
       if (!reach) continue;
-      if (!best || reach.inTicks < best.inTicks) best = hit(nylo, call.weapon, reach, call);
+      const planned = hit(nylo, call.weapon, reach, call);
+      const spare = PAIR_AGE - nylo.age - reach.inTicks;
+      const isPair = alive.some(
+        ({ id, ...other }) => id !== nylo.id && planned.npcIds.includes(id) && matches(call, other),
+      );
+      if (call.weapon === 'scythe' && isPair && spare >= 0) pairSlack.set(nylo.id, spare);
+      if (!best || reach.inTicks < best.inTicks) best = planned;
     }
     if (best) calls.push(best);
   }
   calls.sort((a, b) => a.inTicks - b.inTicks);
-  // A prefire or a call held for a set age is an appointment: nothing is started that would make it late.
+  // A prefire, a pair or a call held for a set age is an appointment: nothing is started that would make it late.
   const isPrefire = ({ call, targetId }: PlannedHit) => call?.prefire === true && !agent.spent.get(targetId);
-  const appointment = calls.find((one) => isPrefire(one) || (one.call !== null && one.call.from >= APPOINTMENT_AGE));
-  const latest = appointment ? appointment.inTicks + (isPrefire(appointment) ? 0 : LATE_TICKS) : 0;
+  const latestFor = (one: PlannedHit) =>
+    one.inTicks + (isPrefire(one) ? 0 : Math.min(LATE_TICKS, pairSlack.get(one.targetId) ?? LATE_TICKS));
+  const appointment = calls.find(
+    (one) => isPrefire(one) || pairSlack.has(one.targetId) || (one.call !== null && one.call.from >= APPOINTMENT_AGE),
+  );
+  const latest = appointment ? latestFor(appointment) : 0;
   const due =
     calls[0] && appointment && freeAfter(calls[0], appointment.tile) > latest ? appointment : (calls[0] ?? null);
-  const fillBy = due === null ? 0 : due.inTicks + (isPrefire(due) ? 0 : LATE_TICKS);
+  const fillBy = due === null ? 0 : latestFor(due);
   const later = calls.find((candidate) => due !== null && candidate.targetId !== due.targetId) ?? null;
   if (due !== null && due.inTicks <= agent.cooldown) return { first: due, next: later };
 
@@ -385,7 +410,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
       for (const [preference, style] of FILL_ORDER[agent.role].entries()) {
         if (!nylo.styles.includes(style)) continue;
         for (const weapon of FILL_WEAPONS[agent.role][style]) {
-          const reach = firstReach(nylo, weapon, steps, cooldown);
+          const reach = firstReach(nylo, weapon, steps, cooldown, undefined, sweep(nylo, weapon));
           if (!reach) continue;
           if (due !== null && freeAfter({ weapon, ...reach }, due.tile) > fillBy) continue;
           const planned = hit(nylo, weapon, reach, null);
