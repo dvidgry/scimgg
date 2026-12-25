@@ -139,20 +139,33 @@ describe('the cues', () => {
 
   it('restart a charge with 9 ticks left before any larva', () => {
     let larvae = 0;
-    let urgent = 0;
-    for (const { state, cues } of [1, 2, 3, 4].flatMap(fight)) {
-      const { charge } = doomOf(state).state;
+    for (const { state, cues } of [1, 2, 3].flatMap(fight)) {
+      const doom = doomOf(state);
+      const { charge } = doom.state;
       const [cue] = cues;
-      if (cue?.ticks !== 0 || cue.target.kind !== 'npc' || !charge || charge.kind === 'melee') continue;
-      if (charge.fireTick - state.currentTick - 1 > 9) {
-        if (cue.target.npcId !== DOOM_BOSS_ID) larvae++;
-      } else {
-        expect(cue.target.npcId).toBe(DOOM_BOSS_ID);
-        urgent++;
-      }
+      if (cue?.target.kind !== 'npc' || cue.target.npcId === DOOM_BOSS_ID || charge?.kind !== 'shield') continue;
+      const running = { ...charge, fireTick: state.currentTick + 1 + 9 };
+      const encounter = { ...doom, state: { ...doom.state, charge: running } };
+      const targets = (doomDelveCues({ ...state, encounter }) ?? []).map(({ target }) => target);
+      for (const target of targets) if (target.kind === 'npc') expect(target.npcId).toBe(DOOM_BOSS_ID);
+      larvae++;
     }
-    expect(larvae).toBeGreaterThan(0);
-    expect(urgent).toBeGreaterThan(0);
+    expect(larvae).toBeGreaterThan(3);
+  });
+
+  it('ask for one tick of walking at a time while he runs, as he breaks the rocks it goes round', () => {
+    let clicks = 0;
+    for (const { state, cues } of [1, 2, 3, 4].flatMap(fight)) {
+      const { eye, upcoming } = doomOf(state).visuals;
+      const nextRunTick = upcoming?.nextRunTick ?? state.currentTick;
+      const [cue] = cues;
+      if (!eye || nextRunTick > state.currentTick + 1 || cue?.ticks !== 0 || cue.target.kind !== 'tile') continue;
+      const [x, y] = cue.target.tile;
+      const [px, py] = state.playerPosition;
+      expect(Math.max(Math.abs(x - px), Math.abs(y - py))).toBeLessThanOrEqual(2);
+      clicks++;
+    }
+    expect(clicks).toBeGreaterThan(3);
   });
 
   describe('beside him', () => {
@@ -166,7 +179,13 @@ describe('the cues', () => {
           ? { ...npc, position: corner, attackTimer: { ...npc.attackTimer, nextAttackTick } }
           : npc,
       );
-      const [cue] = doomDelveCues({ ...state, npcs }) ?? [];
+      // Acid everywhere but beside him, so that only the tongue is worth stepping into it for.
+      const acid: [number, number][] = [];
+      for (let ax = 10; ax < 55; ax++)
+        for (let ay = 10; ay < 60; ay++) if (distanceToDoom([ax, ay], corner) >= 2) acid.push([ax, ay]);
+      const doom = doomOf(state);
+      const encounter = { ...doom, visuals: { ...doom.visuals, acid } };
+      const [cue] = doomDelveCues({ ...state, npcs, encounter }) ?? [];
       return { cue, away: cue?.target.kind === 'tile' ? distanceToDoom(cue.target.tile, corner) : 1 };
     }
 

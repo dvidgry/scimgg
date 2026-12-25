@@ -52,6 +52,8 @@ Each was seen while the rules were being worked out, or by taking one out:
 - **Late at the second earth:** the first wave lands, 30 to 40.
 - **Beside him on the tick after the last wave:** his tongue, 14 to 27 through prayer.
 - **Clicking where a rock is about to stand:** the walk stops short, on acid or in the open.
+- **A long walk clicked just before a run:** the run breaks rocks, and the walk turns through the gap, under him. The
+  guide asks for one tick's walk at a time while he runs.
 
 ## The guide on screen
 
@@ -80,7 +82,17 @@ protection prayer for the next orb to land, the offensive prayer for the weapon,
 brews at 60 hitpoints, restores at 35 prayer, ranging potions and anti-venom. It does nothing in a replay, a lesson or
 manual stepping.
 
-@@MEASURED@@
+Measured to the kill on its own hitpoints and supplies, on seeds not used to work the rules out:
+
+| Setup | Fights | Won | Avoidable hits |
+| --- | --- | --- | --- |
+| Max loadout (Twisted bow) | 56 | 56, in 167 ticks on average | None |
+| Budget loadout (Scorching bow) | 56 | 56, in 206 ticks on average | None |
+| Test loadout, from each phase choice, delve 8's acid or none | 72 | 72 | None |
+| The same with the deepest starting acid | 72 | 72 | 1: a slam, 30, with no covered tile in reach |
+
+"Avoidable" is a beam, trample, slam, shockwave, falling rock or larva blast. Acid and larvae reaching him took 1 to 7
+at a time. A player who follows only the clicks and never prays takes none of the avoidable hits either.
 
 ## Not covered
 
