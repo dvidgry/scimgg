@@ -8,9 +8,9 @@ import type { Coordinate } from '../../../types/simulation';
 import { PrayerType, type SimulationState } from '../../../types/simulation';
 import { type GuideTarget, nextGuideTarget } from '../../guideClicks';
 import { tileKey } from '../arena';
-import { DOOM_BOSS_ID } from '../constants';
+import { DOOM_BOSS_ID, DOOM_FLAT_PROJECTILE, DOOM_STANDARD_PROJECTILE } from '../constants';
 import { DOOM_PHASE_JUMPS } from '../controls';
-import { doomDelveInputs } from '../delveAutoplay';
+import { doomDelveInputs, nextDelvePrayer } from '../delveAutoplay';
 import { doomDelveCues } from '../delveGuide';
 import { DOOM_FIXTURE_ITEMS } from '../trace';
 import { avoidable, doomOf, newPlayer, play } from './delvePlayer';
@@ -106,6 +106,43 @@ describe('auto mode', () => {
     expect(marked).toBeGreaterThanOrEqual(15);
   });
 
+  it.each([1, 2, 3, 4])('prays in fight %i as a player could: against orbs in view, its mouse there first', (seed) => {
+    const player = newPlayer(seed, false);
+    /** By the tick each orb he fired lands: the cycle it was first drawn on. */
+    const drawnAt = new Map<number, number>();
+    let waitingOn: PrayerType | null = null;
+    let seen = 0;
+    let prayed = 0;
+    let foreseen = 0;
+    play(player, (state) => {
+      const { currentTick } = state;
+      const { state: doom, visuals } = doomOf(state);
+      const { lastAttack } = doom;
+      if (lastAttack?.launchTick === currentTick && (lastAttack.name === 'standard' || lastAttack.name === 'dash')) {
+        const { startCycles } = lastAttack.name === 'standard' ? DOOM_STANDARD_PROJECTILE : DOOM_FLAT_PROJECTILE;
+        drawnAt.set(lastAttack.impactTick, currentTick * 30 + startCycles);
+      }
+      for (const input of doomDelveInputs(state)) {
+        player.send(input);
+        if (input.type !== 'protect') continue;
+        prayed++;
+        if (input.prayer === waitingOn) foreseen++;
+        const orb = visuals.upcoming?.orbs.find(({ tick }) => tick > currentTick);
+        const drawn = drawnAt.get(orb?.tick ?? -1);
+        if (drawn !== undefined) {
+          seen++;
+          // Half a second of 20 ms cycles.
+          expect(currentTick * 30 - drawn).toBeGreaterThanOrEqual(25);
+        }
+        // None is thrown away on a rock about to switch it off.
+        expect(visuals.upcoming?.shatters.filter((tick) => tick > currentTick && tick < (orb?.tick ?? 0))).toEqual([]);
+      }
+      waitingOn = nextDelvePrayer(state);
+    });
+    expect(seen).toBeGreaterThan(5);
+    expect(foreseen / prayed).toBeGreaterThan(0.95);
+  });
+
   it('sends nothing that would undo itself or be called off', () => {
     const player = newPlayer(3, false);
     play(player, (state) => {
@@ -144,7 +181,8 @@ describe('auto mode, tick by tick', () => {
         { style: 'range', tick: now + 2 },
       ]),
     ).toEqual([PrayerType.ProtectMagic]);
-    expect(prayers([{ style: 'melee', tick: now + 3 }])).toEqual([PrayerType.ProtectMelee]);
+    expect(prayers([{ style: 'melee', tick: now + 2 }])).toEqual([PrayerType.ProtectMelee]);
+    expect(prayers([{ style: 'melee', tick: now + 3 }])).toEqual([]);
     expect(prayers([])).toEqual([]);
   });
 

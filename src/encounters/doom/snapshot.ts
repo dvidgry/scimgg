@@ -65,7 +65,8 @@ export interface DoomVisuals {
 
 /**
  * What is on its way, each on the tick it comes: for the Delve 8 Guide plugin (`delveGuide.ts`), which plans from
- * the published state alone. All of it is already on screen or follows from a fixed count, never a roll to come.
+ * the published state alone. All of it is already rolled or follows from a fixed count. A standard orb is listed as he
+ * attacks, before it is drawn: whatever reacts to one is to wait until a player could see it (`delveAutoplay.ts`).
  */
 export interface DoomUpcoming {
   /** Projectiles still to land, a thrown rock's own included (its launch shows the first one's style). */

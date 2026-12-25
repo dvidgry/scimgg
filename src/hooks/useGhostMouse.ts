@@ -32,8 +32,8 @@ export function useGhostMouse({
   const stateRef = useRef(simulationState);
   stateRef.current = simulationState;
 
-  const show = useCallback((inputs: readonly GodflyInput[], next: GuideTarget | null) => {
-    planRef.current = { clicks: inputs.map(controlOf), next: next && guideTarget(next) };
+  const show = useCallback((inputs: readonly GodflyInput[], next: GodflyInput | null) => {
+    planRef.current = { clicks: inputs.map(controlOf), next: next && controlOf(next) };
   }, []);
   const props = useMemo<GhostMouseProps>(() => {
     const middleOf = createPointerTargetResolver({

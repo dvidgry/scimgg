@@ -44,7 +44,7 @@ describe('useGhostMouse', () => {
     );
     const { show, props } = result.current;
     expect(props.getPlan()).toBeNull();
-    show([{ type: 'special' }], { kind: 'tile', tile: [31, 48] });
+    show([{ type: 'special' }], { type: 'click', target: { kind: 'tile', tile: [31, 48] } });
     const next = { kind: 'tile', tile: [31, 48] } as const;
     expect(props.getPlan()).toEqual({ clicks: [{ kind: 'special-attack', control: 'orb' }], next });
     // Beside its middle, clear of the countdown there.
