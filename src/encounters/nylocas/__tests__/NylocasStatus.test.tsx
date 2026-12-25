@@ -29,6 +29,7 @@ const room: NylocasPublicState = {
   marks: [],
   now: call,
   next: { ...call, weapon: 'sulphur', ticks: 4, wave: 13, lane: 'south', targets: 1, flicker: true },
+  cast: null,
   bots: [],
 };
 

@@ -3,11 +3,11 @@ import type { GhostMouseProps } from '../components/GhostMouse';
 import type { GhostMousePlan } from '../components/ghostMouseMotion';
 import type { TickProgressStore } from '../core/tickProgressStore';
 import type { GuideTarget } from '../encounters/guideClicks';
-import type { GodflyInput } from '../encounters/yamaP3/godflyAutoplay';
 import type { WorldToClient } from '../render/components/worldToClient';
 import type { PointerPanel, PointerTarget } from '../training/pointer';
 import type { SimulationState } from '../types/simulation';
 import { createPointerTargetResolver, displayedTickOf } from './trainingPointer';
+import type { GuideInput } from './useGuideAutoplay';
 
 interface UseGhostMouseParams {
   readonly worldToClient: () => WorldToClient | null;
@@ -19,6 +19,9 @@ interface UseGhostMouseParams {
 
 /** Off the middle of a tile or a target, where the guides count down to the click. */
 const BESIDE_COUNTDOWN = { x: 10, y: 8 };
+/** Nobody clicks the same pixel twice. Both keep a click on its target, and off the countdown. */
+const SCENE_SPREAD_PX = 5;
+const CONTROL_SPREAD_PX = 7;
 
 /** A guide's auto mode as a mouse: `show` each tick it plays, and mount `GhostMouse` with `props`. */
 export function useGhostMouse({
@@ -32,7 +35,7 @@ export function useGhostMouse({
   const stateRef = useRef(simulationState);
   stateRef.current = simulationState;
 
-  const show = useCallback((inputs: readonly GodflyInput[], next: GodflyInput | null) => {
+  const show = useCallback((inputs: readonly GuideInput[], next: GuideInput | null) => {
     planRef.current = { clicks: inputs.map(controlOf), next: next && controlOf(next) };
   }, []);
   const props = useMemo<GhostMouseProps>(() => {
@@ -56,16 +59,19 @@ export function useGhostMouse({
       },
       openPanel,
       tickMs,
+      spread: ({ kind }) => (kind === 'tile' || kind === 'npc' ? SCENE_SPREAD_PX : CONTROL_SPREAD_PX),
     };
   }, [worldToClient, tickProgress, openPanel, tickMs]);
   return { show, props };
 }
 
 /** The control a player would click to make `input`. */
-export function controlOf(input: GodflyInput): PointerTarget {
+export function controlOf(input: GuideInput): PointerTarget {
   switch (input.type) {
     case 'castMarkOfDarkness':
       return { kind: 'spell', panel: 'spellbook', spell: 'Mark of Darkness', on: null };
+    case 'cast':
+      return { kind: 'spell', panel: 'spellbook', spell: input.spell, on: null };
     case 'protect':
     case 'boost':
       return { kind: 'prayer', panel: 'prayer', prayer: input.prayer };

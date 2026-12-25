@@ -360,6 +360,8 @@ interface GamePanelProps {
   onMarkOfDarknessCast?: () => void;
   onDeathChargeCast?: () => void;
   onThrallCast?: (spellName: string) => void;
+  /** `choice`: the spellbook Spellbook Swap opens. */
+  onLunarCast?: (spellName: string, choice?: string) => void;
   onHomeTeleportCast?: () => void;
   inventory?: Inventory;
   inventoryPreviewResetToken?: number;
@@ -614,6 +616,7 @@ export const GamePanel: React.FC<GamePanelProps> = ({
   onMarkOfDarknessCast,
   onDeathChargeCast,
   onThrallCast,
+  onLunarCast,
   onHomeTeleportCast,
   inventory,
   inventoryPreviewResetToken,
@@ -1151,6 +1154,7 @@ export const GamePanel: React.FC<GamePanelProps> = ({
             onMarkOfDarknessCast={onMarkOfDarknessCast}
             onDeathChargeCast={onDeathChargeCast}
             onThrallCast={onThrallCast}
+            onLunarCast={onLunarCast}
             onHomeTeleportCast={onHomeTeleportCast}
             onReplayCursorClick={onReplayCursorClick}
             reorderMode={spellReordering}

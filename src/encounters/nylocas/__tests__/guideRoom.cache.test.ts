@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ObjTypeLoader } from '../../../rs/config/objtype/ObjTypeLoader';
 import { loadCacheLoaders, REAL_CACHE_TEST_TIMEOUT_MS, skipWithoutRealCache } from '../../../test/helpers/real-cache';
-import { playGuideRoom } from './guideRoom';
+import { NYLOCAS_WEAPONS } from '../arsenal';
+import { NYLOCAS_THRALL } from '../casts';
+import { nylocasOf, playGuideRoom } from './guideRoom';
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 /** Whole rooms, on a machine busy with the rest of the suite. */
@@ -12,6 +14,45 @@ describe.skipIf(skipWithoutRealCache('pinned'))("the Nylocas Guide's auto mode o
   beforeAll(async () => {
     ({ objTypeLoader } = await loadCacheLoaders('pinned'));
   }, REAL_CACHE_TEST_TIMEOUT_MS);
+
+  it.each([
+    'melee',
+    'range',
+  ] as const)('casts the spells as %s, and keeps the countdown to the next hit true', (role) => {
+    const casts: string[] = [];
+    let held = 0;
+    playGuideRoom(objTypeLoader, role, 1, (state, inputs) => {
+      for (const input of inputs) if (input.type === 'cast') casts.push(input.spell);
+      const { now } = nylocasOf(state);
+      // A swap holds the attack back, and the call after it must say so.
+      if (state.combatTimers.lunar?.swapBook && now) {
+        held++;
+        expect(state.currentTick + 1 + now.ticks).toBeGreaterThanOrEqual(state.playerNextAttackTick);
+      }
+    });
+    expect(casts.slice(0, 3)).toEqual(['Spellbook Swap', NYLOCAS_THRALL, 'Vengeance']);
+    expect(casts.filter((spell) => spell === 'Death Charge').length).toBeGreaterThan(0);
+    // Each swap was used for one Arceuus spell.
+    const swapped = casts.filter((spell) => spell === 'Spellbook Swap').length;
+    expect(casts.filter((spell) => spell === NYLOCAS_THRALL || spell === 'Death Charge')).toHaveLength(swapped);
+    expect(held).toBeGreaterThan(0);
+  });
+
+  it.each(SEEDS)('prefires 4 S big and 5 W big at the gate the first tick they can be hit, room %i', (seed) => {
+    const shots: { tick: number; tile: readonly number[]; weapon: number | null | undefined }[] = [];
+    let ready = 0;
+    playGuideRoom(objTypeLoader, 'melee', seed, (state) => {
+      const { currentTick: tick, playerNextAttackTick, playerPosition: tile, playerEquipment } = state;
+      if (playerNextAttackTick !== ready && tick > 0) shots.push({ tick, tile, weapon: playerEquipment.weapon });
+      ready = playerNextAttackTick;
+    });
+    // Wave n of the first five spawns on tick 4n.
+    const [south, west] = [17, 21].map((tick) => shots.find((shot) => shot.tick === tick));
+    expect(south).toMatchObject({ weapon: NYLOCAS_WEAPONS.ayak.itemId });
+    expect(south?.tile[1]).toBe(19);
+    expect(west).toMatchObject({ weapon: NYLOCAS_WEAPONS.bow.itemId });
+    expect(west?.tile[0]).toBe(26);
+  });
 
   it.each([
     ['melee', 'melee'],

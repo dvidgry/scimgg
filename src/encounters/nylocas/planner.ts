@@ -11,7 +11,7 @@ import {
 import { nyloStyleAtAge } from '../../npcs/nylocas/nylo';
 import type { Coordinate } from '../../types/simulation';
 import { killChance, NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
-import { NYLOCAS_CALLS, type NylocasCall } from './calls';
+import { isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
 import { isRoomFloor, NYLOCAS_ROOM } from './constants';
 import type { NylocasRole } from './controls';
 import { LAST_WAVE, NYLOCAS_WAVES, unstalledWaveTick } from './waves';
@@ -82,6 +82,8 @@ const EXPIRY_TICKS = 8;
 /** Ticks from an attack to its target being gone, with some to spare: past that, one that expires is gone sooner. */
 const LEFTOVER_TICKS = 8;
 const RUN_TILES = 2;
+/** The age at which one has left its lane: standing at the gate is over. */
+const IN_ROOM_AGE = 8;
 const HORIZON = 14;
 /** A call this old is over: whatever is left of it is fill. */
 const CALL_OVER_AGE = 34;
@@ -156,6 +158,7 @@ function firstReach(
   weapon: WeaponKey,
   floor: ReturnType<typeof floorSteps>,
   earliest: number,
+  gate?: number,
 ): Reach | null {
   const { style, range } = NYLOCAS_WEAPONS[weapon];
   for (let inTicks = Math.max(0, earliest, 1 - nylo.age); inTicks <= HORIZON; inTicks++) {
@@ -165,10 +168,17 @@ function firstReach(
     const position = positionIn(nylo, inTicks);
     for (const { tile, steps } of floor.values()) {
       if (steps > (inTicks + 1) * RUN_TILES) break;
+      if (gate !== undefined && nylo.age + inTicks < IN_ROOM_AGE && !isAtGate(tile, nylo.lane, gate)) continue;
       if (isInAttackRange(tile, position, nylo.size, range, true)) return { inTicks, tile };
     }
   }
   return null;
+}
+
+/** The floor's tiles `back` from `lane`'s gate, in line with it. */
+function isAtGate([x, y]: Coordinate, lane: NylocasLane, back: number): boolean {
+  if (lane === 'south') return y === NYLOCAS_ROOM.minY + back && (x === 31 || x === 32);
+  return x === (lane === 'east' ? NYLOCAS_ROOM.maxX - back : NYLOCAS_ROOM.minX + back) && (y === 24 || y === 25);
 }
 
 const AREA_WEAPONS: ReadonlySet<WeaponKey> = new Set(['scythe', 'chin', 'barrage']);
@@ -261,6 +271,14 @@ function freeAfter(hit: Pick<PlannedHit, 'weapon' | 'inTicks' | 'tile'>, to: Coo
 }
 
 export function planHits(agent: PlanAgent, room: PlanRoom): Plan {
+  const { first, next } = planBoth(agent, room);
+  // The one after cannot come before the first is made and the weapon ready again.
+  return first && next
+    ? { first, next: { ...next, inTicks: Math.max(next.inTicks, freeAfter(first, next.tile)) } }
+    : { first, next };
+}
+
+function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   const floor = floorSteps(agent.tile);
   const alive = room.nylos.filter((nylo) => nylo.hp > 0 && !agent.locked.has(nylo.id));
   const hit = (nylo: PlannedNylo, weapon: WeaponKey, reach: Reach, call: NylocasCall | null): PlannedHit => {
@@ -295,23 +313,24 @@ export function planHits(agent: PlanAgent, room: PlanRoom): Plan {
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
       if (call.hits !== undefined && (agent.spent.get(nylo.id) ?? 0) >= call.hits) continue;
-      const reach = firstReach(nylo, call.weapon, floor, Math.max(agent.cooldown, call.from - nylo.age));
+      const reach = firstReach(nylo, call.weapon, floor, Math.max(agent.cooldown, call.from - nylo.age), call.gate);
       if (reach && (!best || reach.inTicks < best.inTicks)) best = hit(nylo, call.weapon, reach, call);
     }
     if (best) calls.push(best);
   }
   calls.sort((a, b) => a.inTicks - b.inTicks);
-  // A call held for a set age is an appointment: nothing is started that would make it late.
-  const appointment = calls.find(({ call }) => call !== null && call.from >= APPOINTMENT_AGE);
+  // A prefire or a call held for a set age is an appointment: nothing is started that would make it late.
+  const isPrefire = ({ call, targetId }: PlannedHit) => call?.prefire === true && !agent.spent.get(targetId);
+  const appointment = calls.find((one) => isPrefire(one) || (one.call !== null && one.call.from >= APPOINTMENT_AGE));
+  const latest = appointment ? appointment.inTicks + (isPrefire(appointment) ? 0 : LATE_TICKS) : 0;
   const due =
-    calls[0] && appointment && freeAfter(calls[0], appointment.tile) > appointment.inTicks + LATE_TICKS
-      ? appointment
-      : (calls[0] ?? null);
+    calls[0] && appointment && freeAfter(calls[0], appointment.tile) > latest ? appointment : (calls[0] ?? null);
+  const fillBy = due === null ? 0 : due.inTicks + (isPrefire(due) ? 0 : LATE_TICKS);
   const later = calls.find((candidate) => due !== null && candidate.targetId !== due.targetId) ?? null;
   if (due !== null && due.inTicks <= agent.cooldown) return { first: due, next: later };
 
   const open = alive.filter(
-    (nylo) => nylo.age >= 0 && !called.has(nylo.id) && !calls.some((c) => c.targetId === nylo.id),
+    (nylo) => nylo.age >= 0 && !isIgnored(nylo) && !called.has(nylo.id) && !calls.some((c) => c.targetId === nylo.id),
   );
   const pick = (from: readonly PlannedNylo[]): PlannedHit | null =>
     fillHits(from, agent.tile, agent.cooldown)[0]?.planned ?? null;
@@ -327,7 +346,7 @@ export function planHits(agent: PlanAgent, room: PlanRoom): Plan {
         for (const weapon of FILL_WEAPONS[agent.role][style]) {
           const reach = firstReach(nylo, weapon, steps, cooldown);
           if (!reach) continue;
-          if (due !== null && freeAfter({ weapon, ...reach }, due.tile) > due.inTicks + LATE_TICKS) continue;
+          if (due !== null && freeAfter({ weapon, ...reach }, due.tile) > fillBy) continue;
           const planned = hit(nylo, weapon, reach, null);
           const kills = planned.npcIds.reduce((sum, id, place) => {
             const other = from.find((one) => one.id === id);

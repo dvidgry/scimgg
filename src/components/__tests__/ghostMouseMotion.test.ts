@@ -48,12 +48,12 @@ describe('GhostMouseMotion', () => {
   };
 
   /** Plays `plan` for a tick. */
-  function play(plan: GhostMousePlan, ms = TICK, tickMs = TICK) {
+  function play(plan: GhostMousePlan, ms = TICK, tickMs = TICK, spread = 0) {
     const presses: (GhostMousePress & { at: number })[] = [];
     const path: (Point | null)[] = [];
     const start = now;
     for (; now < start + ms; now += FRAME) {
-      const frame = motion.frame(plan, now, { resolve, openPanel: open, tickMs });
+      const frame = motion.frame(plan, now, { resolve, openPanel: open, tickMs, spread: () => spread });
       presses.push(...frame.presses.map((press) => ({ ...press, at: now - start })));
       path.push(frame.position);
     }
@@ -133,6 +133,34 @@ describe('GhostMouseMotion', () => {
     const { path, end } = play({ clicks: [], next: OTHER_TILE }, 2 * TICK);
     expect(path[0]).toEqual(midway);
     expect(end).toEqual({ x: 100, y: 600 });
+  });
+
+  it('swings a little to the side over a long move, slowing onto the target', () => {
+    const swings = Array.from({ length: 6 }, (_, at) => {
+      const [from, to] = at % 2 === 0 ? [HAND, TILE] : [TILE, HAND];
+      play({ clicks: [], next: from }, 2 * TICK);
+      const { path } = play({ clicks: [], next: to }, 2 * TICK);
+      const [a, b] = [places.get(from)!, places.get(to)!];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      expect(path.at(-1)).toEqual(b);
+      const moving = path.filter((point) => point && (point.x !== b.x || point.y !== b.y)) as Point[];
+      const gone = moving.map((point) => Math.hypot(point.x - a.x, point.y - a.y) / length);
+      expect(gone[Math.floor(gone.length / 2)]).toBeGreaterThan(0.55);
+      return Math.max(...moving.map((p) => Math.abs((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / length));
+    });
+    expect(Math.max(...swings)).toBeGreaterThan(8);
+    expect(Math.max(...swings)).toBeLessThanOrEqual(45);
+    expect(new Set(swings.map(Math.round)).size).toBeGreaterThan(2);
+  });
+
+  it('clicks a different spot on a target each time, no further off than its spread', () => {
+    const spots = Array.from({ length: 5 }, () => {
+      play({ clicks: [], next: TILE }, 2 * TICK, TICK, 6);
+      const [press] = play({ clicks: [HAND], next: null }, TICK, TICK, 6).presses;
+      return Math.hypot(press.x - 300, press.y - 200);
+    });
+    expect(Math.max(...spots)).toBeLessThanOrEqual(6);
+    expect(new Set(spots).size).toBe(5);
   });
 
   it('stays on a target the camera moves', () => {

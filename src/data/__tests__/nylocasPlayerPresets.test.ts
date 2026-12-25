@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { hasRune } from '../../core/combat/runeAvailability';
+import { canCastSpell, hasRune } from '../../core/combat/runeAvailability';
 import { NYLOCAS_KIND } from '../../encounters/catalog';
 import { NYLOCAS_WEAPONS } from '../../encounters/nylocas/arsenal';
 import { NYLOCAS_CALLS } from '../../encounters/nylocas/calls';
+import { NYLOCAS_THRALL } from '../../encounters/nylocas/casts';
 import { NYLOCAS_ROLES } from '../../encounters/nylocas/controls';
 import { getDefaultLoadout } from '../../hooks/encounterLoadoutStorage';
 import { findEquipmentCatalogItem } from '../equipmentCatalog';
 import { isVerifiedEquipmentPiece } from '../equipmentSupport';
 import { findInventoryItem } from '../inventoryItemCatalog';
 import { EQUIPMENT_PRESETS } from '../playerPresets';
-import { RUNE } from '../spellRunes';
+import { DEATH_CHARGE_SPELL, RUNE, SPELLBOOK_SWAP_SPELL, VENGEANCE_OTHER_SPELL, VENGEANCE_SPELL } from '../spellRunes';
 
 const presets = EQUIPMENT_PRESETS[NYLOCAS_KIND];
 const SETS = [...NYLOCAS_ROLES, 'meleeTorva'] as const;
@@ -64,9 +65,18 @@ describe('the Nylocas loadouts', () => {
     expect(presets[role].inventory.filter((item) => item === null)).toHaveLength(1);
   });
 
-  it.each(['melee', 'range', 'meleeTorva'] as const)('%s carries the runes for a greater thrall', (role) => {
+  it.each(['melee', 'range', 'meleeTorva'] as const)('%s can cast the Lunar spells and what they swap for', (role) => {
     const { equipment, inventory, supplies } = presets[role];
-    const ctx = { equipment, inventory, runePouch: supplies?.runePouch ?? null };
-    for (const rune of [RUNE.fire, RUNE.blood, RUNE.cosmic]) expect(hasRune(rune, ctx)).toBe(true);
+    const ctx = { equipment, inventory, runePouch: supplies?.runePouch ?? null, magicLevel: 99 };
+    expect(supplies?.spellbook).toBe('lunar');
+    for (const spell of [
+      VENGEANCE_SPELL,
+      VENGEANCE_OTHER_SPELL,
+      SPELLBOOK_SWAP_SPELL,
+      DEATH_CHARGE_SPELL,
+      NYLOCAS_THRALL,
+    ]) {
+      expect(canCastSpell(spell, ctx), spell).toBe(true);
+    }
   });
 });

@@ -247,6 +247,7 @@ export function pointerTarget(input: TakeInput, before: ActorFrame | null): Poin
     case 'castDeathCharge':
       return { kind: 'spell', panel: 'spellbook', spell: 'Death Charge', on: null };
     case 'castThrall':
+    case 'castLunar':
       return { kind: 'spell', panel: 'spellbook', spell: action.spellName, on: null };
     case 'manualCast':
       return { kind: 'spell', panel: 'spellbook', spell: action.spellName, on: action.targetId };

@@ -207,6 +207,42 @@ export function selectInfoboxes(state: SimulationState, settings?: InfoBoxSettin
     });
   }
 
+  const { lunar } = state.combatTimers;
+  const lunarIcons = '/assets/ui/packs/pack-vanilla/spells/lunar_spell';
+  if (lunar?.vengeance) {
+    infoboxes.push({
+      id: 'vengeance',
+      spriteUrl: `${lunarIcons}/vengeance.png`,
+      text: '',
+      tooltipTitle: 'Vengeance',
+      tooltipDetail: 'The next hit you take rebounds 75% of its damage',
+    });
+  }
+  if (lunar && lunar.vengeanceCooldownTicks > 0) {
+    const cooldownText = formatTicksToClock(lunar.vengeanceCooldownTicks);
+    infoboxes.push({
+      id: 'vengeance-cooldown',
+      spriteUrl: `${lunarIcons}/vengeance_disabled.png`,
+      text: cooldownText,
+      ticksRemaining: lunar.vengeanceCooldownTicks,
+      sampledAtTick: state.currentTick,
+      tooltipTitle: 'Vengeance',
+      tooltipDetail: `Can be recast in ${cooldownText}`,
+    });
+  }
+  if (lunar?.swapBook) {
+    const swapText = formatTicksToClock(lunar.swapTicks);
+    infoboxes.push({
+      id: 'spellbook-swap',
+      spriteUrl: `${lunarIcons}/spellbook_swap.png`,
+      text: swapText,
+      ticksRemaining: lunar.swapTicks,
+      sampledAtTick: state.currentTick,
+      tooltipTitle: 'Spellbook Swap',
+      tooltipDetail: `One spell from this book, within ${swapText}`,
+    });
+  }
+
   // One box at a time, as RuneLite's timers plugin shows them (`TimersAndBuffsPlugin`, ANTIVENOM and
   // ANTIPOISON): anti-venom while venom is blocked, counting down to the cutoff, then antipoison.
   if (state.poisonVarp < VENOM_IMMUNITY_CUTOFF) {

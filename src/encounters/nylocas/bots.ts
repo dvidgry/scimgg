@@ -16,6 +16,9 @@ export interface BotState {
   path: readonly Coordinate[];
   attack: { readonly weapon: WeaponKey; readonly targetId: string } | null;
   weapon: WeaponKey;
+  /** Its next damaging hit rebounds. */
+  vengeance: boolean;
+  vengeanceReadyTick: number;
 }
 
 export type BotActor = DefinedNpcActor<BotState>;
@@ -31,6 +34,9 @@ export const BOT_STARTS: Readonly<Record<NylocasRole, Coordinate>> = {
   range: [30, 24],
   mage: [33, 24],
 };
+
+/** The method's damage dealers are on the Lunar spellbook, the mage on Ancient Magicks. */
+export const LUNAR_ROLES: ReadonlySet<NylocasRole> = new Set(['melee', 'range']);
 
 const FIRST_WEAPON: Readonly<Record<NylocasRole, WeaponKey>> = { melee: 'scythe', range: 'bow', mage: 'ayak' };
 
@@ -71,7 +77,17 @@ export function createBot(role: NylocasRole): BotActor {
         animations: { idle: null, walk: null, run: null, attack: null, death: null },
       },
     },
-    { role, nextAttackTick: 0, spent: new Map(), goal: null, path: [], attack: null, weapon: FIRST_WEAPON[role] },
+    {
+      role,
+      nextAttackTick: 0,
+      spent: new Map(),
+      goal: null,
+      path: [],
+      attack: null,
+      weapon: FIRST_WEAPON[role],
+      vengeance: false,
+      vengeanceReadyTick: 0,
+    },
   );
 }
 

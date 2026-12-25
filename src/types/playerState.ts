@@ -1,3 +1,4 @@
+import type { LunarTimers } from '../core/combat/lunarSpells';
 export interface PlayerStats {
   attack: StatLevel;
   strength: StatLevel;
@@ -243,6 +244,8 @@ export interface CombatTimers {
   deathChargeActiveTicks: number;
   /** Kills the live cast can still pay out on: 1 normally, 2 with the rite. */
   deathChargeProcsRemaining: number;
+  /** Vengeance and Spellbook Swap, once the player has cast one. */
+  lunar?: LunarTimers;
   /** Next tick when boosts decay. Base 100-tick cycle, pushed out 50 once by a qualified Preserve. */
   statBoostDecayTick: number;
   /**

@@ -9,6 +9,7 @@ import { useSettingsContext } from '../contexts/SettingsContext';
 import { useSimulationContext } from '../contexts/SimulationContext';
 import { WorkspacePortal } from '../contexts/WorkspaceDockContext';
 import { isNpcTargetable } from '../core/actors/NpcActor';
+import { openSpellbook } from '../core/combat/lunarSpells';
 import { soulreaperDisplayedStacks } from '../core/combat/player/soulreaper';
 import { getArenaBounds, SIMULATION_START_TICK } from '../core/constants';
 import type { EncounterCommand } from '../core/encounters/commands';
@@ -605,6 +606,8 @@ export interface GridProps {
   onMarkOfDarknessCast?: () => void;
   onDeathChargeCast?: () => void;
   onThrallCast?: (spellName: string) => void;
+  /** `choice`: the spellbook Spellbook Swap opens. */
+  onLunarCast?: (spellName: string, choice?: string) => void;
   onRunToggle: () => void;
   onSpecialAttackToggle: () => void;
   onAttackStyleChange?: (index: number) => void;
@@ -1474,6 +1477,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     onMarkOfDarknessCast,
     onDeathChargeCast,
     onThrallCast,
+    onLunarCast,
     onRunToggle,
     onSpecialAttackToggle,
     onAttackStyleChange,
@@ -3918,6 +3922,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         onMarkOfDarknessCast={onMarkOfDarknessCast}
                         onDeathChargeCast={onDeathChargeCast}
                         onThrallCast={onThrallCast}
+                        onLunarCast={onLunarCast}
                         onHomeTeleportCast={encounterKind !== 'lobby' ? onReturnToLobby : undefined}
                         inventory={inventory}
                         inventoryPreviewResetToken={inventoryPreviewResetToken}
@@ -3956,7 +3961,10 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         mobileHotkeys={mobileHotkeys}
                         mobileHotkeysOpenOnLeft={mobileHotkeysOpenOnLeft}
                         onAttackStyleChange={onAttackStyleChange}
-                        spellbook={simulationState.playerCombatSupplies.spellbook}
+                        spellbook={openSpellbook(
+                          simulationState.playerCombatSupplies.spellbook,
+                          simulationState.combatTimers,
+                        )}
                         onSelectedSpellChange={onSelectedSpellChange}
                         armedSpell={armedSpell}
                         onArmSpell={onArmSpell}

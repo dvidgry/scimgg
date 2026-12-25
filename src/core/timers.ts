@@ -15,6 +15,7 @@ import {
 } from '../types/playerState';
 import type { PrayerState } from '../types/simulation';
 import { PRAYER_DRAIN_EFFECTS, PrayerType } from '../types/simulation';
+import { tickLunar } from './combat/lunarSpells';
 import type { EncounterPrayerDrainParams } from './encounters/types';
 import { VENOM_THRESHOLD, venomDamage } from './poison';
 
@@ -196,6 +197,7 @@ export function tickCombatTimers(timers: CombatTimers): CombatTimers {
     deathChargeCooldownTicks: decrementTimer(timers.deathChargeCooldownTicks),
     resurrectCooldownTicks: decrementTimer(timers.resurrectCooldownTicks),
     ...expireDeathCharge(timers),
+    ...(timers.lunar ? { lunar: tickLunar(timers.lunar) } : {}),
   };
 }
 

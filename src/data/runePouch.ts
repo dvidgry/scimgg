@@ -80,6 +80,7 @@ export const RUNE_GROUPS: readonly [RuneGroup, RuneGroup, RuneGroup] = [
     RUNE.chaos,
     RUNE.nature,
     RUNE.law,
+    RUNE.astral,
     RUNE.death,
     RUNE.blood,
     RUNE.soul,

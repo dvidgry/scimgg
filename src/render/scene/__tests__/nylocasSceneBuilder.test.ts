@@ -71,6 +71,7 @@ describe("the bots' bodies", () => {
     weapon: 'ayak',
     targetId: 'nylo-1',
     attackedId: 'nylo-1',
+    vengeance: false,
   };
   const state = (tick: number, bots: readonly NylocasBotState[]) =>
     ({

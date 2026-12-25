@@ -87,6 +87,7 @@ import { TickProgressStore } from './core/tickProgressStore';
 import { encounterPluginOptions, isEncounterPluginShown } from './data/encounterPlugins';
 import { exportInventorySetup } from './data/inventorySetupIO';
 import { getLinePresetsForEncounter } from './data/linePackPresets';
+import { DEATH_CHARGE_SPELL, isLunarSpell } from './data/spellRunes';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
 import { doomDelveInputs, nextDelvePrayer } from './encounters/doom/delveAutoplay';
@@ -100,7 +101,7 @@ import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
 import { encounterControlsForKind } from './encounters/modules';
-import { nylocasGuideCues, nylocasGuideInputs } from './encounters/nylocas/nylocasAutoplay';
+import { type NylocasGuideInput, nextNylocasInput, nylocasGuideInputs } from './encounters/nylocas/nylocasAutoplay';
 import { EncounterRunPrompt, encounterModifierPresentation } from './encounters/practiceChrome';
 import { encounterRegistry } from './encounters/registry';
 import { composeRouteQuery, encounterRouteMechanics, hasEncounterRouteQuery } from './encounters/routeQuery';
@@ -1265,6 +1266,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     handleMarkOfDarknessCast,
     handleDeathChargeCast,
     handleThrallCast,
+    handleLunarCast,
     handleQuickPrayerToggle,
     handleBoostPrayerChange,
     handleIndependentPrayerChange,
@@ -2066,14 +2068,21 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     onPrayerChange: handlePrayerChange,
     onBoostPrayerChange: handleBoostPrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
+    onCast: (spell, choice) => {
+      if (isLunarSpell(spell)) handleLunarCast(spell, choice);
+      else if (spell === DEATH_CHARGE_SPELL) handleDeathChargeCast();
+      else handleThrallCast(spell);
+    },
     onPlayed: (inputs) => {
+      if (showNylocasGuide) {
+        ghostMouse.show(inputs, nextNylocasInput(simulationState, inputs as readonly NylocasGuideInput[]));
+        return;
+      }
       const cues = showDoomDelveGuide
         ? doomDelveCues(simulationState)
         : showOlmGuide
           ? shownOlmGuide(simulationState)?.cues
-          : showNylocasGuide
-            ? nylocasGuideCues(simulationState)
-            : yamaGodflyCues(simulationState);
+          : yamaGodflyCues(simulationState);
       const prayer = showDoomDelveGuide ? nextDelvePrayer(simulationState) : null;
       const target = nextGuideTarget(cues);
       ghostMouse.show(inputs, prayer !== null ? { type: 'protect', prayer } : target && { type: 'click', target });
@@ -3509,6 +3518,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             handleMarkOfDarknessCast,
                             handleDeathChargeCast,
                             handleThrallCast,
+                            handleLunarCast,
                             handleMechanicsConfigChange,
                             setupContext: activeSetupContext,
                             handleQuickPrayerToggle: () => handleQuickPrayerOrbToggle(),

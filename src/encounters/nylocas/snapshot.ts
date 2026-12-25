@@ -1,6 +1,7 @@
 import type { NylocasLane } from '../../npcs/nylocas/constants';
 import type { Coordinate } from '../../types/simulation';
 import type { WeaponKey } from './arsenal';
+import type { NylocasCast } from './casts';
 import type { NylocasRole } from './controls';
 
 /** What the player should do about one Nylocas. */
@@ -50,6 +51,7 @@ export interface NylocasBotState {
   /** The weapon in its hands. */
   readonly weapon: WeaponKey;
   readonly targetId: string | null;
+  readonly vengeance: boolean;
   /** What it attacked this tick. */
   readonly attackedId: string | null;
 }
@@ -70,6 +72,7 @@ export interface NylocasPublicState {
   readonly marks: readonly NylocasMark[];
   readonly now: NylocasNextCall | null;
   readonly next: NylocasNextCall | null;
+  readonly cast: NylocasCast | null;
   readonly bots: readonly NylocasBotState[];
 }
 

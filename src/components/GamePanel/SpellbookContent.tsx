@@ -1,16 +1,22 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SWAPPABLE_SPELLBOOKS } from '../../core/combat/lunarSpells';
 import type { SpellCastContext } from '../../core/combat/runeAvailability';
 import type { ReplayClickType } from '../../core/ReplayRecorder';
 import { getThrallVariant } from '../../core/thralls/thrallData';
-import { DEATH_CHARGE_SPELL, MARK_OF_DARKNESS_SPELL } from '../../data/spellRunes';
+import { DEATH_CHARGE_SPELL, isLunarSpell, MARK_OF_DARKNESS_SPELL, SPELLBOOK_SWAP_SPELL } from '../../data/spellRunes';
 import { useRafDrag } from '../../hooks/useRafDrag';
 import { THEME } from '../../theme';
 import type { SpellFilterOptions } from '../../types/panelFilters';
 import { ALL_SPELL_CATEGORIES, type SpellCategory } from '../../types/panelFilters';
 import type { SpellbookType } from '../../types/spellbook';
 import { unstretchedClientPoint } from '../../util/viewportBounds';
-import { buildSpellContextMenu, buildSpellReorderContextMenu, useContextMenu } from '../ContextMenu';
+import {
+  buildSpellContextMenu,
+  buildSpellReorderContextMenu,
+  type ContextMenuContent,
+  useContextMenu,
+} from '../ContextMenu';
 import { NineSliceBg } from '../NineSliceBg';
 import { PixelSprite } from '../PixelSprite';
 import { type LayerSprite, PixelSpriteLayer } from '../PixelSpriteLayer';
@@ -37,6 +43,8 @@ interface SpellbookContentProps {
   onHomeTeleportCast?: () => void;
   onDeathChargeCast?: () => void;
   onThrallCast?: (spellName: string) => void;
+  /** `choice`: the spellbook Spellbook Swap opens. */
+  onLunarCast?: (spellName: string, choice?: string) => void;
   onReplayCursorClick?: (clientX: number, clientY: number, type: ReplayClickType, nowMs?: number) => void;
   /**
    * Runes/gear the player has right now. Drives the grayed-out icon variant for
@@ -143,6 +151,7 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
   onHomeTeleportCast,
   onDeathChargeCast,
   onThrallCast,
+  onLunarCast,
   onReplayCursorClick,
   runeContext,
   armedSpell = null,
@@ -165,7 +174,7 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
 }) => {
   const { bindTooltip } = useTooltip();
   const uiScale = usePanelContentScale();
-  const { bindContextMenu } = useContextMenu();
+  const { bindContextMenu, showContextMenu } = useContextMenu();
   const def = SPELLBOOKS[spellbook];
 
   const [dragState, setDragState] = useState<DragState | null>(null);
@@ -212,6 +221,20 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
   onDeathChargeCastRef.current = onDeathChargeCast;
   const onThrallCastRef = useRef(onThrallCast);
   onThrallCastRef.current = onThrallCast;
+  const onLunarCastRef = useRef(onLunarCast);
+  onLunarCastRef.current = onLunarCast;
+  /** The game asks which book; so does this menu, on either button. */
+  const swapMenu = (): ContextMenuContent => ({
+    entries: [
+      ...SWAPPABLE_SPELLBOOKS.map((book) => ({
+        action: 'Swap to',
+        target: `${book[0].toUpperCase()}${book.slice(1)}`,
+        onClick: () => onLunarCastRef.current?.(SPELLBOOK_SWAP_SPELL, book),
+      })),
+      { action: 'Cancel' },
+    ],
+  });
+  const openSwapMenu = (clientX: number, clientY: number) => showContextMenu(swapMenu(), clientX, clientY);
   const spellbookRef = useRef(spellbook);
   spellbookRef.current = spellbook;
   const runeContextRef = useRef(runeContext);
@@ -345,6 +368,10 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
             onDeathChargeCastRef.current?.();
           } else if (getThrallVariant(clickedSlot.label)) {
             onThrallCastRef.current?.(clickedSlot.label);
+          } else if (clickedSlot.label === SPELLBOOK_SWAP_SPELL) {
+            openSwapMenu(clientX, clientY);
+          } else if (isLunarSpell(clickedSlot.label)) {
+            onLunarCastRef.current?.(clickedSlot.label);
           } else if (clickedSlot.icon === 'home_teleport') {
             onHomeTeleportCastRef.current?.();
           }
@@ -505,7 +532,12 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
             const isHomeTeleport = slot.icon === 'home_teleport';
             const isThrall = getThrallVariant(slot.label) !== null;
             const isCastable =
-              isHomeTeleport || slot.label === MARK_OF_DARKNESS_SPELL || slot.label === DEATH_CHARGE_SPELL || isThrall;
+              isHomeTeleport ||
+              slot.label === MARK_OF_DARKNESS_SPELL ||
+              slot.label === DEATH_CHARGE_SPELL ||
+              isThrall ||
+              isLunarSpell(slot.label);
+            const isSwap = slot.label === SPELLBOOK_SWAP_SPELL;
             const enabled = isSpellSlotEnabled(slot, runeContext);
             // Spells that resolve on the caster and so need no target, unlike a combat spell,
             // which is only ARMED by a click and waits for one.
@@ -524,7 +556,9 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
                     ? onDeathChargeCast
                     : isThrall && onThrallCast
                       ? () => onThrallCast(slot.label)
-                      : undefined;
+                      : isLunarSpell(slot.label) && !isSwap && onLunarCast
+                        ? () => onLunarCast(slot.label)
+                        : undefined;
             const isManualCastable = !isCastable && enabled && slot.category === 'combat';
             const isArmed = armedSpell === slot.label;
 
@@ -549,6 +583,8 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
                   onToggleHidden: () => onToggleHidden(spellbook, slot.icon),
                 });
               }
+
+              if (isSwap && enabled) return swapMenu();
 
               if (isCastable) {
                 const castAction = isHomeTeleport ? 'Teleport to Lobby' : 'Cast';
@@ -579,7 +615,10 @@ export const SpellbookContent: React.FC<SpellbookContentProps> = ({
                   contextMenuProps.onMouseDown(e);
                   if (e.button === 0) {
                     handleMouseDown(e, index);
-                    if (!reorderMode && !isHomeTeleport && selfCast) {
+                    if (!reorderMode && isSwap && enabled) {
+                      openSwapMenu(e.clientX, e.clientY);
+                      onReplayCursorClick?.(e.clientX, e.clientY, 'yellow', e.timeStamp);
+                    } else if (!reorderMode && !isHomeTeleport && selfCast) {
                       selfCast();
                       onReplayCursorClick?.(e.clientX, e.clientY, 'yellow', e.timeStamp);
                     } else if (!reorderMode && isManualCastable && onArmSpell) {

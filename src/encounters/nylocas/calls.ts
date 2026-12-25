@@ -1,4 +1,4 @@
-import type { NylocasLane } from '../../npcs/nylocas/constants';
+import type { NylocasLane, NylocasStyle } from '../../npcs/nylocas/constants';
 import type { WeaponKey } from './arsenal';
 import type { NylocasRole } from './controls';
 
@@ -12,6 +12,10 @@ export interface NylocasCall {
   readonly from: number;
   /** The most attacks to spend on it; absent, until it is dead. */
   readonly hits?: number;
+  /** A prefire: made the first tick it can be, with nothing started before it that would make it late. */
+  readonly prefire?: true;
+  /** Stand this many tiles into the room from its lane's gate; 0 is the tile touching the gate. Absent, anywhere in range. */
+  readonly gate?: number;
   /** Made only with fewer than this many alive: it adds two splits, and a fuller room has no space for them. */
   readonly under?: number;
 }
@@ -20,7 +24,7 @@ const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W:
 
 /**
  * `wave lane size weapon`, in the order the method gives them, then `@n` for a least age, `xn` for a most number of
- * attacks and `<n` for a room with fewer than n alive. Between two that are ready at once, the earlier line wins.
+ * attacks, `<n` for a room with fewer than n alive, `!` for a prefire and `gn` to stand n tiles in from the gate. Between two that are ready at once, the earlier line wins.
  */
 function parseCalls(lines: string): readonly NylocasCall[] {
   return lines
@@ -30,6 +34,7 @@ function parseCalls(lines: string): readonly NylocasCall[] {
     .map((text) => {
       const [wave, lane, size, weapon, ...limits] = text.trim().split(' ');
       const hits = limits.find((limit) => limit.startsWith('x'));
+      const gate = limits.find((limit) => limit.startsWith('g'));
       const under = limits.find((limit) => limit.startsWith('<'));
       return {
         wave: Number(wave),
@@ -39,6 +44,8 @@ function parseCalls(lines: string): readonly NylocasCall[] {
         from: Number(limits.find((limit) => limit.startsWith('@'))?.slice(1) ?? 0),
         ...(hits ? { hits: Number(hits.slice(1)) } : {}),
         ...(under ? { under: Number(under.slice(1)) } : {}),
+        ...(limits.includes('!') ? { prefire: true as const } : {}),
+        ...(gate ? { gate: Number(gate.slice(1)) } : {}),
       };
     });
 }
@@ -46,9 +53,9 @@ function parseCalls(lines: string): readonly NylocasCall[] {
 export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>> = {
   melee: parseCalls(`
     1 S small ayak, 1 E small sulphur x1
-    4 S big ayak
-    5 W big bow x1, 2 S small sulphur x1, 5 S small sulphur
-    6 E big scythe
+    4 S big ayak ! g0
+    5 W big bow x1 ! g0, 2 S small sulphur x1, 5 S small sulphur
+    6 E big scythe !
     7 E small sulphur
     8 S small sulphur
     9 W small sulphur
@@ -58,26 +65,26 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     14 W small sulphur
     13 E big scythe @24, 15 W small sulphur
     19 W big ayak @2
-    20 E big scythe
+    20 E big scythe !
     21 S small scythe
     22 S small pipe x1, 22 S small sulphur
-    23 E big ayak x1
-    24 E big scythe
+    23 E big ayak x1 !
+    24 E big scythe !
     24 W big scythe
     25 W big scythe
     26 S big scythe @10
-    29 S big scythe, 29 E small sulphur
+    29 S big scythe !, 29 E small sulphur
     30 S small sulphur`),
   range: parseCalls(`
     1 W small bow
     2 E small bow
     3 S small bow
-    4 W small pipe, 5 W big bow
+    4 W small pipe, 5 W big bow g0
     6 S small chin, 7 S big bow
-    8 W big ayak
-    9 W big bow, 8 E small pipe
+    8 W big ayak g1
+    9 W big bow g1, 8 E small pipe
     10 W small chin, 10 S small chin
-    11 W big ayak
+    11 W big ayak ! g1
     12 W small scythe
     13 W small pipe, 13 S small pipe
     14 S small pipe, 14 E big pipe @15
@@ -87,9 +94,9 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     20 W big bow
     21 E small chin
     22 W big bow
-    23 S big bow, 23 W small pipe
+    23 S big bow !, 23 W small pipe
     24 W big bow
-    25 S big bow
+    25 S big bow !
     27 S big bow
     29 W small pipe
     30 W big pipe, 30 S small chin
@@ -97,7 +104,7 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
   mage: parseCalls(`
     1 S small ayak
     3 E small ayak
-    4 S big ayak
+    4 S big ayak ! g0
     5 E small ayak
     6 W small ayak, 7 S big bow, 7 S small ayak
     8 W big ayak
@@ -122,3 +129,19 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     30 E big ayak
     31 E small ayak`),
 };
+
+/**
+ * Left alone once they are in the room: "These will ALWAYS expire" (Menace). They are the wave 1 and 2 mages and the wave
+ * 3 and 4 melees, on the north-east pillar.
+ */
+export function isIgnored({ wave, split, styles: [style], size }: IgnoredNylo): boolean {
+  if (split || size === 2) return false;
+  return style === 'mage' ? wave <= 2 : style === 'melee' && (wave === 3 || wave === 4);
+}
+
+interface IgnoredNylo {
+  readonly wave: number;
+  readonly size: 1 | 2;
+  readonly split: boolean;
+  readonly styles: readonly NylocasStyle[];
+}

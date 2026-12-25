@@ -3,6 +3,15 @@ import type { NpcActor } from '../../core/actors/NpcActor';
 import type { PlayerActor } from '../../core/actors/PlayerActor';
 import type { ArenaConfig } from '../../core/arena/ArenaConfig';
 import type { DamageType } from '../../core/combat/attackTypes';
+import {
+  SPELLBOOK_SWAP_ATTACK_DELAY_TICKS,
+  SPELLBOOK_SWAP_TICKS,
+  updateLunar,
+  VENGEANCE_COOLDOWN_TICKS,
+  VENGEANCE_OTHER_SPOTANIM_ID,
+  vengeanceDamage,
+} from '../../core/combat/lunarSpells';
+import { RECOIL_DELAY_TICKS } from '../../core/combat/recoil';
 import { getPlayerEffectiveCombatParams } from '../../core/combat/weaponCombatData';
 import { exactBearing } from '../../core/coordinates';
 import { ACTIVE_ENCOUNTER_OUTCOME, type EncounterOutcome } from '../../core/encounters/outcome';
@@ -14,15 +23,18 @@ import type {
   EncounterPlayerAttackStartedInfo,
   EncounterTickResult,
   EnvironmentalDamage,
+  NpcAttackRequest,
 } from '../../core/encounters/types';
 import { emitEncounterVisual } from '../../core/events/encounterVisual';
 import { NpcDefinitionCollection, type NpcDefinitionContext } from '../../core/npcs';
 import { mulberry32 } from '../../core/rng';
+import { thrallDefinition } from '../../core/thralls/thrall';
 import {
   EXPLOSION_AGE,
   EXPLOSION_MAX_HIT,
   EXPLOSION_RADIUS,
   LANE_SPAWNS,
+  NYLOCAS_MAX_HIT,
   NYLOCAS_PILLARS,
   NYLOCAS_STYLES,
   NYLOCAS_VISUALS,
@@ -47,9 +59,10 @@ import { createSupport, supportDefinition, supportId } from '../../npcs/nylocas/
 import type { Coordinate, MechanicsConfig } from '../../types/simulation';
 import { nylocasArena } from './arena';
 import { NYLOCAS_WEAPONS } from './arsenal';
-import { type BotActor, botDefinition, botId, createBot, rollBotHits } from './bots';
-import { emitBotAttack } from './botVisuals';
+import { type BotActor, botDefinition, botId, createBot, LUNAR_ROLES, rollBotHits } from './bots';
+import { emitBotAttack, emitBotVengeance } from './botVisuals';
 import { NYLOCAS_CALLS, type NylocasCall } from './calls';
+import { type NylocasCast, planCast } from './casts';
 import { isRoomFloor, NYLOCAS_KIND, NYLOCAS_PLAYER_START, NYLOCAS_VICTORY_DELAY_TICKS } from './constants';
 import {
   buildNylocasControls,
@@ -150,6 +163,10 @@ export class NylocasEncounter implements Encounter {
   private marks: readonly NylocasMark[] = [];
   private nowCall: NylocasNextCall | null = null;
   private nextCall: NylocasNextCall | null = null;
+  private cast: NylocasCast | null = null;
+  private vengeanceTargets: readonly string[] = [];
+  private rebounds: NpcAttackRequest[] = [];
+  private vengedByPlayer: string | null = null;
   private botStates: NylocasPublicState['bots'] = [];
   private callResults = new Map<NylocasCall, 'hit' | 'missed'>();
   private npcDefinitions: NpcDefinitionCollection;
@@ -234,6 +251,7 @@ export class NylocasEncounter implements Encounter {
       const id = botId(role);
       if (!ctx.world.getNpc(id)) ctx.spawnNpc(createBot(role));
     }
+    this.castVengeance(ctx);
     this.runBots(ctx);
     if (this.clock.nextCheckTick === null && this.alive === 0 && this.outcome.phase === 'active') {
       this.outcome = {
@@ -253,13 +271,23 @@ export class NylocasEncounter implements Encounter {
     }
     const player = ctx.world.getPlayer();
     this.recordMissedCalls(ctx);
+    this.holdForSwap(player, ctx.tick);
     const nylos = this.plannedNylos(ctx, ctx.tick + 1);
     this.playerPlan =
       player && !this.options.botsPlayEveryRole ? this.planForPlayer(player, nylos, ctx) : { first: null, next: null };
     this.nowCall = describeHit(this.playerPlan.first, nylos);
     this.nextCall = describeHit(this.playerPlan.next, nylos);
     this.marks = this.createMarks(ctx);
+    this.cast = player && !this.options.botsPlayEveryRole ? this.castForPlayer(player, ctx) : null;
     return [];
+  }
+
+  getVengeanceTargets(): readonly string[] {
+    return this.vengeanceTargets;
+  }
+
+  receiveVengeance(targetId: string): void {
+    this.vengedByPlayer = targetId;
   }
 
   onPlayerAttackStarted(info: EncounterPlayerAttackStartedInfo, { world }: { world: EncounterContext['world'] }): void {
@@ -307,6 +335,7 @@ export class NylocasEncounter implements Encounter {
       marks: this.marks,
       now: this.nowCall,
       next: this.nextCall,
+      cast: this.cast,
       bots: this.botStates,
     };
     return { kind: NYLOCAS_KIND, state, visuals: {} };
@@ -344,6 +373,10 @@ export class NylocasEncounter implements Encounter {
     this.marks = [];
     this.nowCall = null;
     this.nextCall = null;
+    this.cast = null;
+    this.vengeanceTargets = [];
+    this.rebounds = [];
+    this.vengedByPlayer = null;
     this.botStates = [];
     this.callResults = new Map();
   }
@@ -451,6 +484,8 @@ export class NylocasEncounter implements Encounter {
 
   private isImmune(nylo: NyloActor, style: DamageType, launchTick: number, byPlayer: boolean): boolean {
     if (nylo.untargetable) return true;
+    // Vengeance and a recoil ring rebound damage in no style, and the method counts on it (simulator policy).
+    if (style === 'typeless') return false;
     if (hitStyle(style) !== nyloStyleAtAge(nylo.state.styles, launchTick - (nylo.spawnTick ?? 0))) return true;
     return byPlayer && nylo.state.playerLockTick !== null && launchTick > nylo.state.playerLockTick;
   }
@@ -487,7 +522,8 @@ export class NylocasEncounter implements Encounter {
       );
     const { nextCheckTick, wave } = this.clock;
     const coming = nextCheckTick === null ? Number.POSITIVE_INFINITY : nextCheckTick - tick;
-    return coming > 0 && coming <= COMING_WAVE_TICKS ? [...nylos, ...comingWave(wave + 1, coming)] : nylos;
+    // At 0 it spawns on the very tick planned for: dropped then, a prefire would lose its place to a spare hit.
+    return coming >= 0 && coming <= COMING_WAVE_TICKS ? [...nylos, ...comingWave(wave + 1, coming)] : nylos;
   }
 
   /** The bots' turn, after every Nylocas's: where a player's own move and attack come. */
@@ -556,7 +592,87 @@ export class NylocasEncounter implements Encounter {
       weapon: state.weapon,
       targetId: state.goal?.targetId ?? null,
       attackedId: state.attack?.targetId ?? null,
+      vengeance: state.vengeance,
     }));
+  }
+
+  /** A teammate's Vengeance is spent on the attack's damage, which they do not take. */
+  private hitTeammate(nylo: NyloActor, teammateId: string, ctx: NpcDefinitionContext): void {
+    const bot = this.bots(ctx).find(({ id }) => id === teammateId);
+    if (!bot?.state.vengeance) return;
+    const rebound = vengeanceDamage(Math.floor(this.random() * (NYLOCAS_MAX_HIT[nylo.size as 1 | 2] + 1)));
+    if (rebound === 0) return;
+    bot.state.vengeance = false;
+    this.rebounds.push({
+      attackerId: bot.id,
+      targetId: nylo.id,
+      style: 'typeless',
+      attackKind: 'typeless',
+      rolledDamage: rebound,
+      accuracySucceeded: true,
+      impactDelayTicks: RECOIL_DELAY_TICKS,
+      sourceDeathPolicy: 'cancel-before-impact',
+    });
+  }
+
+  /** The bots' Vengeance: their own first, then the mage's, who cannot cast it, then the others'. */
+  private castVengeance(ctx: EncounterContext): void {
+    for (const rebound of this.rebounds) ctx.queueNpcHit?.(rebound);
+    this.rebounds = [];
+    const player = ctx.world.getPlayer();
+    const bots = this.bots(ctx);
+    const venged = bots.find(({ id }) => id === this.vengedByPlayer);
+    this.vengedByPlayer = null;
+    if (venged) {
+      venged.state.vengeance = true;
+      emitBotVengeance(ctx.tickEvents, venged.id, false);
+    }
+    const mageFirst = [...bots].sort(
+      (a, b) => Number(LUNAR_ROLES.has(a.state.role)) - Number(LUNAR_ROLES.has(b.state.role)),
+    );
+    for (const { id, state } of bots) {
+      if (!LUNAR_ROLES.has(state.role) || ctx.tick < state.vengeanceReadyTick) continue;
+      const isMage = player?.alive === true && this.role === 'mage';
+      if (!state.vengeance) {
+        state.vengeance = true;
+        emitBotVengeance(ctx.tickEvents, id, true);
+      } else if (isMage && player.combatTimers.lunar?.vengeance !== true) {
+        player.combatTimers = {
+          ...player.combatTimers,
+          lunar: updateLunar(player.combatTimers.lunar, { vengeance: true }),
+        };
+        ctx.tickEvents.emit({ type: 'player_graphic_applied', spotAnimId: VENGEANCE_OTHER_SPOTANIM_ID });
+      } else {
+        const mate = mageFirst.find((other) => !other.state.vengeance);
+        if (!mate) continue;
+        mate.state.vengeance = true;
+        emitBotVengeance(ctx.tickEvents, mate.id, false);
+      }
+      state.vengeanceReadyTick = ctx.tick + VENGEANCE_COOLDOWN_TICKS;
+    }
+    this.vengeanceTargets = mageFirst.filter(({ state }) => !state.vengeance).map(({ id }) => id);
+  }
+
+  /** A Spellbook Swap holds the player's next attack back, so the plan does too. */
+  private holdForSwap(player: PlayerActor | null, tick: number): void {
+    const lunar = player?.combatTimers.lunar;
+    if (!lunar?.swapBook) return;
+    // The cast's own tick has counted already.
+    const castTick = tick - (SPELLBOOK_SWAP_TICKS - 1 - lunar.swapTicks);
+    this.playerNextAttackTick = Math.max(this.playerNextAttackTick, castTick + SPELLBOOK_SWAP_ATTACK_DELAY_TICKS);
+  }
+
+  private castForPlayer(player: PlayerActor, ctx: EncounterContext): NylocasCast | null {
+    if (!player.alive || this.outcome.phase !== 'active') return null;
+    const bigUp = this.nylos(ctx).some(({ alive, size, state }) => alive && size === 2 && state.wave === 13);
+    return planCast({
+      player,
+      hasThrall: ctx.world.getOwnedNpcs().some((npc) => npc.alive && thrallDefinition.isActor(npc)),
+      nextHitTicks: this.nowCall?.ticks ?? null,
+      isEntering: this.clock.wave === 0,
+      afterThirteenBig: this.clock.wave >= 13 && !bigUp,
+      mateNeedsVengeance: this.vengeanceTargets.length > 0,
+    });
   }
 
   /** What the player can do from the next tick on. */
@@ -644,6 +760,7 @@ export class NylocasEncounter implements Encounter {
       nyloDefinition.register({
         support: (key, ctx) => this.support(key, ctx),
         fightTarget: (nylo, ctx) => this.fightTarget(nylo, ctx),
+        hitTeammate: (nylo, teammateId, ctx) => this.hitTeammate(nylo, teammateId, ctx),
       }),
       supportDefinition.register({ collapse: (key) => this.fallen.push(key) }),
       botDefinition.register(undefined),

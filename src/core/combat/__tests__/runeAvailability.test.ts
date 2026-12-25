@@ -9,6 +9,9 @@ import {
   MARK_OF_DARKNESS_SPELL,
   RUNE,
   SPELL_RUNE_REQUIREMENTS,
+  SPELLBOOK_SWAP_SPELL,
+  VENGEANCE_OTHER_SPELL,
+  VENGEANCE_SPELL,
 } from '../../../data/spellRunes';
 import type { RunePouch } from '../../../types/encounterLoadout';
 import type { Inventory } from '../../../types/inventory';
@@ -197,6 +200,10 @@ describe('rune requirement coverage', () => {
     const selfCast: readonly string[] = [
       MARK_OF_DARKNESS_SPELL,
       DEATH_CHARGE_SPELL,
+      'Humidify', // Cast by a Great Olm Douse
+      VENGEANCE_SPELL,
+      VENGEANCE_OTHER_SPELL,
+      SPELLBOOK_SWAP_SPELL,
       ...THRALL_VARIANTS.map((variant) => variant.spellName),
     ];
     for (const spellName of Object.keys(SPELL_RUNE_REQUIREMENTS)) {

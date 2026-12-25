@@ -1080,6 +1080,13 @@ export interface Encounter {
    * state from this hook.
    */
   onPlayerAttackResolved?(info: EncounterPlayerAttackInfo, ctx: EncounterPlayerAttackResolvedContext): void;
+  /**
+   * The teammates without Vengeance, the one Vengeance Other goes to first: they cannot be clicked. With none, or
+   * without this hook, the spell is not cast.
+   */
+  getVengeanceTargets?(): readonly ActorId[];
+  receiveVengeance?(targetId: ActorId): void;
+
   onPlayerAttackStarted?(info: EncounterPlayerAttackStartedInfo, ctx: EncounterPlayerAttackStartedContext): void;
 
   /**

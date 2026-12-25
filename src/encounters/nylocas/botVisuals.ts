@@ -1,5 +1,6 @@
 import { chebyshevDistanceToRect } from '../../core/combat/distance';
 import { calculateProjectileEndTime, PROJ_ANIM_TIMINGS } from '../../core/combat/hitDelay';
+import { VENGEANCE_OTHER_SPOTANIM_ID, VENGEANCE_SPOTANIM_ID } from '../../core/combat/lunarSpells';
 import { getProjectileTiming } from '../../core/combat/weaponCombatData';
 import {
   type EncounterGraphicCue,
@@ -36,7 +37,25 @@ export const BOT_SPOTANIMS: readonly number[] = [
       .concat(getSpellVisuals(BARRAGE_SPELL)?.hitSpotanimId)
       .filter((id): id is number => id !== undefined && id >= 0),
   ),
+  VENGEANCE_SPOTANIM_ID,
+  VENGEANCE_OTHER_SPOTANIM_ID,
 ];
+
+/** Vengeance's graphic on the teammate who has it now. */
+export function emitBotVengeance(events: TickEvents, actorId: string, fromSelf: boolean): void {
+  emitEncounterVisual(events, {
+    animations: [],
+    projectiles: [],
+    graphics: [
+      {
+        spotAnimId: fromSelf ? VENGEANCE_SPOTANIM_ID : VENGEANCE_OTHER_SPOTANIM_ID,
+        target: { kind: 'attached', actorId },
+        delayCycles: 0,
+        height: 0,
+      },
+    ],
+  });
+}
 
 /** The shot or the sweep of a bot's attack, as the player's own is drawn. Its body's clip is the scene's. */
 export function emitBotAttack(

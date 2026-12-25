@@ -58,6 +58,8 @@ export interface NyloConfig {
   readonly support: (key: PillarKey, context: NpcDefinitionContext) => NpcActor | null;
   /** The team member it goes for: an aggressive one from the start, the others once their pillar has fallen. */
   readonly fightTarget: (actor: NyloActor, context: NpcDefinitionContext) => NyloFightTarget | null;
+  /** Its attack on a teammate lands: they take no damage, but their Vengeance rebounds it. */
+  readonly hitTeammate: (actor: NyloActor, teammateId: string, context: NpcDefinitionContext) => void;
 }
 
 /** Its style at `age` ticks after spawning. */
@@ -193,6 +195,7 @@ export const nyloDefinition = createNpcDefinition<NyloState, NyloConfig>({
     const style = nyloStyle(actor, tick);
     showAttack(actor, target, style, context);
     // A teammate takes no damage: they are here to clear the room (simulator policy).
+    if (player?.id !== target.id) config.hitTeammate(actor, target.id, context);
     if (!player || player.id !== target.id || !canReceiveNewAttack(player)) return none;
     const plan: AttackPlan = {
       ...PLANS[style],

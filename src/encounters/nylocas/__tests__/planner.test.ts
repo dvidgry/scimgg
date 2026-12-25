@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { NylocasStyle } from '../../../npcs/nylocas/constants';
+import type { Coordinate } from '../../../types/simulation';
 import { NYLOCAS_WEAPONS } from '../arsenal';
 import { NYLOCAS_CALLS } from '../calls';
 import { NYLOCAS_ROLES, type NylocasRole } from '../controls';
-import { areaTargets, type PlannedNylo, planHits, willExpire } from '../planner';
+import { areaTargets, comingWave, type PlannedNylo, planHits, willExpire } from '../planner';
 import { NYLOCAS_WAVES } from '../waves';
 
 const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<PlannedNylo> = {}): PlannedNylo => ({
@@ -23,10 +24,17 @@ const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<Planned
 const plan = (
   nylos: readonly PlannedNylo[],
   role: NylocasRole = 'melee',
-  rest: { cooldown?: number; taken?: string[]; wave?: number } = {},
+  rest: { cooldown?: number; taken?: string[]; wave?: number; tile?: Coordinate } = {},
 ) =>
   planHits(
-    { role, tile: [32, 25], cooldown: rest.cooldown ?? 0, spent: new Map(), locked: new Set(), keep: null },
+    {
+      role,
+      tile: rest.tile ?? [32, 25],
+      cooldown: rest.cooldown ?? 0,
+      spent: new Map(),
+      locked: new Set(),
+      keep: null,
+    },
     { nylos, taken: new Set(rest.taken), wave: rest.wave ?? 10 },
   );
 
@@ -105,6 +113,44 @@ describe('the plan', () => {
       nylo('big', [style], { wave, size: 2, split: false, hp: 16, position: [34, 25], age });
     expect(plan([big(13, 'melee', 20)]).first?.inTicks).toBe(4);
     expect(plan([big(14, 'range', 12)], 'range').first?.inTicks).toBe(3);
+  });
+
+  it('stands on the tile at the gate for 4 S big and 5 W big, and hits them the tick after they spawn', () => {
+    const south = plan(comingWave(4, 3), 'melee', { wave: 3 }).first;
+    expect(south).toMatchObject({ weapon: 'ayak', inTicks: 4, call: { wave: 4, size: 2 } });
+    expect(south?.tile[1]).toBe(19);
+    const west = plan(comingWave(5, 3), 'melee', { wave: 4 }).first;
+    expect(west).toMatchObject({ weapon: 'bow', inTicks: 4, call: { wave: 5, size: 2 } });
+    expect(west?.tile[0]).toBe(26);
+  });
+
+  it('starts nothing that would make a prefire late', () => {
+    const aggressive = nylo('two', ['melee'], { wave: 2, lane: 'south', split: false, position: [28, 24], age: 12 });
+    const near = { wave: 4, tile: [27, 24] as Coordinate };
+    // The method has it hit straight after the bow, which it would hold up by 4 ticks if it went first.
+    expect(plan([aggressive, ...comingWave(5, 1)], 'melee', near).first?.call?.wave).toBe(5);
+    expect(plan([aggressive], 'melee', near).first?.targetId).toBe('two');
+  });
+
+  it('leaves the smalls on the north-east pillar that always expire', () => {
+    const small = (wave: number, style: NylocasStyle) => nylo('small', [style], { wave, split: false });
+    for (const [wave, style] of [
+      [2, 'mage'],
+      [3, 'melee'],
+      [4, 'melee'],
+    ] as const) {
+      expect(plan([small(wave, style)]).first, `${wave} ${style}`).toBeNull();
+    }
+    expect(plan([small(10, 'melee')]).first).not.toBeNull();
+  });
+
+  it('counts down to the hit after no sooner than it can be made', () => {
+    const { first, next } = plan([
+      nylo('called', ['melee'], { wave: 7, split: false, position: [33, 25] }),
+      nylo('after', ['melee'], { wave: 8, lane: 'south', split: false, position: [31, 25] }),
+    ]);
+    expect(first?.inTicks).toBe(0);
+    expect(next?.inTicks).toBe(NYLOCAS_WEAPONS[first!.weapon].speed);
   });
 
   it('counts the ticks until the weapon is ready', () => {

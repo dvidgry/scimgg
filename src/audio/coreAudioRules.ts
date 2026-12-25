@@ -1,5 +1,6 @@
 import { chebyshevDistanceToRect } from '../core/combat/distance';
 import { calculateProjectileEndTime, PROJ_ANIM_TIMINGS, type ProjAnimTiming } from '../core/combat/hitDelay';
+import { VENGEANCE_OTHER_SPOTANIM_ID, VENGEANCE_SPOTANIM_ID } from '../core/combat/lunarSpells';
 import { isTwinflameDoubleCast } from '../core/combat/player/twinflame';
 import { getProjectileTiming } from '../core/combat/weaponCombatData';
 import { type AttackKind, type GameEvent, isCoreEvent, type SpellCastSnapshot } from '../core/events/types';
@@ -179,6 +180,7 @@ const MARK_OF_DARKNESS_FADED = 5000;
  * apart by spotanim. Every capture cast is the upgraded spotanim (3288); the base one is assumed to
  * share the sound. capture colosseum-no-sol-packet-data.txt, by tick:
  */
+const VENGEANCE_CAST = 2907; // /w/Vengeance; Vengeance Other is assumed to share it. No source gives Spellbook Swap's.
 const DEATH_CHARGE_CAST = 5034; // 1478: the only sound beside spotanim 3288 + seq 8970.
 const DEATH_CHARGE_PROC = 5047; // 1543, 1546: once per kill that pays out, with the +150 sa_energy.
 const DEATH_CHARGE_FADED = 5056; // 2257: window ran out with a proc unspent, "has faded away".
@@ -1021,11 +1023,18 @@ export const coreAudioRules: Record<string, SoundRule> = {
       const spotAnimId = (event as Record<string, unknown>).spotAnimId;
       if (spotAnimId === SpotAnimID.VFX_PLAYER_MARK_OF_DARKNESS) return play(MARK_OF_DARKNESS_CAST);
       if (DEATH_CHARGE_CAST_SPOTANIMS.has(spotAnimId)) return play(DEATH_CHARGE_CAST);
+      if (spotAnimId === VENGEANCE_SPOTANIM_ID || spotAnimId === VENGEANCE_OTHER_SPOTANIM_ID)
+        return play(VENGEANCE_CAST);
       const thrallSounds = THRALL_CAST_SOUNDS.get(spotAnimId);
       if (thrallSounds) return play([...thrallSounds]);
       return silent;
     },
-    preloadIds: [...MARK_OF_DARKNESS_CAST, DEATH_CHARGE_CAST, ...[...THRALL_CAST_SOUNDS.values()].flat()],
+    preloadIds: [
+      ...MARK_OF_DARKNESS_CAST,
+      DEATH_CHARGE_CAST,
+      VENGEANCE_CAST,
+      ...[...THRALL_CAST_SOUNDS.values()].flat(),
+    ],
   },
 
   thrall_attack: {

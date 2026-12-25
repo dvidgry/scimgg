@@ -24,6 +24,10 @@
   color: var(--color-error);
 }
 
+.nylocas-status__cast {
+  color: var(--color-text-highlight);
+}
+
 .nylocas-status__now {
   color: var(--color-success);
 }

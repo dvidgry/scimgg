@@ -2,6 +2,7 @@ import type { InterfaceClearArea } from '../../layout/interfaceClearArea';
 import { CLIENT_CYCLES_PER_TICK } from '../../render/core/animation';
 import type { EncounterInterfaceOverlayProps } from '../presentationModules';
 import { NYLOCAS_WEAPONS } from './arsenal';
+import type { NylocasCast } from './casts';
 import { NYLOCAS_KIND } from './constants';
 import type { NylocasNextCall, NylocasPublicState } from './snapshot';
 import { roomTime } from './waves';
@@ -12,6 +13,11 @@ export function describeCall({ weapon, wave, lane, size, split, flicker, targets
   const where = split ? `${wave} split` : `${wave} ${lane} ${size === 2 ? 'big' : 'small'}`;
   const kind = [flicker ? 'flicker' : '', targets > 1 ? (targets === 2 ? 'double' : `x${targets}`) : ''];
   return [NYLOCAS_WEAPONS[weapon].label, where, ...kind].filter(Boolean).join(' ');
+}
+
+/** "CAST Spellbook Swap to Arceuus". */
+export function describeCast({ spell, choice }: NylocasCast): string {
+  return `CAST ${spell}${choice ? ` to ${choice[0].toUpperCase()}${choice.slice(1)}` : ''}`;
 }
 
 function when(ticks: number): string {
@@ -50,7 +56,7 @@ export function NylocasStatus({
 }: EncounterInterfaceOverlayProps) {
   if (snapshot.kind !== NYLOCAS_KIND) return null;
   const { state } = snapshot;
-  const { now, next, calls } = state;
+  const { now, next, cast, calls } = state;
   const full = state.nextCheckTick !== null && state.alive >= state.cap;
   return (
     <div style={{ position: 'relative', width: viewSize?.width, height: viewSize?.height, pointerEvents: 'none' }}>
@@ -58,6 +64,7 @@ export function NylocasStatus({
         <div className={`nylocas-status__room${full ? ' nylocas-status__room--full' : ''}`}>
           {roomLine(state, currentTick ?? Math.floor(cycle / CLIENT_CYCLES_PER_TICK))}
         </div>
+        {showGuide && cast && <div className="nylocas-status__cast">{describeCast(cast)}</div>}
         {showGuide && now && (
           <div className="nylocas-status__now">
             {describeCall(now)} {when(now.ticks)}

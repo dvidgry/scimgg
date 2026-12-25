@@ -60,6 +60,7 @@ describe('useGuideAutoplay', () => {
         onPrayerChange: send('pray'),
         onBoostPrayerChange: send('boost'),
         onMarkOfDarknessCast: send('mark'),
+        onCast: send('cast'),
         onPlayed,
       };
     };

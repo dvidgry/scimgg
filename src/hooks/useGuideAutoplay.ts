@@ -1,16 +1,17 @@
 import { type MutableRefObject, useEffect, useRef } from 'react';
 import type { SimulationEngine } from '../core/SimulationEngine';
 import type { GuideTarget } from '../encounters/guideClicks';
+import type { NylocasGuideInput } from '../encounters/nylocas/nylocasAutoplay';
 import type { GodflyInput } from '../encounters/yamaP3/godflyAutoplay';
 import type { Coordinate, PrayerType, SimulationState } from '../types/simulation';
 
+/** Every guide's inputs. */
+export type GuideInput = GodflyInput | NylocasGuideInput;
+
 interface UseGuideAutoplayParams {
   readonly enabled: boolean;
-  /**
-   * The guide's inputs for a tick, given the last click made in the run. The other guides' are some of the
-   * Godfly guide's kinds.
-   */
-  readonly inputsFor: (state: SimulationState, lastClick: GuideTarget | null) => readonly GodflyInput[];
+  /** The guide's inputs for a tick, given the last click made in the run. */
+  readonly inputsFor: (state: SimulationState, lastClick: GuideTarget | null) => readonly GuideInput[];
   readonly engineRef: MutableRefObject<SimulationEngine>;
   /** A Restart keeps the engine and may land on the tick last played. */
   readonly runAttempt: number;
@@ -23,8 +24,9 @@ interface UseGuideAutoplayParams {
   readonly onPrayerChange: (prayer: PrayerType) => void;
   readonly onBoostPrayerChange: (prayer: PrayerType) => void;
   readonly onMarkOfDarknessCast: () => void;
+  readonly onCast: (spell: string, choice?: string) => void;
   /** Once a tick's inputs are sent, none included, to show them. */
-  readonly onPlayed?: (inputs: readonly GodflyInput[]) => void;
+  readonly onPlayed?: (inputs: readonly GuideInput[]) => void;
 }
 
 /**
@@ -60,12 +62,14 @@ export function useGuideAutoplay(params: UseGuideAutoplayParams): void {
       onPrayerChange,
       onBoostPrayerChange,
       onMarkOfDarknessCast,
+      onCast,
       onPlayed,
     } = paramsRef.current;
     const inputs = inputsFor(simulationState, lastClickRef.current);
     for (const input of inputs) {
       if (input.type === 'click') lastClickRef.current = input.target;
       if (input.type === 'castMarkOfDarkness') onMarkOfDarknessCast();
+      else if (input.type === 'cast') onCast(input.spell, input.choice);
       else if (input.type === 'protect') onPrayerChange(input.prayer);
       else if (input.type === 'boost') onBoostPrayerChange(input.prayer);
       else if (input.type === 'attackStyle') onAttackStyleChange(input.index);

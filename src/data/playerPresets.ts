@@ -3008,11 +3008,9 @@ EQUIPMENT_PRESETS.doom = {
 //   (which the channel says to swap for them when learning) stays.
 // - The Ranger's Ascension crossbows and bolts are the blowpipe and Tonalztics, the swap the channel allows, because the
 //   calls name the blowpipe.
-// - Melee and Ranger cast from the Lunar spellbook, which the simulator does not have. On Arceuus the same runes cast
-//   the thralls, and the Astral runes are left out. The Sunfire runes are Fire runes.
-// - One slot of each is free (the Astral runes, the blood runes that go in their place in the pouch, or the mage's Guthix
-//   rest),
-//   or no two-handed weapon could go on over the worn weapon and off-hand.
+// - The melee and Ranger columns' Sunfire runes are Lava runes: no other rune pictured is the Earth rune of their Vengeance.
+// - One slot of each is free (the Salve amulet (e), of no use here, or the mage's Guthix rest), or no two-handed weapon
+//   could go on over the worn weapon and off-hand.
 const NYLOCAS_SUPPLIES = {
   equippedAmmo: { id: 33595 }, // Seeking dragon arrow (read as a dragon arrow; the picture does not tell the kinds apart)
   quiverAmmo: { id: 21944 }, // Ruby dragon bolts (e), likewise read as red bolts
@@ -3021,8 +3019,7 @@ const NYLOCAS_SUPPLIES = {
 
 const NYLOCAS_VOID_RUNE_POUCH = {
   kind: 'divine',
-  // Pictured: Astral runes last.
-  slots: [{ id: RUNE.law }, { id: COMBINATION_RUNE.aether }, { id: RUNE.fire }, { id: RUNE.blood }],
+  slots: [{ id: RUNE.law }, { id: COMBINATION_RUNE.aether }, { id: COMBINATION_RUNE.lava }, { id: RUNE.astral }],
 } as const satisfies CombatSupplies['runePouch'];
 
 EQUIPMENT_PRESETS.nylocas = {
@@ -3064,17 +3061,17 @@ EQUIPMENT_PRESETS.nylocas = {
       { id: 11090 }, // Phoenix necklace
       { id: 25975 }, // Lightbearer
       { id: 4417 }, // Guthix rest(4)
-      { id: 10588 }, // Salve amulet (e)
+      null, // Pictured: Salve amulet (e)
       { id: 13441 }, // Anglerfish
       { id: RUNE.death },
-      null, // Pictured: Blood runes
+      { id: RUNE.blood },
       { id: 27281 }, // Divine rune pouch
     ]),
     supplies: {
       ...NYLOCAS_SUPPLIES,
       runePouch: NYLOCAS_VOID_RUNE_POUCH,
       selectedSpell: null,
-      spellbook: 'arceuus',
+      spellbook: 'lunar',
     },
   },
   range: {
@@ -3105,7 +3102,7 @@ EQUIPMENT_PRESETS.nylocas = {
       { id: 21003 }, // Elder maul
       { id: 27641 }, // Saturated heart
       { id: 28922 }, // Tonalztics of Ralos (pictured: the crossbows' bolts)
-      { id: 10588 }, // Salve amulet (e)
+      null, // Pictured: Salve amulet (e)
       { id: 23987 }, // Crystal halberd
       { id: 13652 }, // Dragon claws
       { id: 23733 }, // Divine ranging potion(4)
@@ -3117,7 +3114,7 @@ EQUIPMENT_PRESETS.nylocas = {
       { id: 25975 }, // Lightbearer
       { id: 12695 }, // Super combat potion(4)
       { id: 27281 }, // Divine rune pouch
-      null, // Pictured: Blood runes
+      { id: RUNE.blood },
       { id: RUNE.death },
       { id: 30875 }, // Surge potion(4)
     ]),
@@ -3125,7 +3122,7 @@ EQUIPMENT_PRESETS.nylocas = {
       ...NYLOCAS_SUPPLIES,
       runePouch: NYLOCAS_VOID_RUNE_POUCH,
       selectedSpell: null,
-      spellbook: 'arceuus',
+      spellbook: 'lunar',
     },
   },
   mage: {
@@ -3216,10 +3213,10 @@ EQUIPMENT_PRESETS.nylocas = {
       { id: 23987 }, // Crystal halberd
       { id: 4417 }, // Guthix rest(4)
       { id: 13441 }, // Anglerfish
-      { id: 10588 }, // Salve amulet (e)
+      null, // Pictured: Salve amulet (e)
       { id: 12926 }, // Toxic blowpipe
       { id: 21003 }, // Elder maul
-      null, // Pictured: Astral runes
+      { id: RUNE.astral },
       { id: RUNE.law },
       { id: 27281 }, // Divine rune pouch
     ]),
@@ -3227,10 +3224,10 @@ EQUIPMENT_PRESETS.nylocas = {
       ...NYLOCAS_SUPPLIES,
       runePouch: {
         kind: 'divine',
-        slots: [{ id: RUNE.blood }, { id: RUNE.death }, { id: COMBINATION_RUNE.aether }, { id: RUNE.fire }],
+        slots: [{ id: RUNE.blood }, { id: RUNE.death }, { id: COMBINATION_RUNE.aether }, { id: COMBINATION_RUNE.lava }],
       },
       selectedSpell: null,
-      spellbook: 'arceuus',
+      spellbook: 'lunar',
     },
   },
   naked: NO_EQUIPMENT_FALLBACK,

@@ -482,6 +482,8 @@ export interface UseSimulationWiringReturn {
   sendPlayerAction: (action: EngineAction) => void;
   handleDeathChargeCast: () => void;
   handleThrallCast: (spellName: string) => void;
+  /** `choice`: the spellbook Spellbook Swap opens. */
+  handleLunarCast: (spellName: string, choice?: string) => void;
   handleIndependentPrayerChange: (prayer: PrayerType) => void;
   handleBoostPrayerChange: (prayer: PrayerType | null) => void;
   handlePrayerChange: (prayer: PrayerType | null) => void;
@@ -2861,6 +2863,9 @@ export function useSimulationWiring({
     });
   };
 
+  const handleLunarCast = (spellName: string, choice?: string) =>
+    sendPlayerAction({ type: 'castLunar', spellName, ...(choice === undefined ? {} : { choice }) });
+
   const handleAttackStyleChange = (index: number) => {
     const dispatch = admitLearnerIntent(act({ type: 'attackStyleChange', index }));
     if (!dispatch) return;
@@ -3128,6 +3133,7 @@ export function useSimulationWiring({
     sendPlayerAction,
     handleDeathChargeCast,
     handleThrallCast,
+    handleLunarCast,
     handleIndependentPrayerChange,
     handleBoostPrayerChange,
     handlePrayerChange,

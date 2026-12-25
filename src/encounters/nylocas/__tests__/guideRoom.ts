@@ -1,6 +1,7 @@
 /** Rooms played by the Nylocas Guide's auto mode, its inputs sent to the engine as the app's handlers do. */
 import { SimulationEngine } from '../../../core/SimulationEngine';
 import { EQUIPMENT_PRESETS } from '../../../data/playerPresets';
+import { DEATH_CHARGE_SPELL, isLunarSpell } from '../../../data/spellRunes';
 import type { ObjTypeLoader } from '../../../rs/config/objtype/ObjTypeLoader';
 import { createEmptyCombatSupplies } from '../../../types/encounterLoadout';
 import type { Coordinate, SimulationState } from '../../../types/simulation';
@@ -57,7 +58,12 @@ export function playGuideRoom(
     for (const input of inputs) {
       if (input.type === 'protect') engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
       else if (input.type === 'boost') engine.applyAction({ type: 'offensivePrayer', prayer: input.prayer });
-      else if (input.type === 'use') {
+      else if (input.type === 'cast') {
+        const { spell, choice } = input;
+        if (isLunarSpell(spell)) engine.applyAction({ type: 'castLunar', spellName: spell, choice });
+        else if (spell === DEATH_CHARGE_SPELL) engine.applyAction({ type: 'castDeathCharge' });
+        else engine.applyAction({ type: 'castThrall', spellName: spell });
+      } else if (input.type === 'use') {
         eaten++;
         engine.applyAction({ type: 'itemAction', inventoryIndex: input.inventoryIndex });
       } else if (input.type === 'equip') {

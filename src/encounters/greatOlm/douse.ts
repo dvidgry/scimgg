@@ -4,7 +4,9 @@
  * Facts and their sources: great-olm-facts-spec.md (Flame, Douse); the simulator's choices:
  * great-olm-policy.md (Flame Wall).
  */
+
 import type { PlayerActor } from '../../core/actors/PlayerActor';
+import { openSpellbook } from '../../core/combat/lunarSpells';
 import { checkSpellCast } from '../../core/combat/runeAvailability';
 import type { NpcInteractionReach } from '../../core/encounters/types';
 import {
@@ -34,6 +36,7 @@ export interface DouseSpell {
   /** Ice Burst's and Ice Barrage's fall onto the Fire from above it rather than flying from the player. */
   readonly projectileFromTarget?: true;
   readonly projectileEndHeight: number;
+  /** -1 for none. */
   readonly impactSpotAnimId: number;
   readonly impactHeight: number;
 }
@@ -98,9 +101,19 @@ export const DOUSE_SPELLS: Readonly<Record<SpellbookType, readonly DouseSpell[]>
       impactHeight: 0,
     },
   ],
-  // Humidify (Lunar, level 68) douses a Fire in the game: add it here once the Lunar spellbook exists
-  // (great-olm-policy.md, Flame Wall).
-  lunar: [],
+  // Its projectile and sound were observed (great-olm-facts-spec.md, Douse); its cast seq is the spell's own by name, and
+  // it draws no other graphic (policy).
+  lunar: [
+    {
+      name: 'Humidify',
+      castAnimationId: 6294,
+      castSpotAnimId: -1,
+      projectileId: 1669,
+      projectileEndHeight: 0,
+      impactSpotAnimId: -1,
+      impactHeight: 0,
+    },
+  ],
   arceuus: [],
 };
 
@@ -172,7 +185,9 @@ export function findDouseSpell(player: PlayerActor): DouseSpell | null {
     magicLevel: player.stats.magic.current,
   };
   return (
-    DOUSE_SPELLS[player.combatSupplies.spellbook].find((spell) => checkSpellCast(spell.name, castContext).ok) ?? null
+    DOUSE_SPELLS[openSpellbook(player.combatSupplies.spellbook, player.combatTimers)].find(
+      (spell) => checkSpellCast(spell.name, castContext).ok,
+    ) ?? null
   );
 }
 
