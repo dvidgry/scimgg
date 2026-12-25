@@ -15,6 +15,7 @@ const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<Planned
   split: true,
   styles,
   aggressive: false,
+  pillar: null,
   age: 10,
   hp: 8,
   position: [34, 25],
@@ -313,7 +314,9 @@ describe("an area weapon's targets", () => {
     interface Pair {
       readonly wave: number;
       readonly lane: NylocasLane;
+      /** Where they are on their last tick side by side. */
       readonly at: readonly Coordinate[];
+      readonly age: number;
       /** In reach of one of them only. */
       readonly beside: Coordinate;
       readonly square: (tile: Coordinate) => boolean;
@@ -322,6 +325,7 @@ describe("an area weapon's targets", () => {
       '12 east': {
         wave: 12,
         lane: 'east',
+        age: 9,
         at: [
           [37, 25],
           [37, 24],
@@ -332,6 +336,7 @@ describe("an area weapon's targets", () => {
       '12 west': {
         wave: 12,
         lane: 'west',
+        age: 9,
         at: [
           [26, 24],
           [26, 25],
@@ -342,6 +347,7 @@ describe("an area weapon's targets", () => {
       '21 south': {
         wave: 21,
         lane: 'south',
+        age: 10,
         at: [
           [32, 19],
           [31, 19],
@@ -355,7 +361,7 @@ describe("an area weapon's targets", () => {
 
     it.each(Object.keys(pairs))('%s: square to the gate, for both, though one is in reach', (key) => {
       const pair = pairs[key];
-      const { first } = plan(pairOf(pair, 10), pair.lane === 'west' ? 'range' : 'melee', {
+      const { first } = plan(pairOf(pair, pair.age), pair.lane === 'west' ? 'range' : 'melee', {
         wave: pair.wave,
         tile: pair.beside,
       });
@@ -374,12 +380,72 @@ describe("an area weapon's targets", () => {
       expect(first(6)).toMatchObject({ targetId: 'spare' });
     });
 
-    it('swings at one once they are apart', () => {
+    it('is a spare hit once they are apart, not a call', () => {
       const apart = pairOf(pairs['21 south'], 13).map((one, slot) => ({
         ...one,
         position: slot ? one.position : ([35, 21] as Coordinate),
       }));
-      expect(plan(apart, 'melee', { wave: 21, tile: [32, 22] }).first?.npcIds).toHaveLength(1);
+      const { first } = plan(apart, 'melee', { wave: 21, tile: [32, 22] });
+      expect(first?.npcIds).toHaveLength(1);
+      expect(first?.call).toBeNull();
+    });
+
+    it('is over for 12 E once they part, and the one that lived is for the Sulphur blades', () => {
+      const lived = nylo('lived', ['melee'], { wave: 12, lane: 'east', split: false, position: [36, 24], age: 10 });
+      expect(plan([lived], 'melee', { wave: 12, tile: [34, 24] }).first).toMatchObject({
+        call: { weapon: 'sulphur' },
+      });
+    });
+
+    describe('from the 21 to the 22 S doubles', () => {
+      const south = (id: string, wave: number, styles: readonly NylocasStyle[], x: number, age: number) =>
+        nylo(id, styles, { wave, lane: 'south', split: false, age, position: [x, Math.min(9 + age, 19)] });
+      const twentyTwo = (age: number) => [
+        south('east', 22, ['range', 'mage', 'melee'], 32, age),
+        south('west', 22, ['mage', 'range', 'melee'], 31, age),
+      ];
+      const hitOn = (
+        age: number,
+        cooldown: number,
+        rest: Parameters<typeof plan>[2] = {},
+        others: PlannedNylo[] = [],
+      ) => plan([...twentyTwo(age), ...others], 'melee', { wave: 22, tile: [31, 20], cooldown, ...rest });
+
+      it('has the west one blown while it is ranged, when the 21s were swung at on the gate', () => {
+        expect(hitOn(2, 4).first).toMatchObject({ targetId: 'west', inTicks: 4, call: { weapon: 'pipe' } });
+        // One that lived through it does not make them a pair to scythe again: that would cost the 23 E prefire.
+        const lived = hitOn(8, 0, { spent: new Map([['west', 1]]) });
+        expect(lived.first).toMatchObject({ weapon: 'sulphur' });
+      });
+
+      it('has both scythed when the Scythe is ready a tick too late for that', () => {
+        const { first } = hitOn(2, 5);
+        expect(first).toMatchObject({ weapon: 'scythe' });
+        expect(first?.npcIds).toHaveLength(2);
+      });
+
+      it('has a hit of 4 ticks between the 21s and the 22s, up to their last tick together', () => {
+        const spare = nylo('spare', ['melee'], { position: [30, 21], wave: 21 });
+        expect(hitOn(7, 0, {}, [spare]).first).toMatchObject({ targetId: 'spare', weapon: 'sulphur' });
+        expect(hitOn(8, 0, {}, [spare]).first).toMatchObject({ weapon: 'scythe', npcIds: ['east', 'west'] });
+      });
+
+      it('is stood for two tiles in on their last tick: they step off the gate, and one tile in is under them', () => {
+        const walking = twentyTwo(10).map((one, slot) => ({
+          ...one,
+          pillar: slot === 0 ? ('southWest' as const) : ('southEast' as const),
+        }));
+        const { first } = plan(walking, 'melee', { wave: 22, tile: [32, 20], cooldown: 1 });
+        expect(first).toMatchObject({ weapon: 'scythe', inTicks: 1, npcIds: ['east', 'west'] });
+        expect(first?.tile[1]).toBe(21);
+      });
+
+      it('has the east one sulphured after the blowpipe, with no spare hit between: 23 E is next', () => {
+        const spare = nylo('spare', ['range'], { position: [30, 21], wave: 21 });
+        const [east] = twentyTwo(8);
+        const { first } = plan([east, spare], 'melee', { wave: 22, tile: [32, 21], cooldown: 0 });
+        expect(first).toMatchObject({ targetId: 'east', weapon: 'sulphur' });
+      });
     });
 
     it("is never one of its target's own", () => {

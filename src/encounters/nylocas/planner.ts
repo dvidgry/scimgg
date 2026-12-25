@@ -8,13 +8,15 @@ import {
   LANE_SPAWNS,
   type NylocasLane,
   type NylocasStyle,
+  type PillarKey,
 } from '../../npcs/nylocas/constants';
-import { nyloStyleAtAge } from '../../npcs/nylocas/nylo';
+import { nyloStyleAtAge, standTile } from '../../npcs/nylocas/nylo';
 import type { Coordinate } from '../../types/simulation';
 import { killChance, NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
 import { hitsBeside, isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
 import { isRoomFloor, NYLOCAS_ROOM } from './constants';
 import type { NylocasRole } from './controls';
+import { pillarFor } from './pillarPaths';
 import { LAST_WAVE, NYLOCAS_WAVES, unstalledWaveTick } from './waves';
 
 /**
@@ -30,6 +32,8 @@ export interface PlannedNylo {
   readonly split: boolean;
   readonly styles: readonly NylocasStyle[];
   readonly aggressive: boolean;
+  /** The one it walks to; null for one that goes for a player, whose steps are not known ahead. */
+  readonly pillar: PillarKey | null;
   /** Ticks since it spawned; negative for one still to come. */
   readonly age: number;
   /** Hitpoints left once every hit on its way has landed. */
@@ -96,8 +100,6 @@ const RUN_TILES = 2;
 /** The age at which one has left its lane: standing at the gate is over. */
 const IN_ROOM_AGE = 8;
 const HORIZON = 14;
-/** The age at which a pair is on its first tiles of the floor, still side by side. After it each goes its own way. */
-const PAIR_AGE = 10;
 /** A call this old is over: whatever is left of it is fill. */
 const CALL_OVER_AGE = 34;
 
@@ -148,14 +150,22 @@ const STEPS: readonly Coordinate[] = [
   [1, 1],
 ];
 
-/** Where it will be in `ticks`: down its lane at a tile a tick, then taken to stay where it is. */
-export function positionIn(nylo: Pick<PlannedNylo, 'age' | 'lane' | 'position'>, ticks: number): Coordinate {
+/** Where it will be in `ticks`: down its lane at a tile a tick, then to its pillar. */
+export function positionIn(
+  nylo: Pick<PlannedNylo, 'age' | 'lane' | 'position' | 'size' | 'pillar'>,
+  ticks: number,
+): Coordinate {
   const [dx, dy] = LANE_SPAWNS[nylo.lane].step;
   let [x, y] = nylo.position;
   for (let step = 0; step < Math.min(ticks, ticks + nylo.age); step++) {
-    if (!(x > NYLOCAS_ROOM.maxX || x < NYLOCAS_ROOM.minX || y < NYLOCAS_ROOM.minY)) break;
-    x += dx;
-    y += dy;
+    if (x > NYLOCAS_ROOM.maxX || x < NYLOCAS_ROOM.minX || y < NYLOCAS_ROOM.minY) {
+      x += dx;
+      y += dy;
+    } else if (nylo.pillar) {
+      const [toX, toY] = standTile({ position: [x, y], size: nylo.size }, nylo.pillar);
+      x += Math.sign(toX - x);
+      y += Math.sign(toY - y);
+    } else break;
   }
   return [x, y];
 }
@@ -191,7 +201,7 @@ function firstReach(
       const reach = { inTicks, tile };
       if (!crowd) return reach;
       const takenIn = crowd.takenIn(reach);
-      if (takenIn >= (best ? best.takenIn + 1 : crowd.least)) best = { reach, takenIn };
+      if (best ? takenIn > best.takenIn : takenIn >= crowd.least) best = { reach, takenIn };
     }
     if (best) return best.reach;
   }
@@ -248,6 +258,7 @@ export function comingWave(wave: number, inTicks: number): PlannedNylo[] {
     id: `coming-${wave}-${nylo.lane}-${nylo.slot}-${nylo.size}`,
     wave,
     split: false,
+    pillar: nylo.aggressive ? null : pillarFor(wave, nylo.lane, nylo.slot, NYLOCAS_WAVES[wave - 1]),
     age: -inTicks,
     hp: nylo.size * 8,
     position: nylo.size === 2 ? LANE_SPAWNS[nylo.lane].big : LANE_SPAWNS[nylo.lane].small[nylo.slot],
@@ -332,7 +343,16 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
    */
   const sweep = (nylo: PlannedNylo, weapon: WeaponKey) =>
     weapon === 'scythe' && nylo.size === 1
-      ? { least: 1, takenIn: (at: Reach) => hit(nylo, weapon, at, null).npcIds.length }
+      ? {
+          least: 1,
+          takenIn: (at: Reach) => {
+            const [x, y] = positionIn(nylo, at.inTicks);
+            const [dx, dy] = LANE_SPAWNS[nylo.lane].step;
+            // Of two that take in as many, the one facing the gate, where the next come from.
+            const facesGate = (at.tile[0] - x) * dx + (at.tile[1] - y) * dy > 0;
+            return hit(nylo, weapon, at, null).npcIds.length + (facesGate ? 0.5 : 0);
+          },
+        }
       : undefined;
 
   const calls: PlannedHit[] = [];
@@ -355,6 +375,10 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
       beside === undefined ? call.hits : hitsBeside(alive.filter(({ split, wave }) => split && wave === beside).length);
     // The special goes in place of the call it stands before, on both of a pair.
     if (calls.some((one) => one.call?.special && matches(call, { ...one.call, split: false }))) continue;
+    if (call.otherwise) {
+      const untouched = alive.filter((nylo) => matches(call, nylo) && !agent.spent.get(nylo.id));
+      if (untouched.length < 2 || calls.some(({ targetId }) => untouched.some(({ id }) => id === targetId))) continue;
+    }
     let best: PlannedHit | null = null;
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
@@ -369,12 +393,13 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
       const crowd = special ? { least: special.least, takenIn } : sweep(nylo, call.weapon);
       const reach = firstReach(nylo, call.weapon, floor, earliest, call.gate, crowd);
       if (!reach) continue;
+      const spare = (call.until ?? Number.POSITIVE_INFINITY) - nylo.age - reach.inTicks;
+      if (spare < 0) continue;
       const planned = hit(nylo, call.weapon, reach, call);
-      const spare = PAIR_AGE - nylo.age - reach.inTicks;
       const isPair = alive.some(
         ({ id, ...other }) => id !== nylo.id && planned.npcIds.includes(id) && matches(call, other),
       );
-      if (call.weapon === 'scythe' && isPair && spare >= 0) pairSlack.set(nylo.id, spare);
+      if (call.until !== undefined && isPair) pairSlack.set(nylo.id, spare);
       if (!best || reach.inTicks < best.inTicks) best = planned;
     }
     if (best) calls.push(best);
@@ -383,7 +408,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   // A prefire, a pair or a call held for a set age is an appointment: nothing is started that would make it late.
   const isPrefire = ({ call, targetId }: PlannedHit) => call?.prefire === true && !agent.spent.get(targetId);
   const latestFor = (one: PlannedHit) =>
-    one.inTicks + (isPrefire(one) ? 0 : Math.min(LATE_TICKS, pairSlack.get(one.targetId) ?? LATE_TICKS));
+    one.inTicks + (isPrefire(one) ? 0 : (pairSlack.get(one.targetId) ?? LATE_TICKS));
   const appointment = calls.find(
     (one) => isPrefire(one) || pairSlack.has(one.targetId) || (one.call !== null && one.call.from >= APPOINTMENT_AGE),
   );

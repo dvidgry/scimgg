@@ -70,22 +70,22 @@ auto mode rooms, 720 a role, with Dinh's special by the guide's conditions:
 | Wave 31 in on tick | Stalls so far | Rooms with the boss at 2:55.2 |
 | --- | --- | --- |
 | 244 or sooner | 2 or fewer | 98% |
-| 248 | 3 | 88% |
+| 248 | 3 | 89% |
 | 252 | 4 | 72% |
-| 256 | 5 | 25% |
+| 256 | 5 | 26% |
 | 260 or later | 6 or more | None |
 
-**One stall by wave 28 nearly always loses the 255.** 151 of the 2160 rooms had one, and 3 of them still made it, each on the
+**One stall by wave 28 nearly always loses the 255.** 134 of the 2160 rooms had one, and 1 of them still made it, each on the
 last tick that counts. The reason is the wave 28 smalls: they go by themselves 52 ticks after they spawn, which is in time only
 if 28 was not late. Menace gives the same: "1 stall precap = 257 boss spawn at best". The rooms that missed:
 
 | | Melee | Ranger | Mage |
 | --- | --- | --- | --- |
-| Rooms that missed 2:55.2, of 720 | 110 | 68 | 109 |
-| A stall by wave 20 | 36% | 53% | 37% |
-| A first stall at 21-28 | 11% | 9% | 13% |
-| Wave 31 in on 256 or later, no stall before 29 | 13% | 3% | 17% |
-| Wave 31 in on time, then a slow cleanup | 40% | 35% | 33% |
+| Rooms that missed 2:55.2, of 720 | 81 | 65 | 90 |
+| A stall by wave 20 | 40% | 52% | 42% |
+| A first stall at 21-28 | 21% | 3% | 11% |
+| Wave 31 in on 256 or later, no stall before 29 | 12% | 8% | 10% |
+| Wave 31 in on time, then a slow cleanup | 27% | 37% | 37% |
 
 So with the special clearing waves 26-29, what is left to work on is a clean room up to wave 20, then the cleanup.
 
@@ -93,7 +93,7 @@ So with the special clearing waves 26-29, what is left to work on is a clean roo
 4-5 from the 26 and 27 bigs, 3-4 numbered 28, and 4-6 from the bigs that just died. The splits are the part a team can change.
 
 Bots again, 540 rooms a line, one mistake each, on the earlier planner without Dinh's special. With none, **73%** made 2:55.2
-(91% now), so it is the order of the lines that counts. Between about 68% and 78% was luck.
+(92% now), so it is the order of the lines that counts. Between about 68% and 78% was luck.
 
 | Role | Mistake | Rooms at 2:55.2 |
 | --- | --- | --- |

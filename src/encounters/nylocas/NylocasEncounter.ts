@@ -502,6 +502,8 @@ export class NylocasEncounter implements Encounter {
       if (this.isImmune(target, hit.style, hit.launchTick, byPlayer)) continue;
       incoming.set(target.id, (incoming.get(target.id) ?? 0) + hit.rolledDamage);
     }
+    const pillarOf = ({ state }: NyloActor) =>
+      state.aggressive || !this.support(state.pillar, ctx) ? null : state.pillar;
     const nylos = this.nylos(ctx)
       .filter((nylo) => nylo.alive && !nylo.untargetable)
       .map(
@@ -513,11 +515,18 @@ export class NylocasEncounter implements Encounter {
           split: nylo.state.split,
           styles: nylo.state.styles,
           aggressive: nylo.state.aggressive,
+          pillar: pillarOf(nylo),
           age: nyloAge(nylo, tick),
           hp: nylo.vitals.hp - (incoming.get(nylo.id) ?? 0),
           // Every Nylocas moves before the player does.
           position: positionIn(
-            { age: nyloAge(nylo, ctx.tick), lane: nylo.state.lane, position: nylo.position },
+            {
+              age: nyloAge(nylo, ctx.tick),
+              lane: nylo.state.lane,
+              position: nylo.position,
+              size: nylo.size as 1 | 2,
+              pillar: pillarOf(nylo),
+            },
             tick - ctx.tick,
           ),
         }),

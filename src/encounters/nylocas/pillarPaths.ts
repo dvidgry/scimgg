@@ -29,7 +29,8 @@ export function pillarFor(wave: number, lane: NylocasLane, slot: 0 | 1, nylos: r
   if (seen) return seen;
   const [first, second] = LANE_PILLARS[lane];
   if (nylos.filter((nylo) => nylo.lane === lane).length > 1) {
-    // The south pair is listed west tile first.
+    // The south pair crosses. Not seen; but a player of the role scythes both 22s 11 ticks after they spawn, when two that
+    // went each to the pillar on its own side would be three tiles apart.
     return (slot === 0) === (lane !== 'south') ? first : second;
   }
   const odd = wave % 2 === 1;

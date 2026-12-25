@@ -22,6 +22,10 @@ export interface NylocasCall {
   readonly special?: SpecialRule;
   /** Made only with fewer than this many alive: it adds two splits, and a fuller room has no space for them. */
   readonly under?: number;
+  /** For doubles: the last age at which they are side by side, so that one swing has both. The call ends there. */
+  readonly until?: number;
+  /** For doubles: only if no line before it can be made on them, and with both untouched. */
+  readonly otherwise?: true;
 }
 
 /** One the special's rules look at: alive, as it will be when the plan is made. */
@@ -151,7 +155,7 @@ const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W:
 
 /**
  * `wave lane size weapon`, in the order the method gives them, then `@n` for a least age, `xn` for a most number of
- * attacks, `<n` for a room with fewer than n alive, `~n` to count wave n's splits, `!` for a prefire and `gn` to stand
+ * attacks, `<n` for a room with fewer than n alive, `-n` for the last age of a pair, `?` for a pair that no line before can be made on, `~n` to count wave n's splits, `!` for a prefire and `gn` to stand
  * n tiles in from the gate. Between two that are ready at once, the earlier line wins.
  */
 function parseCalls(lines: string): readonly NylocasCall[] {
@@ -164,6 +168,7 @@ function parseCalls(lines: string): readonly NylocasCall[] {
       const hits = limits.find((limit) => limit.startsWith('x'));
       const gate = limits.find((limit) => limit.startsWith('g'));
       const under = limits.find((limit) => limit.startsWith('<'));
+      const until = limits.find((limit) => limit.startsWith('-'));
       const beside = limits.find((limit) => limit.startsWith('~'));
       return {
         wave: Number(wave),
@@ -173,7 +178,9 @@ function parseCalls(lines: string): readonly NylocasCall[] {
         from: Number(limits.find((limit) => limit.startsWith('@'))?.slice(1) ?? 0),
         ...(hits ? { hits: Number(hits.slice(1)) } : {}),
         ...(under ? { under: Number(under.slice(1)) } : {}),
+        ...(until ? { until: Number(until.slice(1)) } : {}),
         ...(beside ? { beside: Number(beside.slice(1)) } : {}),
+        ...(limits.includes('?') ? { otherwise: true as const } : {}),
         ...(limits.includes('!') ? { prefire: true as const } : {}),
         ...(gate ? { gate: Number(gate.slice(1)) } : {}),
       };
@@ -192,14 +199,14 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     8 S small sulphur
     9 W small sulphur
     11 W big ayak ~10
-    12 E small scythe, 12 S big scythe <7
+    12 E small scythe -9, 12 E small sulphur @10, 12 S big scythe <7
     13 S small sulphur
     14 W small sulphur
     13 E big scythe @24, 15 W small sulphur
     19 W big ayak @2
     20 E big scythe !
-    21 S small scythe
-    22 S small pipe x1, 22 S small sulphur
+    21 S small scythe -10
+    22 S small pipe x1, 22 S small scythe -11 ?, 22 S small sulphur !
     23 E big ayak x1 !
     24 E big scythe !
     24 W big scythe
@@ -218,7 +225,7 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     9 W big chin x1 g1, 9 W big bow, 8 E small pipe
     10 W small chin, 10 S small chin
     11 W big ayak ! g1 <9
-    12 W small scythe
+    12 W small scythe -9
     13 W small pipe, 13 S small pipe
     14 S small pipe, 14 S small ayak, 14 E big pipe @15
     15 W small pipe, 16 W small pipe
