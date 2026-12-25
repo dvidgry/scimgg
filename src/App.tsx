@@ -112,6 +112,7 @@ import { useAudioManager, useEventAudioScope } from './hooks/useAudioManager';
 import { useAutoOverlayScales } from './hooks/useAutoOverlayScale';
 import { useBossHealthBarSettings } from './hooks/useBossHealthBarSettings';
 import { useCacheBootstrap } from './hooks/useCacheBootstrap';
+import { useDelveBeat } from './hooks/useDelveBeat';
 import { useDelveDrill } from './hooks/useDelveDrill';
 import { useDelveLearn } from './hooks/useDelveLearn';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
@@ -421,6 +422,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     doomDelveGuideEnabled,
     doomDelveGuideAuto,
     doomDelveGuideLearn,
+    doomDelveGuideBeat,
     doomDelveLearnProgress,
     olmGuideEnabled,
     olmGuideAuto,
@@ -2023,6 +2025,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     onPhase: handleApplyBossHpPreset,
   });
   const [isPatternBookOpen, setPatternBookOpen] = useState(false);
+  const isBeatHeard = doomDelveGuideBeat && !isPatternBookOpen && !replay.replayMode;
+  useDelveBeat(isBeatHeard ? doomLearn : null, simulationState, audioEngine);
   const practicePattern = (drill: DelveDrillId) => {
     setPatternBookOpen(false);
     updateSetting('doomDelveGuideLearn', true);
@@ -3234,6 +3238,9 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
           isOpen={isPatternBookOpen && showDoomDelveGuide}
           onClose={() => setPatternBookOpen(false)}
           onPractice={practicePattern}
+          isBeatOn={doomDelveGuideBeat}
+          onBeatToggle={() => updateSetting('doomDelveGuideBeat', !doomDelveGuideBeat)}
+          onBeat={(beat) => audioEngine.playMetronomeBeat(beat, { isWhilePaused: true })}
         />
 
         <CreditsModal isOpen={creditsModalOpen} onClose={() => setCreditsModalOpen(false)} />
@@ -4089,6 +4096,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onDoomDelveGuideAutoToggle={() => updateSetting('doomDelveGuideAuto', !doomDelveGuideAuto)}
             doomDelveGuideLearn={doomDelveGuideLearn}
             onDoomDelveGuideLearnToggle={() => updateSetting('doomDelveGuideLearn', !doomDelveGuideLearn)}
+            doomDelveGuideBeat={doomDelveGuideBeat}
+            onDoomDelveGuideBeatToggle={() => updateSetting('doomDelveGuideBeat', !doomDelveGuideBeat)}
             onOpenDoomPatternBook={() => setPatternBookOpen(true)}
             onStopDoomDrill={doomDrill.drill ? doomDrill.stop : null}
             olmGuideEnabled={olmGuideEnabled}

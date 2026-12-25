@@ -1,25 +1,23 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
+import type { DelveCall } from '../encounters/doom/delveCall';
 import type { DelveFrame } from '../encounters/doom/delveRecording';
+import { callText } from './DoomCall';
 import { ProtectIcon } from './ProtectIcon';
 
 interface DoomPatternTimelineProps {
   readonly frames: readonly DelveFrame[];
+  /** The word of each frame. */
+  readonly calls: readonly DelveCall[];
   readonly index: number;
   /** The last tick whose clicks and prayers are shown. */
   readonly shownUntil: number;
   readonly onPick: ((index: number) => void) | null;
 }
 
-/** What the player does in a tick: a click, a walk already clicked, or nothing. */
-function doing(frame: DelveFrame, next: DelveFrame | undefined): 'click' | 'move' | 'wait' {
-  if (frame.click) return 'click';
-  return next && (next.you[0] !== frame.you[0] || next.you[1] !== frame.you[1]) ? 'move' : 'wait';
-}
-const DOING = { click: 'click', move: 'on the way', wait: 'wait' } as const;
-
-/** A column a tick: what he does, what the player clicks and how long they wait, and each prayer as it is clicked. */
-export const DoomPatternTimeline: React.FC<DoomPatternTimelineProps> = ({ frames, index, shownUntil, onPick }) => {
+/** A column a tick: its word in the call, what he does, and each prayer as it is clicked. */
+export const DoomPatternTimeline: React.FC<DoomPatternTimelineProps> = (props) => {
+  const { frames, calls, index, shownUntil, onPick } = props;
   const ticksRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const ticks = ticksRef.current;
@@ -32,15 +30,14 @@ export const DoomPatternTimeline: React.FC<DoomPatternTimelineProps> = ({ frames
   return (
     <div className="pattern-timeline">
       <div className="pattern-timeline__lanes">
-        <span>Count</span>
+        <span>Call</span>
         <span>Doom</span>
-        <span>You</span>
         <span>Pray</span>
       </div>
       <div className="pattern-timeline__ticks" ref={ticksRef}>
         {frames.map((frame, tick) => {
           const isShown = tick <= shownUntil;
-          const you = isShown ? doing(frame, frames[tick + 1]) : null;
+          const word = isShown ? callText(calls[tick]) : '';
           return (
             <button
               // biome-ignore lint/suspicious/noArrayIndexKey: a tick is its place in the recording.
@@ -48,14 +45,15 @@ export const DoomPatternTimeline: React.FC<DoomPatternTimelineProps> = ({ frames
               type="button"
               className="pattern-timeline__tick"
               aria-current={tick === index ? 'step' : undefined}
-              aria-label={[frame.count, ...frame.events, you && DOING[you]].filter((part) => part !== null).join(', ')}
+              aria-label={[`Tick ${tick}`, word, ...frame.events].filter(Boolean).join(', ')}
               title={frame.events.join('. ') || undefined}
               disabled={!onPick}
               onClick={() => onPick?.(tick)}
             >
-              <span className="pattern-timeline__count">{frame.count}</span>
+              <span className="pattern-timeline__word" data-kind={isShown ? calls[tick].kind : undefined}>
+                {word}
+              </span>
               <span className="pattern-timeline__him" data-is={frame.events.length > 0 ? 'event' : undefined} />
-              <span className="pattern-timeline__you" data-is={you ?? undefined} />
               <span className="pattern-timeline__pray">
                 {isShown && frame.prayed && <ProtectIcon style={frame.prayed} />}
               </span>

@@ -381,6 +381,8 @@ interface PluginsPanelProps {
   onDoomDelveGuideAutoToggle: () => void;
   doomDelveGuideLearn: boolean;
   onDoomDelveGuideLearnToggle: () => void;
+  doomDelveGuideBeat: boolean;
+  onDoomDelveGuideBeatToggle: () => void;
   onOpenDoomPatternBook: () => void;
   /** Ends the drill of one part of the fight, while there is one. */
   onStopDoomDrill: (() => void) | null;
@@ -1319,6 +1321,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onDoomDelveGuideAutoToggle,
   doomDelveGuideLearn,
   onDoomDelveGuideLearnToggle,
+  doomDelveGuideBeat,
+  onDoomDelveGuideBeatToggle,
   onOpenDoomPatternBook,
   onStopDoomDrill,
   olmGuideEnabled,
@@ -1575,8 +1579,18 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   />
                 </SettingRow>
                 <p className="tick-metronome-hint">
-                  Teaches the clicks and rock prayers of each part by count. Get one right three times in a row and it
-                  shows you less; miss it and the help comes back.
+                  Calls each part a word a tick: the click to make, or the count to the next. Get one right three times
+                  in a row and it shows you less; miss it and the help comes back.
+                </p>
+                <SettingRow
+                  isModified={!doomDelveGuideBeat}
+                  onReset={onDoomDelveGuideBeatToggle}
+                  searchId={pluginSearchId('doomDelveGuide', 'Call beat')}
+                >
+                  <OsrsCheckbox label="Call beat" checked={doomDelveGuideBeat} onChange={onDoomDelveGuideBeatToggle} />
+                </SettingRow>
+                <p className="tick-metronome-hint">
+                  Sounds each tick of the call: higher on a click, and twice where two clicks are due.
                 </p>
               </PluginRow>
             )}

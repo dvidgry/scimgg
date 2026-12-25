@@ -1460,6 +1460,20 @@ describe('AudioEngine', () => {
       expect(sources).toHaveLength(2);
     });
 
+    it('sounds a beat to click on over a plain one of the same tick', () => {
+      engine.playMetronomeBeat('tick');
+      engine.playMetronomeBeat('click');
+      expect(sources).toHaveLength(2);
+    });
+
+    it('is silent with the fight paused, but for a beat that is not its own', () => {
+      engine.pausePlayback();
+      engine.playMetronomeBeat('click');
+      expect(sources).toHaveLength(0);
+      engine.playMetronomeBeat('click', { isWhilePaused: true });
+      expect(sources).toHaveLength(1);
+    });
+
     it('does not count beats toward the game-sound voice cap', () => {
       for (let beat = 0; beat < MAX_SIMULTANEOUS_SOUNDS + 1; beat++) {
         engine.playMetronomeBeat('tick');

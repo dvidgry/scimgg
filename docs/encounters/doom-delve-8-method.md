@@ -125,15 +125,35 @@ from something the player sees, and a rock's prayers are a fifth that runs besid
 | Burrow | He burrows | 0 D1, 7 out of his way |
 | | He slams | 0 the next run's tile, 3 out of his way |
 | Trees and waves | The trees are up | 0 a far tree, 15 the near one, 19 under the shield; waves at 21, 23, 25, 27, 29 |
-| Rock prayers | He throws | 9 to 14, one a tick: the style he threw, the other, his, his, the other, his |
+| Rock prayers | He throws | 9 the style he threw, 10 the other, 11 his, 13 the other, 14 his |
 
-The six orbs land on 10 to 15. Both shatters, on 6 and 9, switch prayers off, so none clicked before 9 lasts.
+The six orbs land on 10 to 15. Both shatters, on 6 and 9, switch prayers off, so none clicked before 9 lasts. The
+orb of 13 is the same style as the one before, so 12 is left alone: a click would switch its prayer off.
 
 He charges after about three throws in five. B1 is clicked on 5, a tick before the shatter shows: on 6 it is a tick late.
 
-Each pattern has its own help, kept between fights: the tiles and the counted clicks; then the counts alone; then
-nothing. Three right in a row take a level away and a miss gives one back. A miss brings the guide back for the rest of
+Each pattern has its own help, kept between fights: the tiles and the words of the call; then its beat alone, as
+"click" and "pray"; then nothing. Three right in a row take a level away and a miss gives one back. A miss brings the guide back for the rest of
 that pattern, with the reason. The halberd counts as late 1 tick before the beam's, while a swing can still stop it.
+
+### The call
+
+The player is not shown counts but a call, a word a tick, to be said aloud (`delveCall.ts`): the click to make, or the
+number since the last one, that click being 1. "Wait" is a beat a click would spoil. Every word is for the tick the
+click is made on, not the one it acts on.
+
+| Part | Call |
+| --- | --- |
+| His attacks | attack, 2, 3, pray |
+| Placing the rocks, a magic one | B, 2, 3, 4, 5, B1, 2, 3, dodge, mage, range (+ hit), mage, wait, range, mage |
+| Later throws | throw, 2, 3, (hit,) ... dodge, 2, 3, mage + dodge, range, mage, wait, range, mage |
+| Burrow | D1, 2 to 7, hide; after each slam D2 or D3, 2, 3, hide |
+| Trees, a rock thrown on 3 | tree, 2, 3, throw, 2 to 6, dodge, 2, 3, mage + dodge, range, mage, tree, range, mage, 2, shield |
+
+Two clicks on one tick are named together, announced up to six ticks ahead and sounded twice ("Call beat"). The call
+has the clicks a part needs. It leaves out the bow clicks between them, larvae, and orbs with no set tick, as in a run.
+
+What counts as right:
 
 - Right means what the engine makes of it: on B and B1 as the rocks shatter, a run drawn to the circuit's place from
   any tile that draws it, the swing and the second tree in time, and no beam, rock, trample, slam or wave taken.
@@ -146,7 +166,7 @@ that pattern, with the reason. The halberd counts as late 1 tick before the beam
 
 "Open the pattern book" under the plugin (`DoomPatternBook.tsx`, `delvePatternBook.ts`). Six lessons: his attacks,
 placing the rocks, later throws, the shield, the burrow, and the trees. Each has a map and a timeline to play, step or
-halve in speed, with what to see, where to stand, how long to wait and what to pray. "Test me" hides the clicks and
+halve in speed, with the call, what to see, where to stand, how long to wait and what to pray. "Test me" hides the clicks and
 asks for the tile or the prayer.
 
 The ticks are recorded from fights the guide plays on the engine, not drawn by hand. When the engine or the guide

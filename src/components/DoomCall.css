@@ -1,0 +1,43 @@
+.doom-call {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.doom-call__word {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 18px;
+  padding: 0 4px;
+  text-align: center;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-translucent);
+}
+.doom-call__word[data-kind="click"] {
+  color: var(--color-secondary);
+  border-color: var(--color-secondary);
+}
+.doom-call__word[data-kind="double"] {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+.doom-call__word[aria-current="step"] {
+  color: var(--color-surface);
+  background: var(--color-text-body);
+}
+.doom-call__word[data-kind="click"][aria-current="step"] {
+  background: var(--color-secondary);
+}
+.doom-call__word[data-kind="double"][aria-current="step"] {
+  background: var(--color-error);
+}
+.doom-call__double {
+  /* Kept while empty, so that nothing moves as a warning comes up. */
+  min-height: 20px;
+  margin: 0;
+  color: var(--color-error);
+}
+.doom-call__double[data-is="now"] {
+  font-family: "RuneScape Bold 12", sans-serif;
+}

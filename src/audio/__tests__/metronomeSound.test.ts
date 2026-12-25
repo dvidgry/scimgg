@@ -33,4 +33,12 @@ describe('synthesizeMetronomeBeat', () => {
 
     expect(tock).toBeLessThan(tick);
   });
+
+  it('strikes twice for a double, and once for a click', () => {
+    const [click, double] = (['click', 'double'] as const).map((beat) => synthesizeMetronomeBeat(beat, SAMPLE_RATE));
+    const at = (seconds: number) => Math.round(seconds * SAMPLE_RATE);
+    expect(peak(click, at(0.09))).toBeLessThan(0.02);
+    expect(peak(double, at(0.07), at(0.09))).toBeLessThan(0.02);
+    expect(peak(double, at(0.09))).toBeGreaterThan(0.15);
+  });
 });

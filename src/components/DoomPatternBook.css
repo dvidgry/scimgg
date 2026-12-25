@@ -105,6 +105,26 @@
   /* Two lines kept, so that nothing under it moves from tick to tick. */
   min-height: 40px;
 }
+.pattern-book__call {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.pattern-book__word {
+  min-width: 64px;
+  color: var(--color-text-muted);
+  font:
+    32px / 36px "RuneScape Bold 12",
+    sans-serif;
+  white-space: nowrap;
+}
+.pattern-book__word[data-kind="click"] {
+  color: var(--color-secondary);
+}
+.pattern-book__word[data-kind="double"] {
+  color: var(--color-error);
+}
 .pattern-book__beats {
   display: flex;
   flex-direction: column;
@@ -123,7 +143,7 @@
 }
 .pattern-book__at {
   flex: none;
-  width: 16px;
+  width: 44px;
   text-align: right;
   color: var(--color-secondary);
 }
@@ -326,7 +346,7 @@
 .pattern-timeline__lanes {
   flex: none;
   display: grid;
-  grid-template-rows: 20px 18px 18px 28px;
+  grid-template-rows: 22px 18px 28px;
   color: var(--color-text-muted);
 }
 .pattern-timeline__ticks {
@@ -335,11 +355,10 @@
   overflow-x: auto;
 }
 .pattern-timeline__tick {
-  flex: 1 0 24px;
-  max-width: 40px;
-  min-width: 24px;
+  flex: 1 0 auto;
+  min-width: 28px;
   display: grid;
-  grid-template-rows: 20px 18px 18px 28px;
+  grid-template-rows: 22px 18px 28px;
   padding: 0;
   background: none;
   border: 0;
@@ -354,21 +373,26 @@
 }
 .pattern-timeline__tick[aria-current] {
   background: var(--color-surface-highlight);
-  color: var(--color-secondary);
+  color: var(--color-text-body);
+  outline: 1px solid var(--color-secondary);
+  outline-offset: -1px;
 }
-.pattern-timeline__him,
-.pattern-timeline__you {
+.pattern-timeline__him {
   margin: 3px 1px;
 }
 .pattern-timeline__him[data-is="event"] {
   background: #c65a4a;
 }
-.pattern-timeline__you[data-is="click"] {
-  background: #ffe04a;
+.pattern-timeline__word {
+  padding: 0 4px;
+  white-space: nowrap;
 }
-.pattern-timeline__you[data-is="move"] {
-  background: #ffe04a;
-  opacity: 0.35;
+.pattern-timeline__word[data-kind="click"] {
+  color: var(--color-secondary);
+}
+.pattern-timeline__word[data-kind="double"] {
+  color: var(--color-bg-solid);
+  background: var(--color-error);
 }
 .pattern-timeline__pray {
   display: grid;

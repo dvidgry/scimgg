@@ -1,7 +1,10 @@
-export type MetronomeBeat = 'tick' | 'tock';
+/** `click` and `double` mark a tick to click once, or twice, on (the Doom guide's call). */
+export type MetronomeBeat = 'tick' | 'tock' | 'click' | 'double';
 
 /** A5 and the E5 a fifth below: distinct enough to count by, consonant enough to hear every tick. */
-const PITCH_HZ: Record<MetronomeBeat, number> = { tick: 880, tock: 660 };
+const PITCH_HZ: Record<MetronomeBeat, number> = { tick: 880, tock: 660, click: 1320, double: 1760 };
+/** A double's second strike: late enough to hear as two. */
+const SECOND_STRIKE_S = 0.09;
 
 const DURATION_S = 0.12;
 const ATTACK_S = 0.0015;
@@ -22,6 +25,16 @@ const PEAK = 0.2;
  * stays unobtrusive when repeated every 600 ms; the linear attack avoids a click.
  */
 export function synthesizeMetronomeBeat(beat: MetronomeBeat, sampleRate: number): Float32Array<ArrayBuffer> {
+  const strike = synthesizeStrike(beat, sampleRate);
+  if (beat !== 'double') return strike;
+  const second = Math.round(SECOND_STRIKE_S * sampleRate);
+  const samples = new Float32Array(second + strike.length);
+  samples.set(strike);
+  for (let i = 0; i < strike.length; i++) samples[second + i] += strike[i];
+  return samples;
+}
+
+function synthesizeStrike(beat: MetronomeBeat, sampleRate: number): Float32Array<ArrayBuffer> {
   const samples = new Float32Array(Math.ceil(DURATION_S * sampleRate));
   const frequency = PITCH_HZ[beat];
   let peak = 0;

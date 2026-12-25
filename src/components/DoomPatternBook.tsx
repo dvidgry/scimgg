@@ -1,10 +1,13 @@
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import type { MetronomeBeat } from '../audio/metronomeSound';
+import { beatOf } from '../encounters/doom/delveCall';
 import type { DelveDrillId } from '../encounters/doom/delveDrill';
 import { DELVE_PAGES, type DelveAsk, type DelvePage } from '../encounters/doom/delvePatternBook';
 import type { DoomAttackStyle } from '../encounters/doom/snapshot';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { Coordinate } from '../types/simulation';
+import { callText, DoubleWarning } from './DoomCall';
 import { DoomPatternMap } from './DoomPatternMap';
 import { DoomPatternTimeline } from './DoomPatternTimeline';
 import { ProtectIcon } from './ProtectIcon';
@@ -20,9 +23,14 @@ interface DoomPatternBookProps {
   readonly onClose: () => void;
   /** Closes the book and repeats this part in the fight. */
   readonly onPractice: (drill: DelveDrillId) => void;
+  readonly isBeatOn: boolean;
+  readonly onBeatToggle: () => void;
+  readonly onBeat: (beat: MetronomeBeat) => void;
 }
 
 const TICK_MS = 600;
+/** How far ahead two clicks on one tick are announced. */
+const WARN_AHEAD = 6;
 const PRAYERS: readonly DoomAttackStyle[] = ['magic', 'range', 'melee'];
 /** His plain attacks come in every other drill. */
 const DRILLS: Partial<Record<DelvePage['id'], DelveDrillId>> = {
@@ -34,7 +42,8 @@ const DRILLS: Partial<Record<DelvePage['id'], DelveDrillId>> = {
 };
 
 /** The Doom guide's pattern book: each part of the fight to play, step through and be tested on, a tick at a time. */
-export const DoomPatternBook: React.FC<DoomPatternBookProps> = ({ isOpen, onClose, onPractice }) => {
+export const DoomPatternBook: React.FC<DoomPatternBookProps> = (props) => {
+  const { isOpen, onClose, onPractice } = props;
   const cardRef = useRef<HTMLDivElement>(null);
   useCenteredModalSnap(cardRef, isOpen);
   useEscapeLayer(1300, isOpen, onClose);
@@ -72,7 +81,7 @@ export const DoomPatternBook: React.FC<DoomPatternBookProps> = ({ isOpen, onClos
             </button>
           ))}
         </div>
-        <Page key={page.id} page={page} onPractice={onPractice} />
+        <Page key={page.id} {...props} page={page} />
       </div>
     </div>
   );
@@ -87,11 +96,9 @@ interface Test {
 }
 const NEW_TEST: Test = { asked: 0, right: 0, verdict: null };
 
-const Page: React.FC<{ readonly page: DelvePage; readonly onPractice: (drill: DelveDrillId) => void }> = ({
-  page,
-  onPractice,
-}) => {
-  const { frames, asks, rhythmOf } = page;
+const Page: React.FC<DoomPatternBookProps & { readonly page: DelvePage }> = (props) => {
+  const { page, onPractice, isBeatOn, onBeatToggle } = props;
+  const { frames, asks, calls, rhythmOf } = page;
   const [index, setIndex] = useState(0);
   const [isPlaying, setPlaying] = useState(false);
   const [isSlow, setSlow] = useState(false);
@@ -112,6 +119,14 @@ const Page: React.FC<{ readonly page: DelvePage; readonly onPractice: (drill: De
     const timer = setTimeout(() => setIndex(index + 1), isSlow ? TICK_MS * 2 : TICK_MS);
     return () => clearTimeout(timer);
   }, [isRunning, isSlow, index]);
+
+  const onBeatRef = useRef(props.onBeat);
+  onBeatRef.current = props.onBeat;
+  const isTested = test !== null;
+  useEffect(() => {
+    // Under test a click is for the player to know of.
+    if (isRunning && isBeatOn) onBeatRef.current(isTested ? 'tick' : beatOf(calls[index]));
+  }, [isRunning, isBeatOn, isTested, calls, index]);
 
   const show = (next: number) => {
     setPlaying(false);
@@ -145,7 +160,7 @@ const Page: React.FC<{ readonly page: DelvePage; readonly onPractice: (drill: De
             <ol className="pattern-book__beats">
               {beats.map((beat) => (
                 <li key={beat.at} aria-current={beat === nextBeat ? 'step' : undefined}>
-                  <span className="pattern-book__at">{beat.at}</span>
+                  <span className="pattern-book__at">{beat.word}</span>
                   {beat.click}
                 </li>
               ))}
@@ -166,10 +181,18 @@ const Page: React.FC<{ readonly page: DelvePage; readonly onPractice: (drill: De
       <div className="pattern-book__footer">
         <p className="pattern-book__now">
           <span className="pattern-book__count" data-testid="pattern-count">
-            {cue}: {frame.count}
+            {cue}
           </span>
           <span>{frame.events.join('. ')}</span>
         </p>
+        {!test && (
+          <div className="pattern-book__call">
+            <span className="pattern-book__word" data-kind={calls[index].kind} data-testid="pattern-word">
+              {callText(calls[index])}
+            </span>
+            <DoubleWarning calls={calls.slice(0, index + WARN_AHEAD + 1)} now={index} />
+          </div>
+        )}
         {test && (
           <div className="pattern-book__test" aria-live="polite">
             {ask && <p className="pattern-book__ask">{ask.prompt}</p>}
@@ -202,12 +225,15 @@ const Page: React.FC<{ readonly page: DelvePage; readonly onPractice: (drill: De
         )}
         <DoomPatternTimeline
           frames={frames}
+          calls={calls}
           index={index}
           // Under test, what is still to come would give the answers away.
           shownUntil={test ? (ask ? index - 1 : index) : last}
           onPick={test ? null : show}
         />
-        <p className="pattern-book__key">You: bright is a click, dim is the walk, empty is a wait.</p>
+        <p className="pattern-book__key">
+          Say it aloud, a word a tick. Gold is a click, red is two clicks at once, and a number or wait is no click.
+        </p>
         <div className="pattern-book__controls">
           {test ? (
             <OsrsButton onClick={() => begin(null)}>Stop the test</OsrsButton>
@@ -231,6 +257,7 @@ const Page: React.FC<{ readonly page: DelvePage; readonly onPractice: (drill: De
             </>
           )}
           <OsrsCheckbox label="Half speed" checked={isSlow} onChange={() => setSlow(!isSlow)} />
+          <OsrsCheckbox label="Call beat" checked={isBeatOn} onChange={onBeatToggle} />
           <span className="pattern-book__spacer" />
           {asks.length > 0 && (!test || isOver) && (
             <OsrsButton onClick={() => begin(NEW_TEST)}>{isOver ? 'Test me again' : 'Test me'}</OsrsButton>
