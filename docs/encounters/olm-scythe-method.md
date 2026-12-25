@@ -91,7 +91,7 @@ On that loadout with its own hitpoints and supplies, over 120 fights (both walls
 hand every time, in a median 102 to 104 ticks, hurt by no sphere, burst, portal, wall or lightning.
 
 Its mouse is drawn (`GhostMouse.tsx`): it waits on the next target, and marks each click in the tick it is made
-in, opening the side panel's tab where the click needs it. It clicks the tile of a run once, then goes ahead to
+in, changing the side panel's tab by its F-key where the click needs it. It clicks the tile of a run once, then goes ahead to
 the next target.
 
 In phase 3 it plays the Melee Hand only: there, a hand left down for 33 ticks comes back, so it does not finish

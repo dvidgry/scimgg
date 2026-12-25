@@ -18,6 +18,7 @@ export interface GhostMousePlan {
 export interface GhostMouseSources {
   /** Where a target is on screen now, or null while it is not. */
   readonly resolve: (target: PointerTarget) => Point | null;
+  /** Opens a side-panel tab as its F-key does: the mouse does not go to the tab. */
   readonly openPanel: (panel: PointerPanel) => void;
   readonly tickMs: number;
 }
@@ -44,8 +45,9 @@ const PANEL_WAIT_FRAMES = 5;
 
 /**
  * An auto mode's mouse: goes straight to what it clicks next and waits there, so a click it saw coming lands
- * as its tick shows. The rest of the tick's clicks follow in order, the quicker the more there are. Unlike
- * training's pointer it knows no script: a changed plan turns it from wherever it has got to.
+ * as its tick shows. The rest of the tick's clicks follow in order, the quicker the more there are, with the
+ * side panel's tabs changed by their F-keys on the way. Unlike training's pointer it knows no script: a changed
+ * plan turns it from wherever it has got to.
  */
 export class GhostMouseMotion {
   private plan: GhostMousePlan | null = null;
@@ -75,35 +77,26 @@ export class GhostMouseMotion {
       const click: PointerTarget | undefined = this.queue[0];
       const goal = click ?? plan.next;
       if (!goal) break;
-      let target = goal;
-      let point = resolve(goal);
+      const point = resolve(goal);
       if (!point) {
         if (!click) break;
         const panel = panelOf(click);
         const opened = this.tabOpened;
         if (opened && (now - opened.at < PANEL_WAIT_MS || opened.frames < PANEL_WAIT_FRAMES)) break;
         if (panel && !opened) {
-          target = { kind: 'panel-tab', panel };
-          point = resolve(target);
-        }
-        if (!point) {
-          // Nowhere on screen to show it.
-          this.finishClick();
-          continue;
-        }
-      }
-      if (!this.follow(target, point, now, target !== goal)) break;
-      if (!click) break;
-
-      presses.push({ target, ...point });
-      this.lastPressAt = now;
-      if (target.kind === 'panel-tab') {
-        openPanel(target.panel);
-        if (target !== goal) {
+          openPanel(panel);
           this.tabOpened = { at: now, frames: 0 };
           break;
         }
+        // Nowhere on screen to show it.
+        this.finishClick();
+        continue;
       }
+      if (!this.follow(goal, point, now)) break;
+      if (!click) break;
+
+      presses.push({ target: goal, ...point });
+      this.lastPressAt = now;
       this.finishClick();
     }
     return { position: this.position, presses };
@@ -115,13 +108,11 @@ export class GhostMouseMotion {
   }
 
   /** Moves toward `target`, which is at `point` now, and says whether it is there. */
-  private follow(target: PointerTarget, point: Point, now: number, isTabFirst: boolean): boolean {
+  private follow(target: PointerTarget, point: Point, now: number): boolean {
     if (!this.leg || !isSame(this.leg.target, target)) {
       const from = this.position ?? point;
       const isClick = this.queue.length > 0;
-      const room = isClick
-        ? Math.max(0, this.clicksEndAt - now) / (this.queue.length + (isTabFirst ? 1 : 0))
-        : Number.POSITIVE_INFINITY;
+      const room = isClick ? Math.max(0, this.clicksEndAt - now) / this.queue.length : Number.POSITIVE_INFINITY;
       const distance = Math.hypot(point.x - from.x, point.y - from.y);
       this.leg = {
         target,
