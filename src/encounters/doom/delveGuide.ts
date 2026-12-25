@@ -39,6 +39,7 @@ import {
   runTicks,
   runToEye,
   sameTile,
+  stepsFrom,
   tileDistance,
   walkTiles,
 } from './delvePlanner';
@@ -74,7 +75,7 @@ interface Weapon {
   readonly range: number;
 }
 const TWISTED_BOW: Weapon = { id: 20997, name: 'Twisted bow', range: 10 };
-const SCORCHING_BOW: Weapon = { id: 29591, name: 'Scorching bow', range: 9 };
+const SCORCHING_BOW: Weapon = { id: 29591, name: 'Scorching bow', range: 10 };
 const PURGING_STAFF: Weapon = { id: 29594, name: 'Purging staff', range: 10 };
 const EMBERLIGHT: Weapon = { id: 29589, name: 'Emberlight', range: 1 };
 const NOXIOUS_HALBERD: Weapon = { id: 29796, name: 'Noxious halberd', range: 2 };
@@ -368,25 +369,44 @@ function shieldPath(
 }
 
 function chooseNodes(
-  { upcoming, tick, tile, corner, rocks, stepsPerTick }: Base,
+  { upcoming, tick, tile, corner, rocks, acid, stepsPerTick }: Base,
   nodes: readonly NpcSnapshot[],
 ): { readonly destination: NpcSnapshot | null; readonly spawn: NpcSnapshot; readonly walk: number } | null {
   const [attacked] = upcoming.earthAttacked;
   const ends = attacked ? [{ npc: null, at: attacked }] : nodes.map((npc) => ({ npc, at: npc.position }));
+  const steps = stepsFrom(tile, rocks);
+  const places = new Map(
+    nodes.map(({ id, position: [x, y] }) => {
+      // The best tile beside it to wait on. Not its own: from there it cannot be attacked.
+      let nearest = Number.POSITIVE_INFINITY;
+      let cost = Number.POSITIVE_INFINITY;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++) {
+          if (dx === 0 && dy === 0) continue;
+          const away = steps([x + dx, y + dy]);
+          const total = away + (acid.has(tileKey(x + dx, y + dy)) ? 12 : 0);
+          if (total >= cost) continue;
+          cost = total;
+          nearest = away;
+        }
+      return [id, { nearest, cost }];
+    }),
+  );
   let best: { destination: NpcSnapshot | null; spawn: NpcSnapshot; walk: number } | null = null;
   let lowest = Number.POSITIVE_INFINITY;
   for (const { npc, at } of ends) {
     const toShoot = npc ? Math.max(0, tileDistance(tile, at) - BOW_REACH) * 3 : 0;
     for (const spawn of nodes) {
       if (sameTile(spawn.position, at)) continue;
+      const place = places.get(spawn.id);
+      if (!place || place.cost === Number.POSITIVE_INFINITY) continue;
       const walk = tileDistance(spawn.position, at);
       const score =
         Math.max(0, SHIELD_WALK - walk) * 12 +
         toShoot +
-        tileDistance(tile, spawn.position) +
+        place.cost * 1.5 +
         // One that cannot be reached in time is no use, whatever else it has.
-        Math.max(0, walkTicks(tile, spawn.position, stepsPerTick) - (upcoming.waves[0] - WAIT_AT_NODE_TICKS - tick)) *
-          20 +
+        Math.max(0, Math.ceil(place.nearest / stepsPerTick) - (upcoming.waves[0] - WAIT_AT_NODE_TICKS - tick)) * 20 +
         // His last turns before the waves come with the player waiting at it: out of the tongue's reach, in the bow's.
         (distanceToDoom(spawn.position, corner) <= 2 ? 40 : 0) +
         Math.max(0, distanceToDoom(spawn.position, corner) - BOW_REACH) * 2 +
@@ -398,10 +418,6 @@ function chooseNodes(
   }
   return best;
 }
-
-/** Ticks to walk up to a node. */
-const walkTicks = (from: Coordinate, node: Coordinate, stepsPerTick: number): number =>
-  Math.ceil(Math.max(0, tileDistance(from, node) - 1) / stepsPerTick);
 
 function rocksInWay(from: Readonly<Coordinate>, to: Readonly<Coordinate>, rocks: ReadonlySet<string>): number {
   let [x, y] = from;
@@ -511,6 +527,14 @@ function moveProblem(situation: Situation, from = situation.tile, tick = situati
   const { visuals } = snapshot;
   const { charge, phase } = snapshot.state;
 
+  // Each rock's own tile, the one the player stood on as it shattered, is the first it marks: a rock stands there
+  // from the landing on.
+  const rises = new Map<string, number>();
+  const seen = new Set<number>();
+  for (const { tile, landTick } of visuals.debris) {
+    if (!seen.has(landTick)) rises.set(tileKey(tile[0], tile[1]), landTick);
+    seen.add(landTick);
+  }
   const debris = new Map<string, Set<number>>();
   for (const { tile, landTick } of visuals.debris) {
     const key = tileKey(tile[0], tile[1]);
@@ -576,7 +600,7 @@ function moveProblem(situation: Situation, from = situation.tile, tick = situati
     const next = onTick + 1;
     const away = distanceToDoom(tile, corner);
     let total = 0;
-    if (debris.get(key)?.has(next)) total += COST.debris;
+    if (debris.get(key)?.has(next) || onTick >= (rises.get(key) ?? Number.POSITIVE_INFINITY)) total += COST.debris;
     if (acid.has(key)) total += COST.acid;
     if (away <= 1 && mayAttack(next)) total += COST.tongue;
     if (
@@ -645,6 +669,8 @@ function cuesOf(situation: Situation): readonly DelveCue[] {
     engagement.from <= tick + 1 &&
     walk.length > 0 &&
     walk.length <= 4 &&
+    // Out from under the earthen shield is never worth a shot.
+    !problem.cover &&
     // A larva steps too, which can leave the player where they are.
     problem.cost(tile, tick + 1) <= SAFE_WALK_COST &&
     walk.every((at, index) => problem.cost(at, tick + 1 + index) <= SAFE_WALK_COST) &&

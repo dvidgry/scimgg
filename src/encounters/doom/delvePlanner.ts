@@ -1,3 +1,4 @@
+import { getArenaConfig } from '../../core/constants';
 import { canMoveInDirection, findPath } from '../../core/pathfinder';
 import type { Coordinate } from '../../types/simulation';
 import { DOOM_FLOOR_TILES, isCoveredByRock, isDoomFloor, tileKey } from './arena';
@@ -18,9 +19,6 @@ const TILES: readonly Coordinate[] = Array.from({ length: TILE_COUNT }, (_, inde
   DOOM_FLOOR.minY + (index % SIDE),
 ]);
 const KEYS: readonly string[] = TILES.map(([x, y]) => tileKey(x, y));
-
-const indexDistance = (a: number, b: number): number =>
-  Math.max(Math.abs(Math.floor(a / SIDE) - Math.floor(b / SIDE)), Math.abs((a % SIDE) - (b % SIDE)));
 
 export const sameTile = (a: Readonly<Coordinate>, b: Readonly<Coordinate>): boolean => a[0] === b[0] && a[1] === b[1];
 export const tileDistance = (a: Readonly<Coordinate>, b: Readonly<Coordinate>): number =>
@@ -286,13 +284,23 @@ const STEP_COST = 0.05;
 export function planMoves(problem: MoveProblem): MovePlan {
   const { from, tick, ticks, stepsPerTick, cost, cover } = problem;
   const reachable = reachFrom(problem.blocked, stepsPerTick);
-  const states = TILE_COUNT * 2;
-  let best = new Float64Array(states).fill(Number.POSITIVE_INFINITY);
-  const cameFrom: Int32Array[] = [];
-  const covered = cover?.under(from, tick) ? 1 : 0;
-  best[indexOf(from) * 2 + covered] = 0;
-  let live = [indexOf(from) * 2 + covered];
+  const start = indexOf(from);
+  const waveCost = cover?.waveCost ?? 0;
+  const startCovered = cover?.under(from, tick) ? 1 : 0;
+  // No cost is negative, so whatever costs more than standing still is never part of the answer.
+  let bound = 1e-9;
+  for (let ahead = 1, covered = startCovered; ahead <= ticks; ahead++) {
+    const under = cover?.under(from, tick + ahead) ? 1 : 0;
+    bound += cost(from, tick + ahead, KEYS[start]);
+    if (cover?.waves.has(tick + ahead + 1) && under === 0 && covered === 0) bound += waveCost;
+    covered = under;
+  }
 
+  // A state is a tile and whether the shield covered it as the tick before ended.
+  const states = TILE_COUNT * 2;
+  let best = new Float64Array(states);
+  const cameFrom: Int32Array[] = [];
+  let live = [start * 2 + startCovered];
   for (let ahead = 1; ahead <= ticks; ahead++) {
     const onTick = tick + ahead;
     const next = new Float64Array(states).fill(Number.POSITIVE_INFINITY);
@@ -301,23 +309,25 @@ export function planMoves(problem: MoveProblem): MovePlan {
     const under = new Uint8Array(TILE_COUNT);
     const reached: number[] = [];
     const waveNext = cover?.waves.has(onTick + 1) ?? false;
+    const moveCost = MOVE_COST + LATE_MOVE_COST * ahead;
     for (const state of live) {
       const index = state >> 1;
-      for (const to of reachable(index)) {
+      const soFar = best[state];
+      const { tiles, steps } = reachable(index);
+      for (let near = 0; near < tiles.length; near++) {
+        const to = tiles[near];
+        const moved = soFar + (steps[near] === 0 ? 0 : moveCost + STEP_COST * steps[near]);
+        if (moved > bound) continue;
         if (tileCosts[to] < 0) {
-          const tile = TILES[to];
-          tileCosts[to] = cost(tile, onTick, KEYS[to]);
-          under[to] = cover?.under(tile, onTick) ? 1 : 0;
+          tileCosts[to] = cost(TILES[to], onTick, KEYS[to]);
+          under[to] = cover?.under(TILES[to], onTick) ? 1 : 0;
         }
-        const moves = to === index ? 0 : MOVE_COST + LATE_MOVE_COST * ahead + STEP_COST * indexDistance(index, to);
-        const hit = waveNext && under[to] === 0 && (state & 1) === 0 ? (cover?.waveCost ?? 0) : 0;
-        const total = best[state] + tileCosts[to] + moves + hit;
+        const total = moved + tileCosts[to] + (waveNext && under[to] === 0 && (state & 1) === 0 ? waveCost : 0);
         const reachedState = to * 2 + under[to];
-        if (total < next[reachedState] - 1e-9) {
-          if (back[reachedState] === -1) reached.push(reachedState);
-          next[reachedState] = total;
-          back[reachedState] = state;
-        }
+        if (total > bound || total >= next[reachedState] - 1e-9) continue;
+        if (back[reachedState] === -1) reached.push(reachedState);
+        next[reachedState] = total;
+        back[reachedState] = state;
       }
     }
     cameFrom.push(back);
@@ -336,45 +346,71 @@ export function planMoves(problem: MoveProblem): MovePlan {
   return { tiles: [from, ...tiles], cost: total };
 }
 
-function reachFrom(blocked: ReadonlySet<string>, steps: number): (index: number) => readonly number[] {
-  const known = new Map<number, readonly number[]>();
-  const besides = new Map<number, readonly number[]>();
-  const beside = (index: number): readonly number[] => {
-    let tiles = besides.get(index);
-    if (!tiles) {
-      const [x, y] = TILES[index];
-      const found: number[] = [];
-      for (let dx = -1; dx <= 1; dx++)
-        for (let dy = -1; dy <= 1; dy++) {
-          if (dx === 0 && dy === 0) continue;
-          if (!isDoomFloor(x + dx, y + dy) || blocked.has(tileKey(x + dx, y + dy))) continue;
-          if (canMoveInDirection(x, y, x + dx, y + dy)) found.push(indexOf([x + dx, y + dy]));
-        }
-      tiles = found;
-      besides.set(index, tiles);
-    }
-    return tiles;
+/** Steps to walk to each tile around the rocks; a tile that cannot be reached has none. */
+export function stepsFrom(from: Readonly<Coordinate>, blocked: ReadonlySet<string>): (tile: Coordinate) => number {
+  const beside = reachFrom(blocked, 1);
+  const steps = new Map([[indexOf(from), 0]]);
+  // A map is walked in the order it is filled, so this is a breadth-first search.
+  for (const [index, taken] of steps) {
+    for (const next of beside(index).tiles) if (!steps.has(next)) steps.set(next, taken + 1);
+  }
+  return (tile) => (isDoomFloor(tile[0], tile[1]) ? steps.get(indexOf(tile)) : undefined) ?? Number.POSITIVE_INFINITY;
+}
+
+interface Reach {
+  readonly tiles: readonly number[];
+  /** How far each of them is, 0 for standing still. */
+  readonly steps: readonly number[];
+}
+type Reachable = (index: number) => Reach;
+
+/** The last few floors searched: one changes only as a rock lands or goes, and most ticks ask about the same. */
+const floors: { readonly arena: object; readonly key: string; readonly reachable: Reachable }[] = [];
+const FLOORS_KEPT = 4;
+
+/** The tiles `steps` away or nearer, around the rocks. */
+function reachFrom(blocked: ReadonlySet<string>, steps: number): Reachable {
+  const arena = getArenaConfig();
+  const key = `${steps}|${[...blocked].join(' ')}`;
+  const kept = floors.find((floor) => floor.arena === arena && floor.key === key);
+  if (kept) return kept.reachable;
+
+  const known = new Map<number, Reach>();
+  const beside = (index: number): number[] => {
+    const [x, y] = TILES[index];
+    const found: number[] = [];
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        if (!isDoomFloor(x + dx, y + dy) || blocked.has(tileKey(x + dx, y + dy))) continue;
+        if (canMoveInDirection(x, y, x + dx, y + dy)) found.push(indexOf([x + dx, y + dy]));
+      }
+    return found;
   };
-  return (index) => {
+  const besides = new Map<number, number[]>();
+  const reachable: Reachable = (index) => {
     let reach = known.get(index);
     if (!reach) {
-      const tiles = new Set([index]);
-      let edge = [index];
-      for (let step = 0; step < steps; step++) {
-        const further: number[] = [];
-        for (const tile of edge)
-          for (const near of beside(tile)) {
-            if (tiles.has(near)) continue;
-            tiles.add(near);
-            further.push(near);
-          }
-        edge = further;
+      const found = new Map([[index, 0]]);
+      for (const [tile, taken] of found) {
+        if (taken === steps) break;
+        let near = besides.get(tile);
+        if (!near) {
+          near = beside(tile);
+          besides.set(tile, near);
+        }
+        for (const to of near) if (!found.has(to)) found.set(to, taken + 1);
       }
-      reach = [...tiles];
+      const tiles = [...found.keys()];
+      // By straight distance: a turn round a corner is no dearer than the diagonal it stands for.
+      reach = { tiles, steps: tiles.map((tile) => tileDistance(TILES[index], TILES[tile])) };
       known.set(index, reach);
     }
     return reach;
   };
+  floors.unshift({ arena, key, reachable });
+  floors.length = Math.min(floors.length, FLOORS_KEPT);
+  return reachable;
 }
 
 /** Where one click on `to` has a player end each tick, by the game's own route. */
