@@ -176,6 +176,7 @@ import type {
   DoomPhase,
   DoomPublicState,
   DoomStage,
+  DoomUpcoming,
   DoomVisuals,
 } from './snapshot';
 import { doomStartingPools } from './startingAcid';
@@ -3104,6 +3105,37 @@ export class DoomEncounter implements Encounter {
     return this.attackLog.filter((attack) => attack.launchTick === tick);
   }
 
+  private upcoming({ tick, world }: EncounterSnapshotContext): DoomUpcoming {
+    const inAir = this.rockThrows.filter((rock) => rock.landTick > tick);
+    const flying = this.attackLog.filter(
+      ({ name, impactTick }) =>
+        impactTick > tick && (name === 'standard' || name === 'dash' || name === 'rock-projectile'),
+    );
+    const orbs = [
+      ...inAir.flatMap((rock) =>
+        rock.impactTicks.map((impactTick, index) => ({ style: rockProjectileStyle(rock, index), tick: impactTick })),
+      ),
+      ...flying.flatMap(({ style, impactTick }) => (style ? [{ style, tick: impactTick }] : [])),
+    ].sort((a, b) => a.tick - b.tick);
+    const { burrow } = this;
+    // From the start of the burrow: his form, then a fixed wait.
+    const firstRun = burrow?.formTick != null ? burrow.formTick + DOOM_BURROW_TO_DASH_TICKS : null;
+    return {
+      orbs: this.stage === 'fight' ? orbs : [],
+      shatters: inAir.flatMap((rock) => (rock.marked === null ? [rock.shatterTick] : [])),
+      fallingRocks: (burrow?.fallingRocks ?? []).map(([x, y]) => [x, y] as Coordinate),
+      nextRunTick: burrow?.nextDashTick ?? firstRun,
+      runsLeft: burrow ? this.config.dashes - burrow.dashesDone - (burrow.dashStartTick === null ? 0 : 1) : 0,
+      slamTick: burrow?.slamTick ?? null,
+      waves: [...this.shockwaveTicks],
+      earthAttacked: this.earthAttacked.map(([x, y]) => [x, y] as Coordinate),
+      dyingLarvae: world
+        .getNpcs()
+        .filter((npc) => npc.alive && isDoomLarva(npc) && this.killingHitIncoming(npc, world))
+        .map(({ id }) => id),
+    };
+  }
+
   getSnapshot(ctx: EncounterSnapshotContext): EncounterSnapshot {
     const boss = ctx.world.getNpc(this.bossId);
     const state: DoomPublicState = {
@@ -3133,6 +3165,7 @@ export class DoomEncounter implements Encounter {
       rockRotations: rocks.map(([key]) => this.rotations.get(`rock:${key}`) ?? 0),
       shake: this.shakes.length > 0 ? { ...this.shakes[this.shakes.length - 1] } : null,
       shieldGlow: this.earthCoverTick === ctx.tick,
+      upcoming: this.upcoming(ctx),
     };
     return { kind: DOOM_KIND, state, visuals };
   }

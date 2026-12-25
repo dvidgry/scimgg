@@ -59,4 +59,30 @@ export interface DoomVisuals {
   readonly shake?: { readonly from: number; readonly until: number } | null;
   /** The earthen shield covered the player on this tick: the game tints them white for it. */
   readonly shieldGlow?: boolean;
+  /** What he has under way that a player reads off the screen or counts. Absent in recordings from before it. */
+  readonly upcoming?: DoomUpcoming;
+}
+
+/**
+ * What is on its way, each on the tick it comes: for the Delve 8 Guide plugin (`delveGuide.ts`), which plans from
+ * the published state alone. All of it is already on screen or follows from a fixed count, never a roll to come.
+ */
+export interface DoomUpcoming {
+  /** Projectiles still to land, a thrown rock's own included (its launch shows the first one's style). */
+  readonly orbs: readonly { readonly style: DoomAttackStyle; readonly tick: number }[];
+  /** When each rock still in the air shatters. */
+  readonly shatters: readonly number[];
+  /** Rocks falling as he burrows, by the tile their shadow is on. */
+  readonly fallingRocks: readonly Coordinate[];
+  /** When his next burrowed run starts; null while one is under way, or its slam still to come. */
+  readonly nextRunTick: number | null;
+  /** Burrowed runs still to start. */
+  readonly runsLeft: number;
+  readonly slamTick: number | null;
+  /** The shockwaves still to land. */
+  readonly waves: readonly number[];
+  /** The volatile earth the player has attacked this volley, in order: the shield walks to the first. */
+  readonly earthAttacked: readonly Coordinate[];
+  /** Larvae that the hits in the air will kill. */
+  readonly dyingLarvae: readonly string[];
 }
