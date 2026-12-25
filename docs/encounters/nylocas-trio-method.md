@@ -80,7 +80,7 @@ in side by side are both in it only from square in front of the gate:
 From the side or a diagonal only one is hit. Their last tick side by side is 9 after they spawn for 12 E and 12 W, and 10 for
 21 S and 22 S. Then each walks to its pillar: the west 22 to the south-west one, the east 22 to the south-east one. Be on the
 tile before that, and start no other hit that would make you late. The guides do not give the tile or the pillars: the tile
-follows from the Scythe's arc, and both were pointed out by a player of the role. A recorded room (B255) shows the 22s side by
+follows from the Scythe's arc, a player of the role pointed out both, and recorded rooms show the pillars. A recorded room (B255) shows the 22s side by
 side one tile in on tick 10, and three apart on 11.
 
 **From 21 to 23.** Two ways, both from a player of the role, both opened by scything the 21s on tick 9. Ticks count from the

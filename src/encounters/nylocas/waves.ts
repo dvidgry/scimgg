@@ -1,4 +1,5 @@
-import type { NylocasLane, NylocasStyle } from '../../npcs/nylocas/constants';
+import { LANE_SPAWNS, type NylocasLane, type NylocasStyle } from '../../npcs/nylocas/constants';
+import type { Coordinate } from '../../types/simulation';
 
 /** docs/encounters/nylocas-facts-spec.md, "Waves" and "Wave timing". */
 
@@ -72,6 +73,21 @@ export const NYLOCAS_WAVES: readonly (readonly WaveNylo[])[] = WAVE_ROWS.map((ro
       cell === '-' ? [] : cell.split(' + ').map((text, slot) => parseNylo(text, LANES[laneIndex], slot as 0 | 1)),
     ),
 );
+
+/**
+ * Where it spawns; a big's south-west tile. One small alone in its lane comes in on the lane's first tile in an odd wave
+ * and on its second in an even one, and 30 E big a tile further back than the other east bigs (read off replays:
+ * docs/encounters/nylocas-pathing.md).
+ */
+export function waveSpawnTile(
+  wave: number,
+  { lane, slot, size }: Pick<WaveNylo, 'lane' | 'slot' | 'size'>,
+): Coordinate {
+  const { small, big } = LANE_SPAWNS[lane];
+  if (size === 2) return wave === 30 && lane === 'east' ? [big[0] + 1, big[1]] : big;
+  const isAlone = NYLOCAS_WAVES[wave - 1].filter((nylo) => nylo.lane === lane).length === 1;
+  return small[isAlone && wave % 2 === 0 ? 1 : slot];
+}
 
 export const LAST_WAVE = NYLOCAS_WAVES.length;
 

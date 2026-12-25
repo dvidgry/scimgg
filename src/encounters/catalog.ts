@@ -165,7 +165,8 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   { kind: WARDENS_KIND, variantKinds: [], slug: 'wardens', registered: true, unlisted: true, replayVersion: 1 },
   { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 1 },
   // Unlisted until the calls have been checked against live rooms.
-  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 1 },
+  // 2: each wave's pillars, spawn tiles and walks follow recorded rooms. Version 1 plays back only.
+  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 2 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

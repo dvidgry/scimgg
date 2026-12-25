@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { SimulationEngine } from '../../../core/SimulationEngine';
 import type { WorldState } from '../../../core/WorldState';
-import { EXPLOSION_AGE, NYLOCAS_STYLES } from '../../../npcs/nylocas/constants';
-import { createNylo, type NyloActor, nyloDefinition, nyloStyleAtAge } from '../../../npcs/nylocas/nylo';
+import { EXPLOSION_AGE, NYLOCAS_STYLES, type NylocasLane } from '../../../npcs/nylocas/constants';
+import { createNylo, type NyloActor, nyloAge, nyloDefinition, nyloStyleAtAge } from '../../../npcs/nylocas/nylo';
 import type { MechanicsConfig } from '../../../types/simulation';
 import { botDefinition, botId } from '../bots';
 import { isRoomFloor, NYLOCAS_KIND } from '../constants';
 import { NYLOCAS_BOTS_KEY, NYLOCAS_ROLE_KEY, NYLOCAS_START_WAVE_KEY } from '../controls';
 import { NylocasEncounter } from '../NylocasEncounter';
+import { comingWave, positionIn } from '../planner';
 import type { NylocasPublicState } from '../snapshot';
+import { FIRST_WAVE_TICK, LAST_WAVE, NYLOCAS_WAVES } from '../waves';
+import { REPLAY_WALKS } from './replayWalks.fixture';
 
 function openRoom(mechanics: Partial<MechanicsConfig> = {}, seed = 1, everyRole = false) {
   const setup = { infiniteHealth: true, ...mechanics };
@@ -32,6 +35,19 @@ function openRoom(mechanics: Partial<MechanicsConfig> = {}, seed = 1, everyRole 
 }
 
 const ALONE = { [NYLOCAS_BOTS_KEY]: false };
+
+const FLOOR_AGE = 9;
+
+/** The room opened on `wave`, run to its spawn, with that wave's Nylocas in the order the chart lists them. */
+function openOnWave(wave: number) {
+  const opened = openRoom({ ...ALONE, [NYLOCAS_START_WAVE_KEY]: `${wave}` });
+  opened.run(FIRST_WAVE_TICK);
+  const spawned = opened.nylos();
+  expect(spawned).toHaveLength(NYLOCAS_WAVES[wave - 1].length);
+  const find = (lane: NylocasLane, slot: 0 | 1) =>
+    spawned[NYLOCAS_WAVES[wave - 1].findIndex((nylo) => nylo.lane === lane && nylo.slot === slot)];
+  return { ...opened, spawned, find };
+}
 
 /** A Nylocas of one style beside the player's start, in an empty room. */
 function besidePlayer(styles = [NYLOCAS_STYLES[0]], size: 1 | 2 = 1) {
@@ -86,6 +102,65 @@ describe('the Nylocas room', () => {
     opened.run(6);
     expect(opened.room().wave).toBe(20);
     expect(opened.nylos().every(({ state }) => state.wave === 20)).toBe(true);
+  });
+
+  it.each(REPLAY_WALKS)('walks wave $wave $lane $slot as in room $room', ({ wave, lane, slot, at }) => {
+    const { find, run, engine } = openOnWave(wave);
+    const nylo = find(lane, slot);
+    for (const [age, tile] of Object.entries(at)) {
+      run(Number(age) - nyloAge(nylo, engine.currentTick));
+      expect(nylo.position, `age ${age}`).toEqual(tile);
+    }
+  });
+
+  it('walks every wave as the plan reckons it', () => {
+    for (let wave = 1; wave <= LAST_WAVE; wave++) {
+      const { spawned, run, engine } = openOnWave(wave);
+      const coming = comingWave(wave, 0);
+      for (let age = 1; age <= 14; age++) {
+        run(age - nyloAge(spawned[0], engine.currentTick));
+        spawned.forEach((nylo, index) => {
+          if (nylo.state.aggressive && age > FLOOR_AGE) return;
+          expect(nylo.position, `wave ${wave}, ${coming[index].id}, age ${age}`).toEqual(
+            positionIn(coming[index], age),
+          );
+        });
+      }
+    }
+  });
+
+  it('has one step around another already on its tile', () => {
+    // bf750746: 10 W north went to (27, 28), as an 8 stood on (26, 28); the big 26 E to (35, 27), 23 E being on (36, 27).
+    for (const [wave, lane, slot, taken, size, free] of [
+      [10, 'west', 1, [26, 28], 1, [27, 28]],
+      [26, 'east', 0, [36, 27], 2, [35, 27]],
+    ] as const) {
+      const { find, run, world, engine } = openOnWave(wave);
+      const nylo = find(lane, slot);
+      const standing = createNylo({
+        id: 'standing',
+        position: [taken[0], taken[1]],
+        size,
+        spawnTick: engine.currentTick,
+        state: { wave: 1, lane, split: false, styles: ['mage'], aggressive: false, pillar: nylo.state.pillar },
+      });
+      world.registerNpc(standing);
+      run(14);
+      expect(standing.position).toEqual(taken);
+      expect(nylo.position).toEqual(free);
+    }
+  });
+
+  it('has an aggressive one stand for a tick inside the gate before it goes for a player', () => {
+    // ee289ce0: 12 E north was on (36, 25) at age 11.
+    const { find, run } = openOnWave(12);
+    const nylo = find('east', 0);
+    run(FLOOR_AGE);
+    expect(nylo.position).toEqual([37, 25]);
+    run(1);
+    expect(nylo.position).toEqual([37, 25]);
+    run(1);
+    expect(nylo.position[0]).toBe(36);
   });
 
   it('gives no boss time for a room started late', () => {

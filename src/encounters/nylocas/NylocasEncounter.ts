@@ -34,7 +34,6 @@ import {
   EXPLOSION_AGE,
   EXPLOSION_MAX_HIT,
   EXPLOSION_RADIUS,
-  LANE_SPAWNS,
   NYLOCAS_MAX_HIT,
   NYLOCAS_PILLARS,
   NYLOCAS_STYLES,
@@ -96,6 +95,7 @@ import {
   openWaveClock,
   splitWave,
   type WaveClock,
+  waveSpawnTile,
 } from './waves';
 
 const BOT_STREAM_SALT = 0x0b075a17;
@@ -392,15 +392,15 @@ export class NylocasEncounter implements Encounter {
   }
 
   private spawnWave(wave: number, ctx: EncounterContext): void {
-    for (const { lane, slot, size, styles, aggressive } of NYLOCAS_WAVES[wave - 1]) {
-      const spawns = LANE_SPAWNS[lane];
-      this.addNylo(ctx, size === 2 ? spawns.big : spawns.small[slot], size, {
+    for (const nylo of NYLOCAS_WAVES[wave - 1]) {
+      const { lane, slot, size, styles, aggressive } = nylo;
+      this.addNylo(ctx, waveSpawnTile(wave, nylo), size, {
         wave,
         lane,
         split: false,
         styles,
         aggressive,
-        pillar: pillarFor(wave, lane, slot, NYLOCAS_WAVES[wave - 1]),
+        pillar: pillarFor(wave, lane, slot),
       });
     }
   }
@@ -502,8 +502,7 @@ export class NylocasEncounter implements Encounter {
       if (this.isImmune(target, hit.style, hit.launchTick, byPlayer)) continue;
       incoming.set(target.id, (incoming.get(target.id) ?? 0) + hit.rolledDamage);
     }
-    const pillarOf = ({ state }: NyloActor) =>
-      state.aggressive || !this.support(state.pillar, ctx) ? null : state.pillar;
+    const pillarOf = ({ state }: NyloActor) => (state.pillar && this.support(state.pillar, ctx) ? state.pillar : null);
     const nylos = this.nylos(ctx)
       .filter((nylo) => nylo.alive && !nylo.untargetable)
       .map(

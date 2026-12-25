@@ -742,6 +742,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
   },
   'nylocas/melee-opening': {
     'engine=35,nylocas=1': '98095eae',
+    // Version 2: pillars, spawn tiles and walks follow recorded rooms.
+    'engine=35,nylocas=2': '0b3f56ed',
   },
   'wardens/enrage-first-row': {
     'engine=35,wardens=1': '0375c696',

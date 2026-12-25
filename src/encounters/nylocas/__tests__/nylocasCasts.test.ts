@@ -48,7 +48,7 @@ function addAttacker({ world, engine }: ReturnType<typeof openRoom>): NyloActor 
     position: [33, 25],
     size: 2,
     spawnTick: engine.currentTick,
-    state: { wave: 1, lane: 'east', split: false, styles: ['mage'], aggressive: true, pillar: 'northEast' },
+    state: { wave: 1, lane: 'east', split: false, styles: ['mage'], aggressive: true, pillar: null },
   });
   world.registerNpc(nylo);
   return nylo;

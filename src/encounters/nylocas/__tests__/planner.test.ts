@@ -14,6 +14,7 @@ import {
   willExpire,
 } from '../planner';
 import { NYLOCAS_WAVES } from '../waves';
+import { REPLAY_WALKS } from './replayWalks.fixture';
 
 const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<PlannedNylo> = {}): PlannedNylo => ({
   id,
@@ -509,9 +510,14 @@ describe("an area weapon's targets", () => {
       [31, 19],
     ]);
     expect(at(12)).toEqual([
-      [34, 20],
-      [29, 20],
+      [34, 19],
+      [29, 19],
     ]);
+  });
+
+  it.each(REPLAY_WALKS)('is reckoned where wave $wave $lane $slot stood in room $room', ({ wave, lane, slot, at }) => {
+    const nylo = comingWave(wave, 0).find((one) => one.lane === lane && one.id.includes(`${lane}-${slot}`))!;
+    expect(Object.keys(at).map((age) => positionIn(nylo, Number(age)))).toEqual(Object.values(at));
   });
 
   it('scythes up to three smalls in the arc in front, and one big', () => {

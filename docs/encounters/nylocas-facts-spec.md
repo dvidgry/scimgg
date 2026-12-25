@@ -19,7 +19,7 @@ Sources:
   [252](https://streamable.com/tho7z4) and [255](https://www.youtube.com/watch?v=hYPGhahAl0c). Single frames were read
   at chosen ticks from the room timer in the picture; neither was watched through. Good to about a tick.
 - **B255**: a trio room with the boss at 2:55.2, watched in [Blert's replay](https://blert.io/raids/tob/bfeab6b7-cacf-45d6-9bc0-935a2b7d416d/nylocas)
-  on 2026-12-25, ticks 166-193.
+  on 2026-12-25, ticks 166-193. It and four more rooms were read for the walks: [nylocas-pathing.md](nylocas-pathing.md).
 - **Cache**: the pinned cache (OpenRS2 2772).
 
 ## Room
@@ -31,7 +31,7 @@ Sources:
 
 | Lane | Tiles |
 | --- | --- |
-| East | north (3310, 4249), south (3310, 4248); bigs at (3309, 4248) |
+| East | north (3310, 4249), south (3310, 4248); bigs at (3309, 4248), but 30 E at (3310, 4248) (replays) |
 | South | west (3295, 4233), east (3296, 4233) |
 | West | north (3281, 4249), south (3281, 4248) |
 
@@ -51,7 +51,8 @@ Sources:
   (-1,0), (0,0), (1,0), (0,1), (1,1) or (2,1), on the tick the big is removed. (Blert plugin, `Nylo.java`)
 - They explode after 52 ticks alive, splits included (Blert guide), for up to 18 (small) or 21 (big) (Wiki).
 - Each split's style is random. Splits are never aggressive. (Blert guide)
-- Each wave Nylocas goes to the same pillar every time. When its pillar falls it attacks players. (Blert guide)
+- Each wave Nylocas goes to the same pillar every time; which, and how it walks there, is in
+  [nylocas-pathing.md](nylocas-pathing.md). When its pillar falls it attacks players. (Blert guide)
 - Most attack the pillars; aggressive ones attack the team. A falling pillar deals up to 50 to everyone; losing all
   four kills the team. (Wiki)
 - From wave 16 some flicker: they change style after passing the lane's halfway point, hold it for 2 ticks, then take

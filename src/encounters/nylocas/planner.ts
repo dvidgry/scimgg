@@ -10,14 +10,14 @@ import {
   type NylocasStyle,
   type PillarKey,
 } from '../../npcs/nylocas/constants';
-import { nyloStyleAtAge, standTile } from '../../npcs/nylocas/nylo';
+import { nyloStyleAtAge, stepToPillar } from '../../npcs/nylocas/nylo';
 import type { Coordinate } from '../../types/simulation';
 import { killChance, NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
 import { hitsBeside, isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
 import { isRoomFloor, NYLOCAS_ROOM } from './constants';
 import type { NylocasRole } from './controls';
 import { pillarFor } from './pillarPaths';
-import { LAST_WAVE, NYLOCAS_WAVES, unstalledWaveTick } from './waves';
+import { LAST_WAVE, NYLOCAS_WAVES, unstalledWaveTick, waveSpawnTile } from './waves';
 
 /**
  * Who hits what. The bots play this plan and the marks show it, so what the player copies is what a teammate would do.
@@ -162,9 +162,9 @@ export function positionIn(
       x += dx;
       y += dy;
     } else if (nylo.pillar) {
-      const [toX, toY] = standTile({ position: [x, y], size: nylo.size }, nylo.pillar);
-      x += Math.sign(toX - x);
-      y += Math.sign(toY - y);
+      const next = stepToPillar({ position: [x, y], size: nylo.size }, nylo.pillar);
+      if (!next) break;
+      [x, y] = next;
     } else break;
   }
   return [x, y];
@@ -258,10 +258,10 @@ export function comingWave(wave: number, inTicks: number): PlannedNylo[] {
     id: `coming-${wave}-${nylo.lane}-${nylo.slot}-${nylo.size}`,
     wave,
     split: false,
-    pillar: nylo.aggressive ? null : pillarFor(wave, nylo.lane, nylo.slot, NYLOCAS_WAVES[wave - 1]),
+    pillar: pillarFor(wave, nylo.lane, nylo.slot),
     age: -inTicks,
     hp: nylo.size * 8,
-    position: nylo.size === 2 ? LANE_SPAWNS[nylo.lane].big : LANE_SPAWNS[nylo.lane].small[nylo.slot],
+    position: waveSpawnTile(wave, nylo),
   }));
 }
 

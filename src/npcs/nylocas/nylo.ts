@@ -16,12 +16,14 @@ import {
   FLICKER_FINAL_AGE,
   FLICKER_MIDDLE_AGE,
   LANE_SPAWNS,
+  LAST_FLOOR_TILE,
   NYLOCAS_ATTACK_SPEED,
   NYLOCAS_HP,
   NYLOCAS_MAX_HIT,
   NYLOCAS_NAMES,
   NYLOCAS_PILLARS,
   NYLOCAS_RANGED_PROJECTILES,
+  NYLOCAS_SUPPORT_SIZE,
   NYLOCAS_VISUALS,
   type NylocasLane,
   type NylocasStyle,
@@ -37,11 +39,14 @@ export interface NyloState {
   readonly split: boolean;
   readonly styles: readonly NylocasStyle[];
   readonly aggressive: boolean;
-  readonly pillar: PillarKey;
+  /** The one it goes to; null for an aggressive one. */
+  readonly pillar: PillarKey | null;
   /** The tick the player attacked it in the wrong style: nothing they launch after that damages it. */
   playerLockTick: number | null;
   /** Where it stood still, the tick before its first swing. */
   arrivedTargetId: string | null;
+  /** The tick it stepped out of its lane onto the floor. */
+  enteredTick: number | null;
 }
 
 export type NyloActor = DefinedNpcActor<NyloState>;
@@ -113,11 +118,57 @@ function distance(a: Coordinate, b: Coordinate): number {
   return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 }
 
-/** Against its pillar, the standing tile nearest to where it comes from. */
-export function standTile(actor: Pick<NpcActor, 'position' | 'size'>, key: PillarKey): Coordinate {
+function isSameTile(a: Coordinate, b: Coordinate): boolean {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+/**
+ * Its next step to `key`: toward the pillar's middle tile, diagonally until level with it and then straight, until it is
+ * against the pillar. If the tile it would stop on is `taken` it takes the nearest free one instead, and with none free
+ * it shares. Null where it stays. Read off replays: docs/encounters/nylocas-pathing.md.
+ */
+export function stepToPillar(
+  { position, size }: Pick<NpcActor, 'position' | 'size'>,
+  key: PillarKey,
+  taken: (tile: Coordinate) => boolean = () => false,
+): Coordinate | null {
   const pillar = NYLOCAS_PILLARS.find((candidate) => candidate.key === key)!;
-  const tiles = actor.size === 1 ? pillar.smallTiles : pillar.bigTiles;
-  return tiles.reduce((best, tile) => (distance(tile, actor.position) < distance(best, actor.position) ? tile : best));
+  const tiles = size === 1 ? pillar.smallTiles : pillar.bigTiles;
+  const isStop = (tile: Coordinate) => tiles.some((stop) => isSameTile(stop, tile));
+  // A big, named by its south-west tile, lines up with the last tile it fits on.
+  const middle: Coordinate = [
+    Math.min(pillar.position[0] + 1, LAST_FLOOR_TILE[0] - size + 1),
+    Math.min(pillar.position[1] + 1, LAST_FLOOR_TILE[1] - size + 1),
+  ];
+  const next = isStop(position) ? position : stepToward(position, middle);
+  const nearestOf = (from: readonly Coordinate[]) =>
+    from.reduce((best, tile) => (distance(tile, position) < distance(best, position) ? tile : best));
+  // Past a corner of the pillar the straight way to its middle is through it.
+  const stop = isStop(next) ? next : isInside(next, size, pillar.position) ? nearestOf(tiles) : null;
+  if (stop === null) return next;
+  const free = taken(stop) ? tiles.filter((tile) => !taken(tile)) : [];
+  const goal = free.length > 0 ? nearestOf(free) : stop;
+  return isSameTile(goal, position) ? null : stepToward(position, goal);
+}
+
+function isInside([x, y]: Coordinate, size: number, [left, bottom]: Coordinate): boolean {
+  return x < left + NYLOCAS_SUPPORT_SIZE && x + size > left && y < bottom + NYLOCAS_SUPPORT_SIZE && y + size > bottom;
+}
+
+/** A stop another one of its pillar already stands on. */
+function isTakenFor(actor: NyloActor, context: NpcDefinitionContext): (tile: Coordinate) => boolean {
+  if (actor.state.arrivedTargetId !== null) return () => false;
+  const standing = context.world
+    .getNpcs()
+    .filter(
+      (other): other is NyloActor =>
+        other !== actor &&
+        other.alive &&
+        nyloDefinition.isActor(other) &&
+        other.state.pillar === actor.state.pillar &&
+        other.state.arrivedTargetId !== null,
+    );
+  return (tile) => standing.some(({ position }) => isSameTile(position, tile));
 }
 
 function stepToward([x, y]: Coordinate, [toX, toY]: Coordinate): Coordinate {
@@ -170,10 +221,15 @@ export const nyloDefinition = createNpcDefinition<NyloState, NyloConfig>({
         : [{ npcId: actor.id, path: [to] }];
     if (isInLane(actor)) {
       const [dx, dy] = LANE_SPAWNS[actor.state.lane].step;
-      return walk([actor.position[0] + dx, actor.position[1] + dy]);
+      const next: Coordinate = [actor.position[0] + dx, actor.position[1] + dy];
+      if (!isInLane({ position: next, state: actor.state })) actor.state.enteredTick = tick;
+      return walk(next);
     }
-    const support = actor.state.aggressive ? null : config.support(actor.state.pillar, context);
-    if (support) return walk(stepToward(actor.position, standTile(actor, actor.state.pillar)));
+    const { pillar } = actor.state;
+    if (pillar && config.support(pillar, context)) {
+      return walk(stepToPillar(actor, pillar, isTakenFor(actor, context)));
+    }
+    if (isTurningAggressive(actor, tick)) return [];
     const target = config.fightTarget(actor, context);
     if (!target || inFightReach(actor, target, tick)) return [];
     return walk(stepToFight(actor, target));
@@ -182,13 +238,14 @@ export const nyloDefinition = createNpcDefinition<NyloState, NyloConfig>({
     const none = { environmentalDamages: [] };
     const { tick } = context;
     if (!canNpcActThisTurn(actor, tick) || isInLane(actor) || isExploding(actor, tick)) return none;
-    const support = actor.state.aggressive ? null : config.support(actor.state.pillar, context);
+    const { pillar } = actor.state;
+    const support = pillar && config.support(pillar, context);
     if (support) {
-      const at = standTile(actor, actor.state.pillar);
-      if (at[0] !== actor.position[0] || at[1] !== actor.position[1]) return none;
+      if (stepToPillar(actor, pillar, isTakenFor(actor, context))) return none;
       if (!readyToSwing(actor, support.id, tick)) return none;
       return { ...none, npcAttacks: [supportHit(actor, support, context)] };
     }
+    if (isTurningAggressive(actor, tick)) return none;
     const target = config.fightTarget(actor, context);
     if (!target || !inFightReach(actor, target, tick) || !readyToSwing(actor, target.id, tick)) return none;
     const player = context.world.getPlayer();
@@ -208,6 +265,11 @@ export const nyloDefinition = createNpcDefinition<NyloState, NyloConfig>({
     return attack ? { ...none, npcAttacks: [attack] } : none;
   },
 });
+
+/** An aggressive one stands for a tick once it is on the floor, and goes for a player from the next. */
+function isTurningAggressive(actor: NyloActor, tick: number): boolean {
+  return actor.state.aggressive && actor.state.enteredTick !== null && tick <= actor.state.enteredTick + 1;
+}
 
 function inFightReach(actor: NyloActor, target: NyloFightTarget, tick: number): boolean {
   const [x, y] = actor.position;
@@ -293,7 +355,7 @@ export function createNylo(options: {
   readonly position: Coordinate;
   readonly size: 1 | 2;
   readonly spawnTick: number;
-  readonly state: Omit<NyloState, 'playerLockTick' | 'arrivedTargetId'>;
+  readonly state: Omit<NyloState, 'playerLockTick' | 'arrivedTargetId' | 'enteredTick'>;
 }): NyloActor {
   const { size, state } = options;
   const [style] = state.styles;
@@ -327,7 +389,7 @@ export function createNylo(options: {
         animations: { idle: null, walk: null, run: null, attack: null, death: null },
       },
     },
-    { ...state, playerLockTick: null, arrivedTargetId: null },
+    { ...state, playerLockTick: null, arrivedTargetId: null, enteredTick: null },
   );
 }
 

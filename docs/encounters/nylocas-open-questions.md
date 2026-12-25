@@ -8,9 +8,9 @@ be read off several runs by eye.
 | # | Question | What is known |
 | --- | --- | --- |
 | 1 | Do flickers in the east lane change on the same ages as in the south and west? | South and west: middle style at ages 5-6, final from 7 (videos) |
-| 2 | Each wave Nylocas's path and pillar | Fixed for each (Blert guide); which is not listed. 12 S and 15 S bigs go to the south-west one (a player of the role) |
+| 2 | Whether one walks around another in its way | Settled otherwise: each one's pillar and walk are in [nylocas-pathing.md](nylocas-pathing.md). 10 S west stepped around a split once |
 | 3 | Which pillar a split goes to | Nothing found |
-| 4 | Where and when aggressive ones start to attack, and whom they pick | They stop a little before attacking (wiki) |
+| 4 | Where and when aggressive ones start to attack, and whom they pick | They stop a little before attacking (wiki). They stand for a tick once on the floor (replays) |
 | 5 | Pillar hitpoints, and damage to them | Up to 50 to the team when one falls (wiki). All four together, to fit a value against: V252 97.9% at tick 46, 92.1% at 114, 82.6% at 180, 67.8% at 223, 61.9% at 248, 54.4% at the end. V255 98.8% at 46, 95.3% at 114, 85.5% at 180, 73.0% at 222, 54.3% at 268 |
 | 6 | Explosion radius | "In a radius" (Blert guide) |
 
@@ -19,7 +19,7 @@ be read off several runs by eye.
 | # | Policy | Where |
 | --- | --- | --- |
 | 1 | Flickers show the middle style from age 5 and the final one from age 7 in all three lanes | `nylo.ts` |
-| 2 | Pillars seen in replays or given by a player of the role are kept. Otherwise a pair splits to its lane's two pillars, and a single alternates by wave | `pillarPaths.ts` |
+| 2 | One whose stop is taken goes to the nearest free tile of its pillar, and shares when none is free. Nothing walks around another on the way | `nylo.ts` |
 | 3 | A split's style, tile and pillar are random, on the encounter's seed | `NylocasEncounter.ts` |
 | 4 | An aggressive one goes for a random team member. Bots take no damage | `NylocasEncounter.ts`, `nylo.ts` |
 | 5 | Pillar hitpoints and hits are fitted to the two videos' percentages. A fall deals the most the wiki gives; all four down kills | `support.ts` |

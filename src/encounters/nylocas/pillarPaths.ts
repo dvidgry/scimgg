@@ -1,40 +1,56 @@
 import type { NylocasLane, PillarKey } from '../../npcs/nylocas/constants';
-import type { WaveNylo } from './waves';
 
 /**
- * Which pillar each wave Nylocas goes to. Each always goes to the same one (Blert guide), but no source lists them. The
- * ones in `KNOWN` were seen in replays, but for the 12 and 15 bigs, which a player of the role gave. A pair splits, each
- * to the pillar on its own side: seen for 22 south in a replay (B255 in docs/encounters/nylocas-facts-spec.md), and the
- * other pairs follow it as a simulator policy. So is a single's, which alternates by wave.
+ * Which pillar each wave Nylocas goes to; `*` goes for a player. Laid out as the waves are (`waves.ts`): `east | south |
+ * west`, a pair north, south in the east, east, west in the south, and south, north in the west. Each always goes to the
+ * same one (Blert guide). Read off five recorded rooms: docs/encounters/nylocas-pathing.md.
  */
-const LANE_PILLARS: Readonly<Record<NylocasLane, readonly [PillarKey, PillarKey]>> = {
-  east: ['northEast', 'southEast'],
-  south: ['southEast', 'southWest'],
-  west: ['southWest', 'northWest'],
+const PILLAR_ROWS = [
+  'NW | NE | *',
+  'SE | * | NE',
+  '* | SE | NE',
+  'NE | SW | NW',
+  'NE | SE | SW',
+  'SE | NW | NE',
+  'NW | NE + * | -',
+  'SE | NW | *',
+  'NW | - | NE + *',
+  '* + NE | SE + SW | * + NW',
+  '* + NE | SE + SW | *',
+  '* + NE | SW | * + NW',
+  '* | SE + SW | * + NW',
+  '* | SE + SW | * + NW',
+  '* + NE | SW | * + NW',
+  'NE | SW | NW',
+  'NE | SE | SW',
+  'NW | SW | *',
+  '* | SE | NE',
+  'NE | * | NW',
+  'NE + * | SE + * | SW + NW',
+  '* | SE + SW | SW',
+  'NE | * | SW + NW',
+  '* | * | *',
+  'SE | SW | *',
+  'NE | SW | *',
+  'SE | * | NW',
+  'NE + SE | SE + SW | * + NW',
+  'NE + * | SE | SW + *',
+  '* | SE + SW | SW',
+  'NE + SE | SE + SW | SW + NW',
+] as const;
+
+const PILLARS: Readonly<Record<string, PillarKey>> = {
+  NE: 'northEast',
+  SE: 'southEast',
+  SW: 'southWest',
+  NW: 'northWest',
 };
 
-const KNOWN: Readonly<Record<string, PillarKey>> = {
-  '1 south': 'northEast',
-  '2 west': 'northEast',
-  '3 west': 'northEast',
-  '4 east': 'northEast',
-  '5 east': 'northEast',
-  '12 south': 'southWest',
-  '15 south': 'southWest',
-  '17 east': 'southWest',
-  '17 south': 'southWest',
-  '17 west': 'southWest',
-  '21 south': 'southEast',
-};
+const LANE_COLUMN: Readonly<Record<NylocasLane, number>> = { east: 0, south: 1, west: 2 };
 
-export function pillarFor(wave: number, lane: NylocasLane, slot: 0 | 1, nylos: readonly WaveNylo[]): PillarKey {
-  const known = KNOWN[`${wave} ${lane}`];
-  if (known) return known;
-  const [first, second] = LANE_PILLARS[lane];
-  if (nylos.filter((nylo) => nylo.lane === lane).length > 1) {
-    return slot === 0 ? first : second;
-  }
-  const odd = wave % 2 === 1;
-  if (lane === 'south') return odd ? second : first;
-  return odd ? first : second;
+const LANE_PILLARS = PILLAR_ROWS.map((row) => row.split(' | ').map((cell) => cell.split(' + ')));
+
+/** Null for one that goes for a player. */
+export function pillarFor(wave: number, lane: NylocasLane, slot: 0 | 1): PillarKey | null {
+  return PILLARS[LANE_PILLARS[wave - 1][LANE_COLUMN[lane]][slot]] ?? null;
 }

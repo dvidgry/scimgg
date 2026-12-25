@@ -79,11 +79,14 @@ export const LANE_SPAWNS: Readonly<
   },
 };
 
+/** The floor's north-east tile, before the notches for the pillars. */
+export const LAST_FLOOR_TILE: Coordinate = [37, 30];
+
 export interface NylocasPillar {
   readonly key: PillarKey;
   /** South-west tile of the 3x3 Support. */
   readonly position: Coordinate;
-  /** Where smalls stand against it, and the south-west tiles bigs stand on, read off a replay. */
+  /** Where smalls stand against it, and the south-west tiles bigs stand on, read off replays. */
   readonly smallTiles: readonly Coordinate[];
   readonly bigTiles: readonly Coordinate[];
 }
@@ -100,6 +103,8 @@ export const NYLOCAS_PILLARS: readonly NylocasPillar[] = [
     ],
     bigTiles: [
       [36, 27],
+      [35, 27],
+      [34, 28],
       [34, 29],
     ],
   },
@@ -114,6 +119,8 @@ export const NYLOCAS_PILLARS: readonly NylocasPillar[] = [
     ],
     bigTiles: [
       [36, 21],
+      [35, 21],
+      [34, 20],
       [34, 19],
     ],
   },
@@ -128,6 +135,8 @@ export const NYLOCAS_PILLARS: readonly NylocasPillar[] = [
     ],
     bigTiles: [
       [26, 21],
+      [27, 21],
+      [28, 20],
       [28, 19],
     ],
   },
@@ -142,6 +151,8 @@ export const NYLOCAS_PILLARS: readonly NylocasPillar[] = [
     ],
     bigTiles: [
       [26, 27],
+      [27, 27],
+      [28, 28],
       [28, 29],
     ],
   },
