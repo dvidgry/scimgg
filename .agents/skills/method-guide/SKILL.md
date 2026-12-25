@@ -13,6 +13,7 @@ is the Yama Godfly Guide:
 | Cues: what to click, and in how many ticks | `src/encounters/yamaP3/godflyGuide.ts` |
 | Auto mode's inputs for a tick | `src/encounters/yamaP3/godflyAutoplay.ts` |
 | Auto mode sending them | `src/hooks/useGuideAutoplay.ts` |
+| Auto mode's mouse, drawn | `src/hooks/useGhostMouse.ts`, `src/components/GhostMouse.tsx` |
 | Drawing | `clickCues` in `SceneCompositor.ts`, overridden in `YamaSceneCompositor.ts` |
 | Tests | `src/encounters/yamaP3/__tests__/godflyGuide.test.ts` |
 
@@ -44,6 +45,10 @@ Build only the forms asked for, in that order: each checks the one before.
    prayers, gear, potions, specials. Send them through the handlers the player's clicks use, once
    per tick, off in replays, lessons and manual stepping. It must add no positioning of its own, or
    watching it no longer shows the guide is right.
+   - Draw its mouse, as Olm's is in `App.tsx`: give `ghostMouse.show` the tick's inputs from
+     `onPlayed` and the target to wait on next, and mount `GhostMouse` while it plays.
+   - Send the tile of a run once (`lastClick`), or the mouse goes back to it every tick. Test that it
+     waits on what it clicks next.
 4. **Tile preset** in `src/data/tilePackPresets.ts`, with a test that its tiles are exactly those
    the route uses.
 5. **Loadout and tuning**, with [method-tuning](../method-tuning/SKILL.md).

@@ -1,0 +1,16 @@
+.ghost-mouse {
+  position: fixed;
+  inset: 0;
+  /* As training's pointer: over the scene and the game panels, under the top chrome. */
+  z-index: 58;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ghost-mouse__arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Its tip on the point. */
+  margin: -1px 0 0 -1px;
+}

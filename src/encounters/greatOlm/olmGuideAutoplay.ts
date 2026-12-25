@@ -5,6 +5,7 @@ import { RUN_ENERGY_MAX } from '../../types/playerState';
 import { PrayerType, type SimulationState } from '../../types/simulation';
 import type { PrayerSphereType } from './constants';
 import type { OlmGuideTarget } from './guidePlan';
+import { shownOlmGuide } from './olmGuide';
 import { olmScytheGuide, SCYTHES } from './scytheGuide';
 import { ACCURATE, olmShadowGuide, SHADOWS } from './shadowGuide';
 
@@ -45,9 +46,13 @@ const SPHERE_PRAYER: Readonly<Record<PrayerSphereType, PrayerType>> = {
 /**
  * What the Olm Guide's auto mode does while this tick shows, in order: what the guide leaves to the player
  * (prayers, potions, the weapon, the Elder maul's specials), then the guide's own due click. Empty
- * whenever the guide is not guiding.
+ * whenever the guide is not guiding. `lastClick` is the last it made: the tile of a run is clicked once, as
+ * the mouse is then wanted on the next target.
  */
-export function olmGuideInputs(state: SimulationState): readonly OlmGuideInput[] {
+export function olmGuideInputs(
+  state: SimulationState,
+  lastClick: OlmGuideTarget | null = null,
+): readonly OlmGuideInput[] {
   const shadowPlan = olmShadowGuide(state);
   const plan = shadowPlan ?? olmScytheGuide(state);
   if (!plan || !isGreatOlmSnapshot(state.encounter)) return [];
@@ -87,13 +92,29 @@ export function olmGuideInputs(state: SimulationState): readonly OlmGuideInput[]
   if (mauling && !state.isSpecialAttackActive) inputs.push({ type: 'special' });
 
   const interrupted = inputs.some(({ type }) => type === 'use' || type === 'equip');
-  if (plan.cues[0]?.ticks === 0) {
-    inputs.push({ type: 'click', target: plan.cues[0].target });
+  const due = plan.cues[0]?.ticks === 0 ? plan.cues[0].target : null;
+  if (due) {
+    if (!isRunningTo(due, state, lastClick)) inputs.push({ type: 'click', target: due });
   } else if (state.attackTarget !== null && interrupted) {
     // The sip or the switch called off the attack under way.
     inputs.push({ type: 'click', target: { kind: 'npc', npcId: state.attackTarget } });
   }
   return inputs;
+}
+
+function isRunningTo(target: OlmGuideTarget, state: SimulationState, lastClick: OlmGuideTarget | null): boolean {
+  return (
+    state.playerIsMoving &&
+    target.kind === 'tile' &&
+    lastClick?.kind === 'tile' &&
+    target.tile[0] === lastClick.tile[0] &&
+    target.tile[1] === lastClick.tile[1]
+  );
+}
+
+/** What the auto mode clicks next after this tick, or null while the guide shows nothing coming. */
+export function olmGuideNextTarget(state: SimulationState): OlmGuideTarget | null {
+  return shownOlmGuide(state)?.cues.find(({ ticks }) => ticks > 0)?.target ?? null;
 }
 
 /** Against a sphere as it lands, else against the style he last used, which he keeps four times in five. */
