@@ -13,6 +13,7 @@ interface UseYamaGodflyAutoplayParams {
   readonly onEquipFromInventory: (inventoryIndex: number) => void;
   readonly onUseItem: (inventoryIndex: number) => void;
   readonly onAttackStyleChange: (index: number) => void;
+  readonly onSpecialAttackToggle: () => void;
   readonly onPrayerChange: (prayer: PrayerType) => void;
   readonly onBoostPrayerChange: (prayer: PrayerType) => void;
   readonly onMarkOfDarknessCast: () => void;
@@ -43,6 +44,7 @@ export function useYamaGodflyAutoplay(params: UseYamaGodflyAutoplayParams): void
       onEquipFromInventory,
       onUseItem,
       onAttackStyleChange,
+      onSpecialAttackToggle,
       onPrayerChange,
       onBoostPrayerChange,
       onMarkOfDarknessCast,
@@ -52,6 +54,7 @@ export function useYamaGodflyAutoplay(params: UseYamaGodflyAutoplayParams): void
       else if (input.type === 'protect') onPrayerChange(input.prayer);
       else if (input.type === 'boost') onBoostPrayerChange(input.prayer);
       else if (input.type === 'attackStyle') onAttackStyleChange(input.index);
+      else if (input.type === 'special') onSpecialAttackToggle();
       else if (input.type === 'use') onUseItem(input.inventoryIndex);
       else if (input.type === 'equip') onEquipFromInventory(input.inventoryIndex);
       else if (input.target.kind === 'tile') onTileClick(input.target.tile);

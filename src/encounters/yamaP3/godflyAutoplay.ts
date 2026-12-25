@@ -13,18 +13,25 @@ export type GodflyInput =
   | { readonly type: 'protect'; readonly prayer: PrayerType }
   | { readonly type: 'boost'; readonly prayer: PrayerType }
   | { readonly type: 'attackStyle'; readonly index: number }
+  | { readonly type: 'special' }
   | { readonly type: 'use'; readonly inventoryIndex: number }
   | { readonly type: 'equip'; readonly inventoryIndex: number; readonly itemId: number }
   | { readonly type: 'click'; readonly target: GodflyTarget };
 
 /**
  * The Melee loadouts' switch that kills a flare in one cast (purging staff, gauntlets, occult), and what it
- * replaces. The contract's loadout carries the staff alone, for its Inquisitor's mace.
+ * replaces. The contract's loadout carries the staff alone, for its Inquisitor's mace. The defender is for after the
+ * two-handed Elder maul.
  */
 const FLARE_GEAR: readonly number[] = [29594, 31106, 12002];
-const YAMA_GEAR: readonly number[] = [29589, 24417, 22981, 29804];
+const YAMA_GEAR: readonly number[] = [29589, 24417, 22322, 22981, 29804];
 /** The Obligator loadout's: the one melee weapon, so another carried beside it is left alone. */
 const OBLIGATOR_GEAR: readonly number[] = [34715, 22981, 29804];
+const ELDER_MAUL = 21003;
+const MAUL_SPECIAL_ENERGY = 50;
+/** The second is off by tick 14 from any tile the fight starts on. By tick 250 there is energy for another. */
+const MAUL_UNTIL_TICK = 20;
+
 /** Cast again before the plan ahead runs past the end of the last one. */
 const MARK_RECAST_TICKS = 15;
 
@@ -46,8 +53,8 @@ const RESTORE_AT_PRAYER = 60;
 /**
  * What the Yama Godfly Guide's auto mode does while this tick shows, in order: the guide's own due
  * click, and what the guide leaves to the player (Mark of Darkness, the protection prayer against the
- * shot in the air, the Obligator's 5-tick Thrust, the switch for flares, and under the contract potions and
- * the offensive prayer). Empty whenever the guide is not guiding.
+ * shot in the air, the Obligator's 5-tick Thrust, the switch for flares, and under the contract two Elder
+ * maul specials to open, potions and the offensive prayer). Empty whenever the guide is not guiding.
  */
 export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[] {
   const cues = yamaGodflyCues(state);
@@ -79,10 +86,13 @@ export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[]
   if (npcId !== null) {
     const isBoss = state.npcs.some((npc) => npc.id === npcId && npc.role === 'boss');
     const yamaGear = hasObligator(state) ? OBLIGATOR_GEAR : YAMA_GEAR;
-    const gear = isBoss ? yamaGear : FLARE_GEAR;
+    const maulCarried = weapon === ELDER_MAUL || state.inventory.some((item) => item?.id === ELDER_MAUL);
+    const mauling = isBoss && maulCarried && opensWithMaul(state);
+    const gear = mauling ? [ELDER_MAUL] : isBoss ? yamaGear : FLARE_GEAR;
     state.inventory.forEach((item, inventoryIndex) => {
       if (item && gear.includes(item.id)) inputs.push({ type: 'equip', inventoryIndex, itemId: item.id });
     });
+    if (mauling && !state.isSpecialAttackActive) inputs.push({ type: 'special' });
   }
 
   if (cues[0]?.ticks === 0) {
@@ -92,6 +102,13 @@ export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[]
     inputs.push({ type: 'click', target: { kind: 'npc', npcId: state.attackTarget } });
   }
   return inputs;
+}
+
+/** The contract's fight opens on the Elder maul, for the two specials full energy pays for. */
+function opensWithMaul({ encounter, currentTick, specialAttack }: SimulationState): boolean {
+  return (
+    encounter.kind === 'yama_p3_glyphic' && currentTick < MAUL_UNTIL_TICK && specialAttack.energy >= MAUL_SPECIAL_ENERGY
+  );
 }
 
 /** Against the magic or ranged attack he has just begun: it is checked when it lands, three ticks later. */
