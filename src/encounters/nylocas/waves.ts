@@ -135,6 +135,19 @@ export function advanceWaveClock(
   };
 }
 
+/**
+ * The number a split goes by, in Menace's guides and the players' overlay: the next wave to spawn. One that appears on
+ * the tick of a spawn is counted by that wave's check, so it takes its number.
+ */
+export function splitWave(lastSpawned: number): number {
+  return Math.min(lastSpawned + 1, LAST_WAVE);
+}
+
+/** "13" for one of wave 13, "13s" for a split that counts against it. */
+export function nylocasNumber({ wave, split }: { readonly wave: number; readonly split: boolean }): string {
+  return split ? `${wave}s` : `${wave}`;
+}
+
 /** The boss spawns at the start of the 5th cycle after the last Nylocas is gone. */
 export function bossSpawnTick(clearTick: number): number {
   return Math.ceil(clearTick / WAVE_CYCLE_TICKS) * WAVE_CYCLE_TICKS + 4 * WAVE_CYCLE_TICKS;

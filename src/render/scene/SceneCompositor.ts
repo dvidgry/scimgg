@@ -3609,12 +3609,12 @@ export class SceneCompositor {
     is2D: boolean,
   ): void {
     if (marks.length === 0 || (!is2D && !this.terrainHeights)) return;
-    for (const { npcId, color, clickbox, label } of marks) {
+    for (const { npcId, color, clickbox, label, quiet } of marks) {
       const npc = npcs.find(({ id, alive }) => alive && id === npcId);
       if (!npc) continue;
       const draws: NpcHighlightDraw[] = [{ npc, mode: 'tile', color }];
       if (clickbox) draws.push({ npc, mode: 'clickbox', color });
-      this.drawNpcHighlights(queue, projection, draws, is2D);
+      if (!quiet) this.drawNpcHighlights(queue, projection, draws, is2D);
       if (!label) continue;
       const [tileX, tileY] = this.npcInstanceManager.getVisualPosition(this.npcRenderIdOf(npc)) ?? npc.position;
       const [x, y] = [tileX + npc.size / 2, tileY + npc.size / 2];
@@ -3633,7 +3633,7 @@ export class SceneCompositor {
         text: label,
         textColor: color,
         fontSize: CLICK_CUE_WAIT_FONT_SIZE,
-        bold: true,
+        bold: !quiet,
         key: `npc-mark-${npcId}`,
       });
     }

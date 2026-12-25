@@ -98,12 +98,14 @@ export interface ClickCue {
   readonly label?: string;
 }
 
-/** How an encounter marks one NPC: an outline of its tiles, and for the one to attack its clickbox and a word over it. */
+/** How an encounter marks one NPC: an outline of its tiles, for the one to attack its clickbox, and a word over it. */
 export interface NpcMark {
   readonly npcId: string;
   readonly color: string;
   readonly clickbox: boolean;
   readonly label?: string;
+  /** Only the word, small: for the ones the player has nothing to do with. */
+  readonly quiet?: boolean;
 }
 
 export interface InteractionState {

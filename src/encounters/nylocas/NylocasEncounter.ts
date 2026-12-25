@@ -74,7 +74,15 @@ import {
   willExpire,
 } from './planner';
 import type { NylocasMark, NylocasNextCall, NylocasPublicState } from './snapshot';
-import { advanceWaveClock, bossSpawnTick, capBeforeWave, NYLOCAS_WAVES, openWaveClock, type WaveClock } from './waves';
+import {
+  advanceWaveClock,
+  bossSpawnTick,
+  capBeforeWave,
+  NYLOCAS_WAVES,
+  openWaveClock,
+  splitWave,
+  type WaveClock,
+} from './waves';
 
 const BOT_STREAM_SALT = 0x0b075a17;
 const SPLIT_STREAM_SALT = 0x5b117a5e;
@@ -373,7 +381,7 @@ export class NylocasEncounter implements Encounter {
     );
     for (let split = 0; split < 2; split++) {
       this.addNylo(ctx, draw(tiles.length > 0 ? tiles : [big.position]), 1, {
-        wave: Math.min(this.clock.wave + 1, NYLOCAS_WAVES.length),
+        wave: splitWave(this.clock.wave),
         lane: big.state.lane,
         split: true,
         styles: [draw(NYLOCAS_STYLES)],
@@ -573,7 +581,7 @@ export class NylocasEncounter implements Encounter {
   }
 
   private createMarks(ctx: EncounterContext): NylocasMark[] {
-    const marks = new Map<string, NylocasMark>();
+    const marks = new Map<string, Omit<NylocasMark, 'wave' | 'split'>>();
     const { first, next } = this.playerPlan;
     for (const [kind, planned] of [
       ['now', first],
@@ -598,16 +606,19 @@ export class NylocasEncounter implements Encounter {
         { age: nyloAge(nylo, ctx.tick), size: nylo.size as 1 | 2, wave: nylo.state.wave, split: nylo.state.split },
         this.clock.wave,
       );
-      if (!mates.has(nylo.id) && !expires) continue;
       marks.set(nylo.id, {
         npcId: nylo.id,
-        kind: mates.has(nylo.id) ? 'mate' : 'leave',
+        kind: mates.has(nylo.id) ? 'mate' : expires ? 'leave' : 'other',
         ticks: 0,
         target: false,
         called: false,
       });
     }
-    return [...marks.values()].filter(({ npcId }) => ctx.world.getNpc(npcId) !== null);
+    const up = new Map(this.nylos(ctx).map((nylo) => [nylo.id, nylo.state]));
+    return [...marks.values()].flatMap((mark) => {
+      const state = up.get(mark.npcId);
+      return state ? [{ ...mark, wave: state.wave, split: state.split }] : [];
+    });
   }
 
   private callOn(nylo: NyloActor): NylocasCall | null {

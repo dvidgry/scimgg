@@ -4,8 +4,10 @@ import {
   bossSpawnTick,
   capBeforeWave,
   NYLOCAS_WAVES,
+  nylocasNumber,
   openWaveClock,
   roomTime,
+  splitWave,
   type WaveClock,
 } from '../waves';
 
@@ -31,6 +33,12 @@ describe('the Nylocas wave clock', () => {
       '2:55.2',
     ]);
     expect(roomTime(300)).toBe('3:00.0');
+  });
+
+  it('numbers a split after the next wave to spawn', () => {
+    expect([5, 7, 30, 31].map(splitWave)).toEqual([6, 8, 31, 31]);
+    expect(nylocasNumber({ wave: 8, split: true })).toBe('8s');
+    expect(nylocasNumber({ wave: 8, split: false })).toBe('8');
   });
 
   it('spawns 31 waves of up to three lanes', () => {

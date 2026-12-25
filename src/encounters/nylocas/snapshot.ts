@@ -6,8 +6,11 @@ import type { NylocasRole } from './controls';
 /** What the player should do about one Nylocas. */
 export interface NylocasMark {
   readonly npcId: string;
-  /** `now` and `next` are the player's; `mate` is a teammate's; `leave` goes on its own. */
-  readonly kind: 'now' | 'next' | 'mate' | 'leave';
+  /** Its wave; a split's is the next one to spawn as it appears, which it counts against (`splitWave`). */
+  readonly wave: number;
+  readonly split: boolean;
+  /** `now` and `next` are the player's; `mate` is a teammate's; `leave` goes on its own; `other` is nobody's yet. */
+  readonly kind: 'now' | 'next' | 'mate' | 'leave' | 'other';
   readonly weapon?: WeaponKey;
   /** Ticks until the player can attack it. */
   readonly ticks: number;

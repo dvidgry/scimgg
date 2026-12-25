@@ -4,6 +4,7 @@ import { NYLOCAS_KIND } from '../../encounters/nylocas/constants';
 import type { NylocasRole } from '../../encounters/nylocas/controls';
 import { nylocasGuideCues } from '../../encounters/nylocas/nylocasAutoplay';
 import type { NylocasBotState, NylocasMark } from '../../encounters/nylocas/snapshot';
+import { nylocasNumber } from '../../encounters/nylocas/waves';
 import type { PlayerEquipment } from '../../rs/model/PlayerModelLoader';
 import type { SimulationState } from '../../types/simulation';
 import { type GhostActorInput, type GhostFrame, ghostAnimationCues } from '../ghost/ghostActorInput';
@@ -12,7 +13,7 @@ import { SceneCompositor } from './SceneCompositor';
 import type { SceneBuilderFactory } from './sceneBuilderFactory';
 import type { ClickCue, NpcMark, SceneOptions } from './types';
 
-export const NYLOCAS_MARK_COLORS = { now: '#00ff00', soon: '#ffd400', leave: '#8c8c8c' } as const;
+export const NYLOCAS_MARK_COLORS = { now: '#00ff00', soon: '#ffd400', leave: '#8c8c8c', other: '#ffffff' } as const;
 
 const BOT_LABELS: Readonly<Record<NylocasRole, string>> = { melee: 'Melee', range: 'Range', mage: 'Mage' };
 /** Enough for the longest attack clip to play out after the tick that started it. */
@@ -20,21 +21,25 @@ const KEPT_FRAMES = 8;
 
 /**
  * Green is the player's hit, with the weapon to use, solid once it can be made; yellow is the one after it; grey will go
- * on its own. A teammate's is left unmarked, so that everything bright is the player's.
+ * on its own. Every one has its number over it, and a teammate's or nobody's only that, so that everything outlined is the
+ * player's.
  */
 export function nylocasMarks(marks: readonly NylocasMark[]): NpcMark[] {
-  return marks.flatMap(({ npcId, kind, weapon, ticks, target }): NpcMark[] => {
-    if (kind === 'mate') return [];
-    if (kind === 'leave') return [{ npcId, color: NYLOCAS_MARK_COLORS.leave, clickbox: false }];
-    const name = weapon ? NYLOCAS_WEAPONS[weapon].label : '';
-    return [
-      {
-        npcId,
-        color: kind === 'now' ? NYLOCAS_MARK_COLORS.now : NYLOCAS_MARK_COLORS.soon,
-        clickbox: kind === 'now' && target && ticks === 0,
-        ...(target ? { label: ticks > 0 ? `${name} ${ticks}` : name } : {}),
-      },
-    ];
+  return marks.map((mark): NpcMark => {
+    const { npcId, kind, weapon, ticks, target } = mark;
+    const number = nylocasNumber(mark);
+    if (kind === 'mate' || kind === 'other') {
+      return { npcId, color: NYLOCAS_MARK_COLORS.other, clickbox: false, label: number, quiet: true };
+    }
+    if (kind === 'leave') return { npcId, color: NYLOCAS_MARK_COLORS.leave, clickbox: false, label: number };
+    const words = target && weapon ? [number, NYLOCAS_WEAPONS[weapon].label] : [number];
+    if (target && ticks > 0) words.push(`in ${ticks}`);
+    return {
+      npcId,
+      color: kind === 'now' ? NYLOCAS_MARK_COLORS.now : NYLOCAS_MARK_COLORS.soon,
+      clickbox: kind === 'now' && target && ticks === 0,
+      label: words.join(' '),
+    };
   });
 }
 

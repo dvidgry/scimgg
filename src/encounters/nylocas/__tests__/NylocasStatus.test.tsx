@@ -61,6 +61,6 @@ describe("the Nylocas' call panel", () => {
 
   it('calls a split a split', () => {
     show({ ...room, now: { ...call, split: true, targets: 1 }, next: null });
-    expect(screen.getByText('SCYTHE split NOW')).toBeTruthy();
+    expect(screen.getByText('SCYTHE 12 split NOW')).toBeTruthy();
   });
 });

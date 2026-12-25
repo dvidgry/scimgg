@@ -9,7 +9,7 @@ import './NylocasStatus.css';
 
 /** "SCYTHE 12 east big", with what is particular about it. */
 export function describeCall({ weapon, wave, lane, size, split, flicker, targets }: NylocasNextCall): string {
-  const where = split ? 'split' : `${wave} ${lane} ${size === 2 ? 'big' : 'small'}`;
+  const where = split ? `${wave} split` : `${wave} ${lane} ${size === 2 ? 'big' : 'small'}`;
   const kind = [flicker ? 'flicker' : '', targets > 1 ? (targets === 2 ? 'double' : `x${targets}`) : ''];
   return [NYLOCAS_WEAPONS[weapon].label, where, ...kind].filter(Boolean).join(' ');
 }

@@ -1855,7 +1855,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 onToggleExpand={() => toggleExpand('nylocasGuide')}
               >
                 <p className="tick-metronome-hint">
-                  Green is now, with the weapon to use. Yellow counts down to the next. Grey will expire: leave it.
+                  Green is now, with the weapon to use. Yellow counts down to the next. Grey will expire: leave it. The
+                  number is its wave, and 13s is a split that counts with wave 13.
                 </p>
                 <SettingRow
                   isModified={nylocasGuideAuto}

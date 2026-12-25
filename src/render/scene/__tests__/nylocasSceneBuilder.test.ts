@@ -6,26 +6,30 @@ import type { SimulationState } from '../../../types/simulation';
 import { botFrame, NYLOCAS_MARK_COLORS, NylocasSceneCompositor, nylocasMarks } from '../nylocasSceneBuilder';
 import type { SceneOptions } from '../types';
 
-const mark = { npcId: 'a', weapon: 'scythe', ticks: 0, target: true, called: true } as const;
+const mark = { npcId: 'a', wave: 13, split: false, weapon: 'scythe', ticks: 0, target: true, called: true } as const;
 
 describe('the marks on what to hit', () => {
   it('names the weapon over the target, and lights its clickbox only when it can be hit', () => {
     expect(nylocasMarks([{ ...mark, kind: 'now' }])).toEqual([
-      { npcId: 'a', color: NYLOCAS_MARK_COLORS.now, clickbox: true, label: 'SCYTHE' },
+      { npcId: 'a', color: NYLOCAS_MARK_COLORS.now, clickbox: true, label: '13 SCYTHE' },
     ]);
     expect(nylocasMarks([{ ...mark, kind: 'now', ticks: 2 }])).toEqual([
-      { npcId: 'a', color: NYLOCAS_MARK_COLORS.now, clickbox: false, label: 'SCYTHE 2' },
+      { npcId: 'a', color: NYLOCAS_MARK_COLORS.now, clickbox: false, label: '13 SCYTHE in 2' },
     ]);
     expect(nylocasMarks([{ ...mark, kind: 'next', ticks: 3 }])).toEqual([
-      { npcId: 'a', color: NYLOCAS_MARK_COLORS.soon, clickbox: false, label: 'SCYTHE 3' },
+      { npcId: 'a', color: NYLOCAS_MARK_COLORS.soon, clickbox: false, label: '13 SCYTHE in 3' },
     ]);
   });
 
-  it('outlines the others the same attack hits without a word, and leaves a teammate’s bare', () => {
+  it('outlines the others the same attack hits, and gives a teammate’s and a spare one only their number', () => {
     expect(nylocasMarks([{ ...mark, kind: 'now', target: false }])).toEqual([
-      { npcId: 'a', color: NYLOCAS_MARK_COLORS.now, clickbox: false },
+      { npcId: 'a', color: NYLOCAS_MARK_COLORS.now, clickbox: false, label: '13' },
     ]);
-    expect(nylocasMarks([{ ...mark, kind: 'mate' }])).toEqual([]);
+    for (const kind of ['mate', 'other'] as const) {
+      expect(nylocasMarks([{ ...mark, kind, split: true }])).toEqual([
+        { npcId: 'a', color: NYLOCAS_MARK_COLORS.other, clickbox: false, label: '13s', quiet: true },
+      ]);
+    }
   });
 });
 
