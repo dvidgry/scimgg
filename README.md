@@ -21,6 +21,7 @@ Scim.GG runs locally in your browser. No account or backend is required.
 | Great Olm (Beta) | All phases of the solo fight |
 | General Graardor (Beta) | Solo Graardor and his three sergeants |
 | Verzik Vitur (Beta) | Solo Normal Mode, from Phase 2, Phase 3, webs or enrage |
+| Doom of Mokhaiotl (Beta) | Delve 8, from its first tick with a full loadout |
 
 Beta encounters are still being developed. The [encounter notes](./docs/encounters/) document
 the evidence behind each fight, known limitations, and mechanics that still need verification.

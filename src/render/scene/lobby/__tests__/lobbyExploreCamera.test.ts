@@ -645,7 +645,7 @@ describe.skipIf(skipWithoutRealCache('pinned'))('lobby Explore framing of the fi
   it.each([
     { name: 'Fixed', scene: FIXED_VIEWPORT, launchersEnd: 386, side: 0.013 },
     { name: 'Fixed with its chat hidden', scene: FIXED_SCENE, launchersEnd: 128, side: 0.006 },
-  ])('opens $name on all ten figures, clear of its edges and launchers at every magnification', (layout) => {
+  ])('opens $name on every figure, clear of its edges and launchers at every magnification', (layout) => {
     const { scene, launchersEnd, side } = layout;
     for (const scale of [1, 1.25, 1.5, 2, 3]) {
       const [width, height] = [scene.width * scale, scene.height * scale];

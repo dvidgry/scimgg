@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Encounter } from '../../../core/encounters/types';
 import { SimulationEngine } from '../../../core/SimulationEngine';
 import { GRAARDOR_NPC_ID } from '../../../npcs/bandos/constants';
+import { DOOM_NPC_ID } from '../../../npcs/doom/actors';
 import { DUKE_NPC_ID } from '../../../npcs/duke/duke';
 import { LEVIATHAN_NPC_ID } from '../../../npcs/leviathan/leviathan';
 import { OLM_HEAD_ACTIVE_LOC_ID, OLM_HEAD_NPC_ID, OLM_SEQS } from '../../../npcs/olm/constants';
@@ -9,7 +10,7 @@ import { VARDORVIS_NPC_ID } from '../../../npcs/vardorvis/vardorvis';
 import { createProjection3D } from '../../../render/projections/Projection3D';
 import { createUnusedPlayerControlOps } from '../../../test/helpers/playerControlStubs';
 import type { Coordinate } from '../../../types/simulation';
-import { baseEncounterKind, VARDORVIS_KIND } from '../../catalog';
+import { baseEncounterKind, DOOM_KIND, VARDORVIS_KIND } from '../../catalog';
 import { encounterDefaultCamera, encounterPresentationModuleForKind } from '../../presentationModules';
 import { VERZIK_PHASE_THREE_NPC_ID } from '../../verzik/constants';
 import { createLobbyArenaConfig, LobbyEncounter } from '../LobbyEncounter';
@@ -116,7 +117,7 @@ function screenFractions(stations: readonly LobbyStageStation[]) {
 describe('lobby gallery', () => {
   const walkable = new LobbyEncounter().getArenaConfig().walkableTiles ?? new Set<string>();
 
-  it('stands all ten statues at once, group by group from west to east', () => {
+  it('stands every statue at once, group by group from west to east', () => {
     expect(LOBBY_BOSS_NPCS.map((boss) => [boss.actorId, boss.npcTypeId, boss.position])).toEqual([
       ['lobby-npc-4', DUKE_NPC_ID, [16, 28]],
       ['lobby-npc-6', LEVIATHAN_NPC_ID, [16, 35]],
@@ -128,6 +129,7 @@ describe('lobby gallery', () => {
       ['lobby-npc-1', 14176, [43, 41]],
       ['lobby-npc-7', GRAARDOR_NPC_ID, [44, 35]],
       ['lobby-npc-3', 2042, [44, 28]],
+      ['lobby-npc-10', DOOM_NPC_ID, [38, 22]],
     ]);
     // Listed in the order they stand: each is clockwise from the one before, seen from the center.
     const bearings = LOBBY_BOSS_NPCS.map((boss) => {
@@ -144,27 +146,31 @@ describe('lobby gallery', () => {
       ...Array(3).fill('Awakened'),
       ...Array(2).fill('Waves'),
       ...Array(2).fill('Raids'),
-      ...Array(3).fill('Bosses'),
+      ...Array(4).fill('Bosses'),
     ]);
   });
 
-  it('mirrors its two halves about the aisle north, every statue on the floor and facing the center', () => {
+  it('mirrors the two halves of its arc about the aisle north, every statue on the floor and facing the center', () => {
     const floor = floorBetween([]);
-    LOBBY_BOSS_NPCS.forEach((boss, i) => {
+    // The Doom of Mokhaiotl, last, stands inside the arc with no partner.
+    const arc = LOBBY_BOSS_NPCS.slice(0, -1);
+    arc.forEach((boss, i) => {
       const center = statueCenter(boss);
-      const mirror = statueCenter(LOBBY_BOSS_NPCS[LOBBY_BOSS_NPCS.length - 1 - i]);
+      const mirror = statueCenter(arc[arc.length - 1 - i]);
       expect(center.x + mirror.x, boss.actorId).toBe(2 * LOBBY_CENTER.x);
       expect(center.y, boss.actorId).toBe(mirror.y);
+    });
+    for (const boss of LOBBY_BOSS_NPCS) {
       const [x, y] = boss.position;
       for (let dx = 0; dx < LOBBY_STATUE_SIZE; dx++) {
         for (let dy = 0; dy < LOBBY_STATUE_SIZE; dy++) {
           expect(floor.has(tileKey(x + dx, y + dy)), boss.actorId).toBe(true);
         }
       }
-    });
+    }
     // OSRS angles: 0 south, 512 west, 1024 north, 1536 east. The west side looks east of south, the east side west.
     expect(LOBBY_BOSS_NPCS.map((boss) => boss.facingAngle)).toEqual([
-      1627, 1753, 1835, 1914, 2002, 46, 134, 213, 295, 421,
+      1627, 1753, 1835, 1914, 2002, 46, 134, 213, 295, 421, 592,
     ]);
   });
 
@@ -218,7 +224,7 @@ describe('lobby gallery', () => {
     const floor = floorBetween(LOBBY_BOSS_NPCS);
     expect(walkable).toEqual(floor);
     expect(walkable).toEqual(reachableFromStart(floor));
-    expect(walkable.size).toBe(1751);
+    expect(walkable.size).toBe(1730);
     expect(unwalkableAround(walkable, LOBBY_BOSS_NPCS)).toEqual([]);
   });
 
@@ -246,6 +252,16 @@ describe('lobby gallery', () => {
       expect(y, label).toBeGreaterThan(0);
       expect(y, label).toBeLessThan(1);
     }
+  });
+
+  it('opens the Doom of Mokhaiotl from his statue, with the copy of his encounter', () => {
+    const doom = LOBBY_BOSS_NPCS.find((boss) => boss.npcTypeId === DOOM_NPC_ID);
+    expect(doom).toMatchObject({ actorId: 'lobby-npc-10', available: true });
+    expect(LOBBY_NPC_ENCOUNTERS['lobby-npc-10']).toEqual({
+      encounterKind: DOOM_KIND,
+      displayName: 'Doom of Mokhaiotl',
+      description: 'Solo the Doom of Mokhaiotl at delve 8, from its first tick with a full loadout.',
+    });
   });
 
   it('opens Vardorvis from his statue, with the copy of his encounter', () => {

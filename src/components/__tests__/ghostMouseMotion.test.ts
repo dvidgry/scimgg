@@ -21,11 +21,13 @@ describe('GhostMouseMotion', () => {
   let motion: GhostMouseMotion;
   let now: number;
   let openTab: PointerPanel;
+  let opened: PointerPanel[];
   let places: Map<PointerTarget, Point>;
   beforeEach(() => {
     motion = new GhostMouseMotion();
     now = 0;
     openTab = 'inventory';
+    opened = [];
     places = new Map<PointerTarget, Point>([
       [HAND, { x: 300, y: 200 }],
       [TILE, { x: 600, y: 500 }],
@@ -35,6 +37,7 @@ describe('GhostMouseMotion', () => {
 
   const open = (panel: PointerPanel) => {
     openTab = panel;
+    opened.push(panel);
   };
   const resolve = (target: PointerTarget): Point | null => {
     if (target.kind === 'panel-tab') return { x: 900, y: 880 };
@@ -68,7 +71,7 @@ describe('GhostMouseMotion', () => {
     play({ clicks: [], next: HAND });
     const clicks = [...[0, 1, 2, 3, 4, 5, 6].map(slot), PRAYER, HAND];
     const { presses } = play({ clicks, next: TILE });
-    expect(presses.filter(({ target }) => target.kind !== 'panel-tab').map(({ target }) => target)).toEqual(clicks);
+    expect(presses.map(({ target }) => target)).toEqual(clicks);
     // Not all at once.
     expect(new Set(presses.map(({ at }) => at)).size).toBeGreaterThan(6);
   });
@@ -79,10 +82,12 @@ describe('GhostMouseMotion', () => {
     expect(presses).toHaveLength(3);
   });
 
-  it('opens a closed panel by its tab first, and not one that is open', () => {
-    const { presses } = play({ clicks: [slot(1), PRAYER], next: null });
-    expect(presses.map(({ target }) => target.kind)).toEqual(['inventory-slot', 'panel-tab', 'prayer']);
-    expect(openTab).toBe('prayer');
+  it('opens a closed panel by its key, never going to its tab, and leaves an open one', () => {
+    const { presses, path } = play({ clicks: [slot(1), PRAYER, slot(2)], next: null });
+    expect(presses.map(({ target }) => target)).toEqual([slot(1), PRAYER, slot(2)]);
+    expect(opened).toEqual(['prayer', 'inventory']);
+    // The tabs are at y 880: it goes straight between the controls, at 600 and 650.
+    for (const at of path) expect(at?.y).toBeLessThanOrEqual(650);
   });
 
   it('finishes what a slow tick left, before the next tick’s clicks', () => {
@@ -93,7 +98,7 @@ describe('GhostMouseMotion', () => {
     });
     now = TICK;
     const { presses } = play({ clicks: [HAND], next: null });
-    const targets = [...shown, ...presses].map(({ target }) => target).filter(({ kind }) => kind !== 'panel-tab');
+    const targets = [...shown, ...presses].map(({ target }) => target);
     expect(targets).toEqual([slot(0), PRAYER, slot(3), HAND]);
     expect(presses.length).toBeGreaterThan(1);
   });

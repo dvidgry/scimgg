@@ -1,11 +1,12 @@
 import { GRAARDOR_NPC_ID } from '../../npcs/bandos/constants';
 import { SOL_NPC_ID } from '../../npcs/colosseum/constants';
+import { DOOM_NPC_ID } from '../../npcs/doom/actors';
 import { DUKE_NPC_ID } from '../../npcs/duke/duke';
 import { LEVIATHAN_NPC_ID } from '../../npcs/leviathan/leviathan';
 import { OLM_HEAD_NPC_ID, OLM_LOC_FIGURE } from '../../npcs/olm/constants';
 import { VARDORVIS_NPC_ID } from '../../npcs/vardorvis/vardorvis';
 import { ZULRAH_RANGED_NPC_ID } from '../../npcs/zulrah/constants';
-import { BANDOS_KIND, LEVIATHAN_KIND, VARDORVIS_KIND } from '../catalog';
+import { BANDOS_KIND, DOOM_KIND, LEVIATHAN_KIND, VARDORVIS_KIND } from '../catalog';
 import { VERZIK_PHASE_THREE_NPC_ID } from '../verzik/constants';
 
 export interface PortalDefinition {
@@ -83,7 +84,8 @@ function facingCenterFrom([x, y]: LobbyStatue['position']): number {
 /**
  * The gallery, west to east round the north of the floor, each group of encounters together: the Awakened fights
  * down the west side, the waves and the raids either side of the aisle north, and the other bosses down the east
- * side. The two halves mirror each other. The explore view travels the statues in this order.
+ * side. Those ten mirror each other in two halves, and fill the arc: the Doom of Mokhaiotl ends the row from inside
+ * it, southeast, still in view as the lobby opens facing north. The explore view travels the statues in this order.
  *
  * Every statue has its own fixed position, so adding one moves no other: the south half of the floor is open and
  * takes as many again (LobbyEncounter.test.ts). A new or moved statue moves the blockers, which needs a new lobby
@@ -229,6 +231,20 @@ const GALLERY_STATUES: readonly LobbyStatue[] = [
     // reaches about 180 units below that, and a small near-black piece the water hides sits apart
     // at about 565-660 units. Standing on that piece left the visible body about 2 tiles up.
     hiddenBelowModelY: 384,
+  },
+  {
+    actorId: 'lobby-npc-10',
+    position: [38, 22],
+    // As far south and east as he shows whole on arrival at every size, without the opening view moving away.
+    drawnWidth: 4.06,
+    npcTypeId: DOOM_NPC_ID,
+    card: {
+      encounterKind: DOOM_KIND,
+      displayName: 'Doom of Mokhaiotl',
+      description: 'Solo the Doom of Mokhaiotl at delve 8, from its first tick with a full loadout.',
+    },
+    // Low and wide (seq 12405, pinned cache): as tall as Duke here, and nearer the player than any other.
+    displaySize: 5,
   },
 ];
 
