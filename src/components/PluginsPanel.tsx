@@ -379,6 +379,8 @@ interface PluginsPanelProps {
   onDoomDelveGuideToggle: () => void;
   doomDelveGuideAuto: boolean;
   onDoomDelveGuideAutoToggle: () => void;
+  doomDelveGuideLearn: boolean;
+  onDoomDelveGuideLearnToggle: () => void;
   olmGuideEnabled: boolean;
   onOlmGuideToggle: () => void;
   olmGuideAuto: boolean;
@@ -1312,6 +1314,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onDoomDelveGuideToggle,
   doomDelveGuideAuto,
   onDoomDelveGuideAutoToggle,
+  doomDelveGuideLearn,
+  onDoomDelveGuideLearnToggle,
   olmGuideEnabled,
   onOlmGuideToggle,
   olmGuideAuto,
@@ -1542,6 +1546,21 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 </SettingRow>
                 <p className="tick-metronome-hint">
                   Plays the delve for you. Practice one part at a time with the phase choices.
+                </p>
+                <SettingRow
+                  isModified={doomDelveGuideLearn}
+                  onReset={onDoomDelveGuideLearnToggle}
+                  searchId={pluginSearchId('doomDelveGuide', 'Learn mode')}
+                >
+                  <OsrsCheckbox
+                    label="Learn mode"
+                    checked={doomDelveGuideLearn}
+                    onChange={onDoomDelveGuideLearnToggle}
+                  />
+                </SettingRow>
+                <p className="tick-metronome-hint">
+                  Teaches the count of each part. Get one right three times in a row and it shows you less; miss it and
+                  the help comes back.
                 </p>
               </PluginRow>
             )}

@@ -709,6 +709,11 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
     description: 'Plays delve 8 for you: clicks, prayers, gear switches, food and potions.',
     keywords: ['auto click', 'autoplay', 'auto play', 'demo', 'watch the route', 'bot'],
   }),
+  pluginOption('doomDelveGuide', 'Doom Delve 8 Guide', 'Learn mode', {
+    ...AT_DOOM,
+    description: 'Teaches the count of each part of delve 8, and shows less as you get it right.',
+    keywords: ['learn', 'rhythm', 'memorize', 'practice', 'unaided', 'timing', 'teach'],
+  }),
   ...pillarAdditionsEntries('infernoAdditions', 'Inferno Additions', {
     scope: IN_INFERNO,
     pillars: "the Inferno's pillars",

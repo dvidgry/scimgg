@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DelvePlayer } from '../../../encounters/doom/__tests__/delvePlayer';
 import { DOOM_KIND } from '../../../encounters/doom/constants';
 import { doomDelveInputs } from '../../../encounters/doom/delveAutoplay';
 import { doomDelveCues } from '../../../encounters/doom/delveGuide';
+import { DelveLearn } from '../../../encounters/doom/delveLearn';
 import { startDoomRun } from '../../../encounters/doom/trace';
 import { encounterScene } from '../../../test/helpers/encounterScene';
 import { SCENE_OPTIONS } from '../../../test/helpers/sceneObservation';
@@ -47,13 +48,18 @@ describe('Doom Delve 8 Guide plugin', () => {
   };
 
   /** The words and numbers the guide writes over the floor. */
-  function written(scene: DoomSceneCompositor, state: SimulationState, showDoomDelveGuide = true): string[] {
+  function written(
+    scene: DoomSceneCompositor,
+    state: SimulationState,
+    showDoomDelveGuide = true,
+    doomLearn: DelveLearn | null = null,
+  ): string[] {
     const context = {
       simulationState: state,
       events: [],
       interpolatedTick: state.currentTick,
       speedMultiplier: 1,
-      options: { ...SCENE_OPTIONS, renderMode: '2d' as const, showDoomDelveGuide },
+      options: { ...SCENE_OPTIONS, renderMode: '2d' as const, showDoomDelveGuide, doomLearn },
       interaction: { hoveredTile: null, targetTile: null },
     };
     const queue = scene.build(context, projection, { width: 800, height: 600, dpr: 1 });
@@ -93,6 +99,16 @@ describe('Doom Delve 8 Guide plugin', () => {
     const coming = until((at) => cuesOf(at)[0]?.ticks > 0);
     const [{ label, ticks }] = cuesOf(coming);
     expect(written(scene, coming)[0]).toBe(`${label} ${ticks}`);
+    scene.dispose();
+  });
+
+  it('writes only what Learn mode leaves of the guide', () => {
+    const scene = encounterScene(DOOM_KIND, DoomSceneCompositor);
+    const state = until((at) => cuesOf(at)[0]?.ticks === 0);
+    const learn = new DelveLearn();
+    vi.spyOn(learn, 'cues').mockReturnValue(null);
+    expect(written(scene, state, true, learn)).toEqual([]);
+    expect(learn.cues).toHaveBeenCalledWith(state, cuesOf(state));
     scene.dispose();
   });
 

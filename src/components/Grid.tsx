@@ -21,6 +21,7 @@ import type { EncounterPluginKey } from '../data/encounterPlugins';
 import type { ItemActionOption } from '../data/itemEffects';
 import { weaponHasSimulatedSpecialAttack } from '../data/specialAttacks';
 import { withProfile } from '../debug/renderProfiler';
+import type { DelveLearn } from '../encounters/doom/delveLearn';
 import { LOBBY_BOSS_NPCS, LOBBY_NPC_ENCOUNTERS } from '../encounters/lobby/metadata';
 import { type EncounterCameraConfig, encounterDefaultCamera } from '../encounters/presentationModules';
 import { loadUnifiedKeybindStore } from '../hooks/keybindStore';
@@ -183,6 +184,7 @@ import {
 import { useChatLog } from './chatLog';
 import { chromeZoomStyle, useZoomTransition } from './chromeZoom';
 import { DETAILED_DPS_SEED_HEIGHT, DetailedDpsOverlay } from './DetailedDpsOverlay';
+import { DoomLearnNote } from './DoomLearnNote';
 import { EncounterInterfaceOverlaySlot, encounterInterfaceBlocksGameView } from './EncounterInterfaceOverlaySlot';
 import { GamePanel as GamePanelBase } from './GamePanel';
 import { getEncounterLocInteractions, getEncounterMapFootprint } from './gridEncounterMapSquare';
@@ -812,6 +814,8 @@ export interface GridProps {
   attackCooldownTicks?: OverheadNumberPlacement | null;
   showNpcAttackTimerMetronome?: boolean;
   showDoomDelveGuide?: boolean;
+  /** The Doom guide's Learn mode, or null while it is off. */
+  doomLearn?: DelveLearn | null;
   showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
@@ -1609,6 +1613,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     attackCooldownTicks = null,
     showNpcAttackTimerMetronome,
     showDoomDelveGuide,
+    doomLearn,
     showOlmGuide,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
@@ -3390,6 +3395,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
                         showDoomDelveGuide={showDoomDelveGuide}
+                        doomLearn={doomLearn}
                         showOlmGuide={showOlmGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
@@ -3475,6 +3481,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
                         showDoomDelveGuide={showDoomDelveGuide}
+                        doomLearn={doomLearn}
                         showOlmGuide={showOlmGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
@@ -3591,6 +3598,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                     )}
                     <HintBar insets={effectiveViewportInsets} />
                     {showOlmGuide && <OlmGuideNote state={simulationState} scene={visibleSceneRect} />}
+                    {doomLearn && <DoomLearnNote learn={doomLearn} state={simulationState} scene={visibleSceneRect} />}
                     <TileMarkerColorPicker
                       isOpen={colorPickerState !== null}
                       anchor={colorPickerState?.anchor ?? null}

@@ -51,6 +51,9 @@ Build only the forms asked for, in that order: each checks the one before.
      waits on (`nextGuideTarget`).
    - Send the tile of a run once (`isRunningTo` in `guideClicks.ts`), or the mouse goes back to it every
      tick. Test that, and that it waits on what it clicks next.
+   - The aim is that the player can do the fight with the guide off. Tie each click to something they
+     see and a count from it. The Doom guide's Learn mode (`delveLearn.ts`) shows how to judge those
+     patterns and fade the help.
 4. **Tile preset** in `src/data/tilePackPresets.ts`, with a test that its tiles are exactly those
    the route uses.
 5. **Loadout and tuning**, with [method-tuning](../method-tuning/SKILL.md).

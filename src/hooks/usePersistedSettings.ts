@@ -3,6 +3,11 @@ import { z } from 'zod';
 import type { EncounterModifierSelection, EncounterModifierTier } from '../core/encounters/encounterFactory';
 import { consolidateRetiredEncounterKinds, DUKE_KIND, LEGACY_DUKE_KIND } from '../encounters/catalog';
 import {
+  type DelveLearnProgress,
+  NEW_DELVE_LEARN_PROGRESS,
+  parseDelveLearnProgress,
+} from '../encounters/doom/delveLearnProgress';
+import {
   DEFAULT_TOUCH_PREFS,
   setTouchPrefs,
   TOUCH_LONG_PRESS_MAX_MS,
@@ -528,6 +533,9 @@ export interface PersistedSettings {
   doomDelveGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
   doomDelveGuideAuto: boolean;
+  /** Learn mode: the guide's help fades as each part is got right. Acts only while the guide is on. */
+  doomDelveGuideLearn: boolean;
+  doomDelveLearnProgress: DelveLearnProgress;
   /** Visual Ticks plugin (the plugin-hub one): a shape per tick of a cycle, the current one lit. */
   olmGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
@@ -870,6 +878,8 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   prayerFlickPosition: DEFAULT_PRAYER_FLICK_POSITION,
   doomDelveGuideEnabled: false,
   doomDelveGuideAuto: false,
+  doomDelveGuideLearn: false,
+  doomDelveLearnProgress: NEW_DELVE_LEARN_PROGRESS,
   olmGuideEnabled: false,
   olmGuideAuto: false,
   yamaGodflyGuideEnabled: false,
@@ -1413,6 +1423,8 @@ const PersistedSettingsShape = {
   prayerFlickPosition: z.unknown().transform(parseStoredPosition),
   doomDelveGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideEnabled),
   doomDelveGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideAuto),
+  doomDelveGuideLearn: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideLearn),
+  doomDelveLearnProgress: z.unknown().transform(parseDelveLearnProgress),
   olmGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled),
   olmGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto),
   yamaGodflyGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled),

@@ -1,4 +1,4 @@
-.olm-guide-note {
+.guide-note {
   position: absolute;
   pointer-events: none;
   display: flex;
@@ -15,31 +15,31 @@
   user-select: none;
 }
 
-.olm-guide-note__seen {
+.guide-note__seen {
   color: var(--color-secondary);
 }
 
-.olm-guide-note__now {
+.guide-note__now {
   color: var(--color-text-body);
   font-family: "RuneScape Bold 12", sans-serif;
 }
 
-.olm-guide-note__muted {
+.guide-note__muted {
   color: var(--color-text-muted);
 }
 
-.olm-guide-note__alert {
+.guide-note__alert {
   color: var(--color-error);
 }
 
-.olm-guide-note__cycle {
+.guide-note__cycle {
   display: flex;
   align-items: center;
   gap: 4px;
   margin: 4px 0;
 }
 
-.olm-guide-note__step {
+.guide-note__step {
   box-sizing: border-box;
   width: 22px;
   text-align: center;
@@ -47,13 +47,30 @@
   border: 1px solid var(--color-border-translucent);
 }
 
-.olm-guide-note__step[aria-current="step"] {
+.guide-note__step[aria-current="step"] {
   color: var(--color-surface);
   background: var(--color-secondary);
   border-color: var(--color-secondary);
 }
 
-.olm-guide-note__due {
+.guide-note__due {
   margin-left: 6px;
   color: var(--color-text-body);
+}
+
+.guide-note__beat {
+  display: flex;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+
+.guide-note__beat[aria-current="step"] {
+  color: var(--color-text-body);
+}
+
+.guide-note__count {
+  flex: none;
+  width: 16px;
+  text-align: right;
+  color: var(--color-secondary);
 }

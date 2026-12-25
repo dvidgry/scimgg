@@ -2,6 +2,7 @@ import type { LocWithType } from '../../cache/CacheManager';
 import type { GameEvent } from '../../core/events/types';
 import type { ReplayDisplayFrame } from '../../core/ReplayRecorder';
 import type { EncounterPluginKey } from '../../data/encounterPlugins';
+import type { DelveLearn } from '../../encounters/doom/delveLearn';
 import type { Rect } from '../../layout/osrsClientLayout';
 import type { OverlayTypeLoader, UnderlayTypeLoader } from '../../rs/config/flotype/FloTypeLoader';
 import type { LocModelLoader } from '../../rs/config/loctype/LocModelLoader';
@@ -56,6 +57,8 @@ export interface SceneOptions {
   showNpcAttackTimerMetronome?: boolean;
   /** The Doom Delve 8 Guide plugin, on in a Doom fight. */
   showDoomDelveGuide?: boolean;
+  /** The Doom guide's Learn mode, which leaves out the clicks the player is to know; null while it is off. */
+  doomLearn?: DelveLearn | null;
   /** The Olm Guide plugin, on in a Great Olm fight. */
   showOlmGuide?: boolean;
   /** The Yama Godfly Guide plugin, on in a Yama fight. */

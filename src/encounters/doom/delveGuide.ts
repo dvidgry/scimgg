@@ -202,6 +202,20 @@ export function doomDelveCues(state: SimulationState): readonly DelveCue[] | nul
   return cuesOf(situation);
 }
 
+/** Where the guide's plan wants the player, for Learn mode to judge by. */
+export interface DelvePlan {
+  /** The tiles his rocks in the air are to be drawn to, in order. */
+  readonly boulders: readonly { readonly tile: Coordinate; readonly mark: 'B' | 'B1' }[];
+  /** The lure for his next eye: `mark` is its circuit tile's name, and `byTick` the last tick that counts. */
+  readonly lure: BurrowPlan['lure'];
+}
+
+export function doomDelvePlan(state: SimulationState): DelvePlan | null {
+  const situation = readSituation(state);
+  if (situation === null || situation === 'arrival') return null;
+  return { boulders: [...situation.boulders.stands.values()], lure: situation.burrow?.lure ?? null };
+}
+
 /** Before he appears there is only the acid of the delves before, which burns from then on. */
 function arrivalCues({ encounter, playerPosition, currentTick }: SimulationState): readonly DelveCue[] {
   if (!isDoomSnapshot(encounter)) return [];

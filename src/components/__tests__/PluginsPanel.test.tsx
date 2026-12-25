@@ -226,6 +226,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onDoomDelveGuideToggle: noop,
   doomDelveGuideAuto: PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideAuto,
   onDoomDelveGuideAutoToggle: noop,
+  doomDelveGuideLearn: PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideLearn,
+  onDoomDelveGuideLearnToggle: noop,
   olmGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled,
   onOlmGuideToggle: noop,
   olmGuideAuto: PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto,
@@ -1796,8 +1798,12 @@ describe('PluginsPanel groups', () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
-  it('shows the Doom guide and its auto mode at the Doom and nowhere else, both off by default', () => {
-    const toggles = { onDoomDelveGuideToggle: vi.fn(), onDoomDelveGuideAutoToggle: vi.fn() };
+  it('shows the Doom guide and its modes at the Doom and nowhere else, all off by default', () => {
+    const toggles = {
+      onDoomDelveGuideToggle: vi.fn(),
+      onDoomDelveGuideAutoToggle: vi.fn(),
+      onDoomDelveGuideLearnToggle: vi.fn(),
+    };
     const view = render(<PluginsPanel {...baseProps} encounterKind="doom" {...toggles} />);
     expect(outline(view.container).slice(0, 3)).toEqual(['# Doom of Mokhaiotl', 'Doom Delve 8 Guide', '# General']);
     const toggle = screen.getByRole('switch', { name: 'Doom Delve 8 Guide' });
@@ -1809,6 +1815,10 @@ describe('PluginsPanel groups', () => {
     expect(auto.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(auto);
     expect(toggles.onDoomDelveGuideAutoToggle).toHaveBeenCalledOnce();
+    const learn = screen.getByRole('checkbox', { name: 'Learn mode' });
+    expect(learn.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(learn);
+    expect(toggles.onDoomDelveGuideLearnToggle).toHaveBeenCalledOnce();
     view.rerender(<PluginsPanel {...baseProps} encounterKind="yama_p3" />);
     expect(screen.queryByRole('switch', { name: 'Doom Delve 8 Guide' })).toBeNull();
   });

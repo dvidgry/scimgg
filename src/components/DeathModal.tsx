@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import './DeathModal.css';
 import './OutcomeCrest.css';
 import { getMonsterName } from '../data/monsterData';
+import type { DelveLesson } from '../encounters/doom/delveLearn';
 import type { PracticeSessionState } from '../types/practiceSession';
 import type { ReplayPracticeControls } from '../types/replayPractice';
 import type { DamageHistoryEntry, PrayerType } from '../types/simulation';
+import { OutcomeLessons } from './OutcomeLessons';
 import { OutcomePracticeActions } from './ReplayPractice';
 
 export interface DeathModalProps {
@@ -21,6 +23,8 @@ export interface DeathModalProps {
   /** Whether replay mode is active — hides modal while replaying */
   isReplaying?: boolean;
   onReturnToLobby?: () => void;
+  /** How the parts a guide's Learn mode teaches went. */
+  lessons?: readonly DelveLesson[];
 }
 
 const FAIL_MESSAGES: Record<string, string> = {
@@ -94,6 +98,7 @@ export const DeathModal: React.FC<DeathModalProps> = ({
   isReplaying = false,
   replayPractice,
   encounterSession,
+  lessons = [],
 }) => {
   // Modal reappears automatically when replay exits (isReplaying → false)
   // while failedCondition is still set.
@@ -165,6 +170,8 @@ export const DeathModal: React.FC<DeathModalProps> = ({
             </div>
           </div>
         )}
+
+        <OutcomeLessons lessons={lessons} />
 
         <div className="death-modal-actions">
           <OutcomePracticeActions

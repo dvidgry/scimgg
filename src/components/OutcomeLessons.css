@@ -1,0 +1,65 @@
+/* Twice the class, to shrink where the dialogs' other parts may not: see VictoryModal.css. */
+.outcome-lessons.outcome-lessons {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  flex: 0 1 auto;
+  min-height: 64px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--modal-radius);
+  /* Opaque, and its own layer, so its text keeps subpixel AA: see .victory-modal-record. */
+  background: var(--color-surface);
+  contain: paint;
+  text-align: left;
+}
+
+.outcome-lessons__heading {
+  flex: 0 0 auto;
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.outcome-lessons__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  background: var(--color-surface);
+  font-family: "RuneScape Plain 12", sans-serif;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.outcome-lessons__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 16px;
+  padding: 5px 0;
+  color: var(--color-text-body);
+}
+
+.outcome-lessons__row dt {
+  color: var(--color-secondary);
+}
+
+.outcome-lessons__row dd {
+  margin: 0;
+}
+
+.outcome-lessons__row .outcome-lessons__miss {
+  grid-column: 1 / -1;
+  color: var(--color-error);
+}

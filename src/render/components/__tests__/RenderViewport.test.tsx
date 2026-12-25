@@ -8,6 +8,7 @@ import { getArenaAllowUnboundedFallback, getArenaConfig, setArenaConfig } from '
 import { ReplayFrameStore } from '../../../core/replayFrameStore';
 import { SimulationEngine } from '../../../core/SimulationEngine';
 import { TickProgressStore } from '../../../core/tickProgressStore';
+import { DelveLearn } from '../../../encounters/doom/delveLearn';
 import { LobbyEncounter } from '../../../encounters/lobby/LobbyEncounter';
 import { REPLAY_CLICK_OWNER_ATTRIBUTE, REPLAY_CLICK_OWNERS } from '../../../input/replayClickFeedback';
 import { yamaSnapshot } from '../../../test/helpers/encounterSnapshot';
@@ -1401,7 +1402,10 @@ function createState(): SimulationState {
   };
 }
 
+const LEARN = new DelveLearn();
+
 type ViewportOptionProps = {
+  doomLearn?: DelveLearn;
   showNpcAttackTimerMetronome?: boolean;
   showDoomDelveGuide?: boolean;
   showOlmGuide?: boolean;
@@ -1636,6 +1640,8 @@ describe.each(VIEWPORT_HARNESSES)('$label Yama plugin options', ({ renderViewpor
     { guide: 'showYamaGodflyGuide', prop: true, forwarded: true },
     { guide: 'showDoomDelveGuide', prop: undefined, forwarded: false },
     { guide: 'showDoomDelveGuide', prop: true, forwarded: true },
+    { guide: 'doomLearn', prop: undefined, forwarded: null },
+    { guide: 'doomLearn', prop: LEARN, forwarded: LEARN },
     { guide: 'showOlmGuide', prop: undefined, forwarded: false },
     { guide: 'showOlmGuide', prop: true, forwarded: true },
   ])('forwards $guide=$prop to the scene as $forwarded', ({ guide, prop, forwarded }) => {

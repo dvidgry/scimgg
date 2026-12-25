@@ -271,6 +271,8 @@ const MALFORMED_SETTINGS = {
   prayerFlickPosition: { x: 'left', y: 0 },
   doomDelveGuideEnabled: 'true',
   doomDelveGuideAuto: 'true',
+  doomDelveGuideLearn: 'true',
+  doomDelveLearnProgress: { boulders: { help: 'most', streak: 1 }, runs: 'recall', trees: { help: 'show', streak: 9 } },
   olmGuideEnabled: 'true',
   olmGuideAuto: 'true',
   yamaGodflyGuideEnabled: 'true',

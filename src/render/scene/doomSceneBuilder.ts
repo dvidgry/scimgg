@@ -1,6 +1,6 @@
 import { isDoomSnapshot } from '../../core/encounters/snapshot';
 import { DOOM_KIND } from '../../encounters/doom/constants';
-import { doomDelveCues } from '../../encounters/doom/delveGuide';
+import { type DelveCue, doomDelveCues } from '../../encounters/doom/delveGuide';
 import type { SimulationState } from '../../types/simulation';
 import type { ColorOverride } from '../player/colorOverride';
 import { configureEncounterScene } from './encounterSceneBuilder';
@@ -17,7 +17,7 @@ export const DOOM_SHIELD_GLOW: ColorOverride = [0, 0, 106, 112];
 
 /** The common scene plus the earthen shield's glow on the player and the Delve 8 Guide's clicks. */
 export class DoomSceneCompositor extends SceneCompositor {
-  private delveCues: { readonly key: string; readonly cues: readonly ClickCue[] | null } | null = null;
+  private delveCues: { readonly key: string; readonly cues: readonly DelveCue[] | null } | null = null;
 
   protected override playerColorOverride(simulationState: SimulationState): ColorOverride | null {
     return doomShieldGlow(simulationState);
@@ -42,7 +42,8 @@ export class DoomSceneCompositor extends SceneCompositor {
       isDoomSnapshot(encounter) ? [encounter.state.stage, encounter.visuals.upcoming] : null,
     ]);
     if (this.delveCues?.key !== key) this.delveCues = { key, cues: doomDelveCues(simulationState) };
-    return this.delveCues.cues;
+    const { cues } = this.delveCues;
+    return options.doomLearn ? options.doomLearn.cues(simulationState, cues) : cues;
   }
 }
 
