@@ -381,6 +381,9 @@ interface PluginsPanelProps {
   onDoomDelveGuideAutoToggle: () => void;
   doomDelveGuideLearn: boolean;
   onDoomDelveGuideLearnToggle: () => void;
+  onOpenDoomPatternBook: () => void;
+  /** Ends the drill of one part of the fight, while there is one. */
+  onStopDoomDrill: (() => void) | null;
   olmGuideEnabled: boolean;
   onOlmGuideToggle: () => void;
   olmGuideAuto: boolean;
@@ -1316,6 +1319,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onDoomDelveGuideAutoToggle,
   doomDelveGuideLearn,
   onDoomDelveGuideLearnToggle,
+  onOpenDoomPatternBook,
+  onStopDoomDrill,
   olmGuideEnabled,
   onOlmGuideToggle,
   olmGuideAuto,
@@ -1537,6 +1542,17 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 expanded={expandedPlugins.doomDelveGuide}
                 onToggleExpand={() => toggleExpand('doomDelveGuide')}
               >
+                <OsrsButton onClick={onOpenDoomPatternBook} fullWidth>
+                  Open the pattern book
+                </OsrsButton>
+                <p className="tick-metronome-hint">
+                  Each part of the fight tick by tick: what to see, where to stand, how long to wait and what to pray.
+                </p>
+                {onStopDoomDrill && (
+                  <OsrsButton onClick={onStopDoomDrill} fullWidth>
+                    Stop the drill
+                  </OsrsButton>
+                )}
                 <SettingRow
                   isModified={doomDelveGuideAuto}
                   onReset={onDoomDelveGuideAutoToggle}
@@ -1559,8 +1575,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   />
                 </SettingRow>
                 <p className="tick-metronome-hint">
-                  Teaches the count of each part. Get one right three times in a row and it shows you less; miss it and
-                  the help comes back.
+                  Teaches the clicks and rock prayers of each part by count. Get one right three times in a row and it
+                  shows you less; miss it and the help comes back.
                 </p>
               </PluginRow>
             )}

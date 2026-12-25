@@ -246,9 +246,9 @@ function bestLure(search: LureSearch): { readonly lure: Lure; readonly value: nu
 export const DELVE_B: Coordinate = [22, 47];
 export const DELVE_B1: Coordinate = [28, 47];
 const BEHIND_B1: Coordinate = [27, 47];
-const D1: readonly Coordinate[] = [29, 30, 31, 32, 33].map((x) => [x, 43]);
-const D2: readonly Coordinate[] = [45, 46, 47, 48, 49].map((y) => [26, y]);
-const D3: readonly Coordinate[] = [19, 20, 21, 22, 23, 24, 25].map((x) => [x, 38]);
+export const DELVE_D1: readonly Coordinate[] = [29, 30, 31, 32, 33].map((x) => [x, 43]);
+export const DELVE_D2: readonly Coordinate[] = [45, 46, 47, 48, 49].map((y) => [26, y]);
+export const DELVE_D3: readonly Coordinate[] = [19, 20, 21, 22, 23, 24, 25].map((x) => [x, 38]);
 const TO_MIDDLE: readonly Coordinate[] = [
   [25, 40],
   [25, 41],
@@ -259,8 +259,8 @@ const TO_MIDDLE: readonly Coordinate[] = [
 
 /** Whether a run from here to D1 starts the circuit. */
 export function startsCircuit(corner: Readonly<Coordinate>): boolean {
-  const { centre } = runDrawnBy(corner, D1[2]);
-  return corner[1] + HALF < D1[2][1] && centre[1] === DELVE_B[1] && centre[0] > DELVE_B1[0] + HALF - 1;
+  const { centre } = runDrawnBy(corner, DELVE_D1[2]);
+  return corner[1] + HALF < DELVE_D1[2][1] && centre[1] === DELVE_B[1] && centre[0] > DELVE_B1[0] + HALF - 1;
 }
 
 /** The circuit's tile for this run, or null where he or the rocks are not where it needs them. */
@@ -284,16 +284,16 @@ export function circuitLure({ corner, from, rocks, avoid, ticks, runsLeft }: Lur
   };
   if (runsLeft === 3) {
     if (!startsCircuit(corner)) return null;
-    return pick(D1, 'D1', (run) => {
+    return pick(DELVE_D1, 'D1', (run) => {
       const left = rocksAfterRun(run, rocks);
       return left.has(b) && left.has(b1) && isCoveredByRock([...run.centre], BEHIND_B1, left);
     });
   }
-  if (runsLeft === 2) return pick(D2, 'D2', (run) => rocks.has(b) && sameTile(run.centre, DELVE_B));
+  if (runsLeft === 2) return pick(DELVE_D2, 'D2', (run) => rocks.has(b) && sameTile(run.centre, DELVE_B));
   if (!sameTile([corner[0] + HALF, corner[1] + HALF], DELVE_B)) return null;
   const safe = (run: DoomRun, tile: Coordinate) =>
     rocks.has(KEYS[indexOf(run.centre)]) || coverNear(tile, run, rocksAfterRun(run, rocks));
-  return pick(D3, 'D3', safe) ?? pick(TO_MIDDLE, 'Middle', safe);
+  return pick(DELVE_D3, 'D3', safe) ?? pick(TO_MIDDLE, 'Middle', safe);
 }
 
 function coverNear(from: Readonly<Coordinate>, run: DoomRun, rocks: ReadonlySet<string>): boolean {

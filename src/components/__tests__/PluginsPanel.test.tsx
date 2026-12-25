@@ -228,6 +228,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onDoomDelveGuideAutoToggle: noop,
   doomDelveGuideLearn: PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideLearn,
   onDoomDelveGuideLearnToggle: noop,
+  onOpenDoomPatternBook: noop,
+  onStopDoomDrill: null,
   olmGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled,
   onOlmGuideToggle: noop,
   olmGuideAuto: PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto,

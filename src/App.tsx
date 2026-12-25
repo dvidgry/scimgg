@@ -18,6 +18,7 @@ import { BrowserSupportScreen } from './components/BrowserSupportScreen';
 import { CacheExplorer } from './components/CacheExplorer';
 import { CreditsModal } from './components/Credits';
 import { DeathModal } from './components/DeathModal';
+import { DoomPatternBook } from './components/DoomPatternBook';
 import { EncounterPanel } from './components/EncounterPanel';
 import { EncounterPicker } from './components/EncounterPicker';
 import { arrivalSubtitle, countdownEncounterName, EncounterTitleCard } from './components/EncounterTitleCard';
@@ -89,6 +90,7 @@ import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
 import { doomDelveInputs, nextDelvePrayer } from './encounters/doom/delveAutoplay';
+import type { DelveDrillId } from './encounters/doom/delveDrill';
 import { doomDelveCues } from './encounters/doom/delveGuide';
 import { delveLessons } from './encounters/doom/delveLearn';
 import { shownOlmGuide } from './encounters/greatOlm/olmGuide';
@@ -110,6 +112,7 @@ import { useAudioManager, useEventAudioScope } from './hooks/useAudioManager';
 import { useAutoOverlayScales } from './hooks/useAutoOverlayScale';
 import { useBossHealthBarSettings } from './hooks/useBossHealthBarSettings';
 import { useCacheBootstrap } from './hooks/useCacheBootstrap';
+import { useDelveDrill } from './hooks/useDelveDrill';
 import { useDelveLearn } from './hooks/useDelveLearn';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
 import { useEncounterEquipment } from './hooks/useEncounterEquipment';
@@ -2012,6 +2015,20 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     progress: doomDelveLearnProgress,
     onProgress: (progress) => updateSetting('doomDelveLearnProgress', progress),
   });
+  const doomDrill = useDelveDrill({
+    learn: doomLearn,
+    isLive: !replay.replayMode && !training.active,
+    simulationState,
+    onRestart: handleReset,
+    onPhase: handleApplyBossHpPreset,
+  });
+  const [isPatternBookOpen, setPatternBookOpen] = useState(false);
+  const practicePattern = (drill: DelveDrillId) => {
+    setPatternBookOpen(false);
+    updateSetting('doomDelveGuideLearn', true);
+    updateSetting('doomDelveGuideAuto', false);
+    doomDrill.start(drill);
+  };
   const lessons = terminalDialog === 'none' ? undefined : delveLessons(doomLearn?.view(simulationState).summary ?? []);
   const ghostMouse = useGhostMouse({
     worldToClient: training.worldToClient,
@@ -3213,6 +3230,12 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
           }}
         />
 
+        <DoomPatternBook
+          isOpen={isPatternBookOpen && showDoomDelveGuide}
+          onClose={() => setPatternBookOpen(false)}
+          onPractice={practicePattern}
+        />
+
         <CreditsModal isOpen={creditsModalOpen} onClose={() => setCreditsModalOpen(false)} />
         {/* The desktop top chrome (the launcher row, its panes, Plugins) is laid out here, under the
             drawers, by Grid (launcher/TopChrome.tsx). */}
@@ -3670,6 +3693,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
                             showDoomDelveGuide={showDoomDelveGuide}
                             doomLearn={doomLearn}
+                            doomDrill={doomDrill.drill}
                             showOlmGuide={showOlmGuide}
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
@@ -4065,6 +4089,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onDoomDelveGuideAutoToggle={() => updateSetting('doomDelveGuideAuto', !doomDelveGuideAuto)}
             doomDelveGuideLearn={doomDelveGuideLearn}
             onDoomDelveGuideLearnToggle={() => updateSetting('doomDelveGuideLearn', !doomDelveGuideLearn)}
+            onOpenDoomPatternBook={() => setPatternBookOpen(true)}
+            onStopDoomDrill={doomDrill.drill ? doomDrill.stop : null}
             olmGuideEnabled={olmGuideEnabled}
             onOlmGuideToggle={() => updateSetting('olmGuideEnabled', !olmGuideEnabled)}
             olmGuideAuto={olmGuideAuto}

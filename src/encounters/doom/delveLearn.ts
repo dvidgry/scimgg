@@ -12,9 +12,10 @@ import {
   type PatternProgress,
 } from './delveLearnProgress';
 import { DELVE_B, DELVE_B1, runDrawnBy, sameTile, tileDistance } from './delvePlanner';
+import type { DoomAttackStyle } from './snapshot';
 
 /**
- * Learn mode of the Delve 8 Guide: the clicks of the fight as four patterns, each counted from something the player
+ * Learn mode of the Delve 8 Guide: the clicks of the fight as five patterns, each counted from something the player
  * sees. It judges every pattern played and takes that pattern's help away as it is got right, until it is played
  * unaided. The counts are the ticks shown as the click is made (docs/encounters/doom-delve-8-method.md).
  */
@@ -23,6 +24,7 @@ export const PATTERN_NAMES: Readonly<Record<DelvePattern, string>> = {
   punish: 'Later rock throws',
   runs: 'Burrow',
   trees: 'Trees and waves',
+  prayers: 'Rock prayers',
 };
 
 /** One click of a pattern, by the count shown as it is made. */
@@ -32,12 +34,12 @@ export interface DelveBeat {
 }
 
 /** What starts a count, and the clicks counted from it. */
-interface Rhythm {
+export interface Rhythm {
   readonly cue: string;
   readonly beats: readonly DelveBeat[];
 }
 
-const BOULDERS: Rhythm = {
+export const BOULDERS: Rhythm = {
   cue: 'He throws a rock',
   beats: [
     { at: 0, click: 'Click B' },
@@ -46,7 +48,7 @@ const BOULDERS: Rhythm = {
     { at: 10, click: 'If he is charging, hit him with the halberd' },
   ],
 };
-const PUNISH: Rhythm = {
+export const PUNISH: Rhythm = {
   cue: 'He throws a rock',
   beats: [
     { at: 3, click: 'If he charges, hit him with the halberd' },
@@ -54,7 +56,7 @@ const PUNISH: Rhythm = {
     { at: 9, click: 'Step off again for the second' },
   ],
 };
-const TREES: Rhythm = {
+export const TREES: Rhythm = {
   cue: 'The trees are up',
   beats: [
     { at: 0, click: 'Hit a tree far from the one you will wait at' },
@@ -70,13 +72,33 @@ const COVER: Readonly<Record<string, string>> = {
 const LEAVE_AFTER_DIVE = 7;
 const LEAVE_AFTER_SLAM = 3;
 
-const runRhythm = (first: boolean, mark: string): Rhythm => ({
+export const runRhythm = (first: boolean, mark: string): Rhythm => ({
   cue: first ? 'He burrows' : 'He slams',
   beats: [
     { at: 0, click: `Click ${mark}, and stand there` },
     { at: first ? LEAVE_AFTER_DIVE : LEAVE_AFTER_SLAM, click: COVER[mark] ?? 'Get out of his way, behind a rock' },
   ],
 });
+
+/**
+ * A rock throw's six orbs, one a tick from the tick after the second rock shatters: the first, third, fourth and
+ * sixth in the style of the rock thrown. Each is prayed against on the tick before it lands, and the shatter on 9
+ * has switched prayers off, so the first is clicked whatever was up.
+ */
+const FIRST_ROCK_PRAYER = 9;
+const IS_THROWN_STYLE = [true, false, true, true, false, true];
+export type RockStyle = Exclude<DoomAttackStyle, 'melee'>;
+
+export interface PrayerBeat {
+  readonly at: number;
+  readonly style: RockStyle;
+}
+
+export const rockPrayers = (thrown: RockStyle): readonly PrayerBeat[] =>
+  IS_THROWN_STYLE.map((isThrown, index) => ({
+    at: FIRST_ROCK_PRAYER + index,
+    style: isThrown ? thrown : thrown === 'range' ? 'magic' : 'range',
+  }));
 
 /** The guide's labels for clicks on an NPC that belong to a pattern. Its tiles all do. */
 const PATTERN_TARGETS: ReadonlySet<string> = new Set(['Punish', '1st earth', '2nd earth']);
@@ -107,17 +129,38 @@ export interface DelveLearnNote {
   readonly miss: string | null;
 }
 
+/** A throw's prayers under way, which run beside the clicks. */
+export interface DelvePrayerNote {
+  readonly count: number;
+  readonly beats: readonly PrayerBeat[];
+  readonly help: DelveHelp;
+  readonly miss: string | null;
+}
+
 export interface DelveLearnView {
   /** The pattern under way, or null. */
   readonly note: DelveLearnNote | null;
-  /** The pattern just finished and what its help is from now on. */
-  readonly result: (DelveAttempt & { readonly next: PatternProgress }) | null;
+  readonly prayers: DelvePrayerNote | null;
+  /** The patterns just finished, and what the help with each is from now on. */
+  readonly results: readonly DelveResult[];
   /** Once the fight is over, every pattern judged in it. */
   readonly summary: readonly DelveAttempt[] | null;
 }
 
+export type DelveResult = DelveAttempt & { readonly next: PatternProgress };
+
+interface PrayerAttempt {
+  readonly pattern: 'prayers';
+  readonly startTick: number;
+  readonly beats: readonly PrayerBeat[];
+  readonly help: DelveHelp;
+  isJudged: boolean;
+  miss: string | null;
+}
+
 interface Attempt {
-  readonly pattern: DelvePattern;
+  /** Prayers are followed beside it. */
+  readonly pattern: Exclude<DelvePattern, 'prayers'>;
   readonly startTick: number;
   readonly help: DelveHelp;
   /** False once something other than the player decides it: auto mode, or a fight off the circuit. */
@@ -137,7 +180,8 @@ interface Attempt {
   } | null;
 }
 
-const EMPTY: DelveLearnView = { note: null, result: null, summary: null };
+const EMPTY: DelveLearnView = { note: null, prayers: null, results: [], summary: null };
+const ORB_NAME: Readonly<Record<RockStyle, string>> = { range: 'Ranged', magic: 'Magic' };
 const tiles = (count: number) => `${count} ${count === 1 ? 'tile' : 'tiles'}`;
 
 const isRunOver = ({ isAlive, encounter }: SimulationState): boolean =>
@@ -168,7 +212,8 @@ export function delveLessons(attempts: readonly DelveAttempt[]): readonly DelveL
 export class DelveLearn {
   private attempt: Attempt | null = null;
   private attempts: DelveAttempt[] = [];
-  private lastResult: { readonly at: number; readonly shown: NonNullable<DelveLearnView['result']> } | null = null;
+  private prayers: PrayerAttempt | null = null;
+  private results: readonly { readonly at: number; readonly shown: DelveResult }[] = [];
   private lastTick = Number.NEGATIVE_INFINITY;
   private lastPhase: string | null = null;
   /** Ticks have gone back since the player last had the clicks. */
@@ -194,7 +239,8 @@ export class DelveLearn {
     if (currentTick === this.lastTick) return this.lastView;
     if (currentTick < this.lastTick) {
       this.attempt = null;
-      this.lastResult = null;
+      this.prayers = null;
+      this.results = [];
       this.lastPhase = null;
       this.isOtherRun = true;
     }
@@ -204,7 +250,10 @@ export class DelveLearn {
       if (!isRunOver(state)) this.attempts = [];
     }
     // Ticks that never showed could hold anything: what was under way is left unjudged.
-    if (currentTick > this.lastTick + 1) this.attempt = null;
+    if (currentTick > this.lastTick + 1) {
+      this.attempt = null;
+      this.prayers = null;
+    }
     this.lastTick = currentTick;
     this.lastView = this.read(state);
     return this.lastView;
@@ -223,16 +272,19 @@ export class DelveLearn {
     const { encounter, currentTick } = state;
     if (!isDoomSnapshot(encounter)) return EMPTY;
     if (this.attempt) this.judge(this.attempt, state, encounter);
+    if (this.prayers) this.judgePrayers(this.prayers, state);
     if (isRunOver(state)) {
       // Killed by a pattern is a miss of it; a fight that ends in the middle of one says nothing about it.
       if (this.attempt?.miss) this.finish(this.attempt, currentTick);
+      if (this.prayers?.miss) this.finish(this.prayers, currentTick);
       this.attempt = null;
+      this.prayers = null;
       return { ...EMPTY, summary: this.attempts };
     }
     if (!this.attempt) this.attempt = this.begin(state, encounter);
+    this.prayers ??= this.beginPrayers(state, encounter);
     this.lastPhase = encounter.state.phase;
-    const { attempt } = this;
-    const last = this.lastResult;
+    const { attempt, prayers } = this;
     return {
       note: attempt && {
         pattern: attempt.pattern,
@@ -242,7 +294,13 @@ export class DelveLearn {
         help: attempt.miss !== null || !attempt.isJudged ? 'show' : attempt.help,
         miss: attempt.miss,
       },
-      result: last && currentTick < last.at + RESULT_TICKS ? last.shown : null,
+      prayers: prayers && {
+        count: currentTick - prayers.startTick,
+        beats: prayers.beats,
+        help: prayers.miss !== null || !prayers.isJudged ? 'show' : prayers.help,
+        miss: prayers.miss,
+      },
+      results: this.results.filter(({ at }) => currentTick < at + RESULT_TICKS).map(({ shown }) => shown),
       summary: null,
     };
   }
@@ -251,7 +309,7 @@ export class DelveLearn {
     const { currentTick } = state;
     const { upcoming } = visuals;
     if (doom.stage !== 'fight' || !upcoming) return null;
-    const start = (pattern: DelvePattern, rhythm: Rhythm, isJudged = true): Attempt => ({
+    const start = (pattern: Attempt['pattern'], rhythm: Rhythm, isJudged = true): Attempt => ({
       pattern,
       startTick: currentTick,
       help: this.isPlayer ? this.known[pattern].help : 'show',
@@ -275,6 +333,32 @@ export class DelveLearn {
     if (marks.length === 2) return start('boulders', BOULDERS);
     // One of the two up already, or lost: the guide shows it, and it is no pattern to learn.
     return marks.length === 0 ? start('punish', PUNISH) : null;
+  }
+
+  private beginPrayers({ currentTick }: SimulationState, { state: doom }: DoomSnapshot): PrayerAttempt | null {
+    const { stage, lastAttack } = doom;
+    if (stage !== 'fight' || lastAttack?.name !== 'rock' || lastAttack.launchTick !== currentTick) return null;
+    const { style } = lastAttack;
+    if (style === null || style === 'melee') return null;
+    return {
+      pattern: 'prayers',
+      startTick: currentTick,
+      beats: rockPrayers(style),
+      help: this.isPlayer ? this.known.prayers.help : 'show',
+      isJudged: this.isPlayer,
+      miss: null,
+    };
+  }
+
+  private judgePrayers(prayers: PrayerAttempt, state: SimulationState): void {
+    if (!this.isPlayer) prayers.isJudged = false;
+    // An orb is landing on this tick if it was to be prayed against on the last.
+    const count = state.currentTick - prayers.startTick - 1;
+    const beat = prayers.beats.find(({ at }) => at === count);
+    if (beat && isHitUnprayed(state)) prayers.miss ??= `${ORB_NAME[beat.style]} orb hit: click its prayer on ${count}`;
+    if (count < prayers.beats[prayers.beats.length - 1].at) return;
+    this.finish(prayers, state.currentTick);
+    this.prayers = null;
   }
 
   /** Counts afresh for the run to come. Off the circuit its tile cannot be known by heart, so it is only shown. */
@@ -308,13 +392,13 @@ export class DelveLearn {
     }
   }
 
-  private finish({ pattern, help, miss, isJudged }: Attempt, at: number): void {
+  private finish({ pattern, help, miss, isJudged }: Attempt | PrayerAttempt, at: number): void {
     if (!isJudged) return;
     const made = { pattern, help, miss };
     const next = afterAttempt(this.known[pattern], miss === null);
     this.known = { ...this.known, [pattern]: next };
     this.attempts = [...this.attempts, made];
-    this.lastResult = { at, shown: { ...made, next } };
+    this.results = [...this.results.filter(({ shown }) => shown.pattern !== pattern), { at, shown: { ...made, next } }];
   }
 }
 
@@ -334,6 +418,13 @@ function hitBy({ damageHistory, currentTick }: SimulationState, reasons: Readonl
   }
   return null;
 }
+
+/** Whether one of his orbs landed on the player this tick with the wrong prayer up, or none. */
+const isHitUnprayed = ({ damageHistory, currentTick }: SimulationState): boolean =>
+  damageHistory.some(
+    ({ tick, targetId, source, prayedCorrectly }) =>
+      tick === currentTick && targetId === 'player' && source === 'DoomOfMokhaiotl' && prayedCorrectly === false,
+  );
 
 const ROCK_HITS = { DoomRockfall: 'A rock landed on you: step off sooner', DoomBeam: 'No hit on him before his beam' };
 
@@ -355,7 +446,7 @@ const BOULDER_STANDS = [
   { by: 8, tile: DELVE_B1, mark: 'B1' },
 ] as const;
 
-const JUDGES: Readonly<Record<DelvePattern, Judge>> = {
+const JUDGES: Readonly<Record<Attempt['pattern'], Judge>> = {
   boulders(attempt, count, state, snapshot) {
     const plan = BOULDER_STANDS.find(({ by }) => by === count);
     const away = plan ? tileDistance(state.playerPosition, plan.tile) : 0;

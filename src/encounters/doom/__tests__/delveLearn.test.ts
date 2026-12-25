@@ -3,7 +3,7 @@ import type { SimulationState } from '../../../types/simulation';
 import type { GuideTarget } from '../../guideClicks';
 import { type DelveInput, doomDelveInputs } from '../delveAutoplay';
 import { type DelveCue, doomDelveCues } from '../delveGuide';
-import { DelveLearn, type DelveLearnView } from '../delveLearn';
+import { DelveLearn, type DelveLearnView, type DelvePrayerNote } from '../delveLearn';
 import {
   afterAttempt,
   DELVE_PATTERNS,
@@ -13,7 +13,7 @@ import {
   NEW_DELVE_LEARN_PROGRESS,
   parseDelveLearnProgress,
 } from '../delveLearnProgress';
-import { newPlayer, play } from './delvePlayer';
+import { doomOf, newPlayer, play } from './delvePlayer';
 import { restoreArenaAfterEach } from './doomTestKit';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -21,7 +21,7 @@ restoreArenaAfterEach();
 
 const allAt = (help: DelveHelp): DelveLearnProgress => {
   const at = { help, streak: 0 };
-  return { boulders: at, punish: at, runs: at, trees: at };
+  return { boulders: at, punish: at, runs: at, trees: at, prayers: at };
 };
 
 interface Tick {
@@ -54,9 +54,7 @@ function fight(
 }
 
 describe('Learn mode', () => {
-  it.each([
-    1, 2, 3, 4,
-  ])("finds all four patterns in fight %i, and nothing wrong with the guide's own clicks", (seed) => {
+  it.each([1, 2, 3, 4])("finds every pattern in fight %i, and nothing wrong with the guide's own clicks", (seed) => {
     const counts = new Map<DelvePattern, number>();
     const { summary, note } = fight(new DelveLearn(), seed);
     for (const { pattern, miss } of summary ?? []) {
@@ -164,6 +162,34 @@ describe('Learn mode', () => {
       (input, tick) => left === null && isClickOn(input, tick, 'Punish'),
     );
     expect(left).toBe(1);
+  });
+
+  it("writes the prayer of each of a throw's orbs on the tick before that orb lands", () => {
+    const thrown = new Set<string>();
+    fight(new DelveLearn(), 1, ({ state, view: { prayers } }) => {
+      if (prayers?.count !== 9) return;
+      const orbs = doomOf(state).visuals.upcoming?.orbs.slice(0, 6);
+      expect(orbs?.map(({ tick, style }) => ({ at: tick - state.currentTick + 8, style }))).toEqual(prayers.beats);
+      thrown.add(prayers.beats[0].style);
+    });
+    expect([...thrown].sort()).toEqual(['magic', 'range']);
+  });
+
+  it('shows the prayers again once an orb of a throw is let through, and says which', () => {
+    const learn = new DelveLearn(allAt('recall'));
+    let missed = null as DelvePrayerNote | null;
+    const { summary } = fight(
+      learn,
+      3,
+      ({ view: { prayers } }) => {
+        if (prayers?.miss) missed ??= prayers;
+        else if (!missed) expect(prayers?.help ?? 'recall').toBe('recall');
+      },
+      (input, { view: { prayers } }) => !missed && input.type === 'protect' && prayers?.count === 11,
+    );
+    expect(missed).toMatchObject({ count: 12, help: 'show' });
+    expect(missed?.miss).toMatch(/^(Ranged|Magic) orb hit: click its prayer on 11$/);
+    expect(summary?.filter(({ miss }) => miss !== null).map(({ pattern }) => pattern)).toEqual(['prayers']);
   });
 
   it('takes help away after three right in a row and gives a level back for a miss', () => {

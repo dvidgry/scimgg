@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DelveLearn, DelveLearnNote, DelveLearnView } from '../../encounters/doom/delveLearn';
+import { DelveDrill } from '../../encounters/doom/delveDrill';
+import {
+  type DelveLearn,
+  type DelveLearnNote,
+  type DelveLearnView,
+  rockPrayers,
+} from '../../encounters/doom/delveLearn';
 import type { SimulationState } from '../../types/simulation';
 import { DoomLearnNote } from '../DoomLearnNote';
 
@@ -19,10 +25,17 @@ const NOTE: DelveLearnNote = {
   miss: null,
 };
 
-function show(view: Partial<DelveLearnView>) {
-  const learn = { view: () => ({ note: null, result: null, summary: null, ...view }) } as unknown as DelveLearn;
+function show(view: Partial<DelveLearnView>, drill: DelveDrill | null = null) {
+  const learn = {
+    view: () => ({ note: null, prayers: null, results: [], summary: null, ...view }),
+  } as unknown as DelveLearn;
   const { container } = render(
-    <DoomLearnNote learn={learn} state={{} as SimulationState} scene={{ x: 0, y: 0, width: 1000, height: 800 }} />,
+    <DoomLearnNote
+      learn={learn}
+      state={{} as SimulationState}
+      scene={{ x: 0, y: 0, width: 1000, height: 800 }}
+      drill={drill}
+    />,
   );
   return {
     text: container.textContent,
@@ -40,9 +53,25 @@ describe('DoomLearnNote', () => {
     expect(show({ note: { ...NOTE, help: 'recall' } }).text).toBe('');
   });
 
+  it("shows a throw's prayers over their counts, then the counts alone, then nothing", () => {
+    const prayers = { count: 3, beats: rockPrayers('magic'), help: 'show', miss: null } as const;
+    const icons = () =>
+      screen.queryAllByRole('img').map((icon) => icon.getAttribute('alt')?.replace('Protect from ', ''));
+    expect(show({ prayers })).toEqual({ text: '91011121314', next: '9' });
+    expect(icons()).toEqual(['Magic', 'Missiles', 'Magic', 'Magic', 'Missiles', 'Magic']);
+    cleanup();
+    expect(show({ prayers: { ...prayers, count: 12, help: 'prompt' } })).toEqual({ text: '91011121314', next: '12' });
+    expect(icons()).toEqual([]);
+    expect(show({ prayers: { ...prayers, help: 'recall' } }).text).toBe('');
+  });
+
+  it('names the part being repeated between its patterns', () => {
+    expect(show({}, new DelveDrill('runs')).text).toBe('Burrow: round 1');
+  });
+
   it('says what was missed, and what help comes next time', () => {
     expect(show({ note: { ...NOTE, miss: '2 tiles from B on 5' } }).text).toContain('2 tiles from B on 5');
     const result = { pattern: 'runs', help: 'show', miss: null, next: { help: 'prompt', streak: 0 } } as const;
-    expect(show({ result }).text).toBe('Burrow: rightNext time: only the count');
+    expect(show({ results: [result] }).text).toBe('Burrow: rightNext time: only the count');
   });
 });

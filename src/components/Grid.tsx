@@ -21,6 +21,7 @@ import type { EncounterPluginKey } from '../data/encounterPlugins';
 import type { ItemActionOption } from '../data/itemEffects';
 import { weaponHasSimulatedSpecialAttack } from '../data/specialAttacks';
 import { withProfile } from '../debug/renderProfiler';
+import type { DelveDrill } from '../encounters/doom/delveDrill';
 import type { DelveLearn } from '../encounters/doom/delveLearn';
 import { LOBBY_BOSS_NPCS, LOBBY_NPC_ENCOUNTERS } from '../encounters/lobby/metadata';
 import { type EncounterCameraConfig, encounterDefaultCamera } from '../encounters/presentationModules';
@@ -816,6 +817,8 @@ export interface GridProps {
   showDoomDelveGuide?: boolean;
   /** The Doom guide's Learn mode, or null while it is off. */
   doomLearn?: DelveLearn | null;
+  /** The part of the Doom fight being repeated. */
+  doomDrill?: DelveDrill | null;
   showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
@@ -1614,6 +1617,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     showNpcAttackTimerMetronome,
     showDoomDelveGuide,
     doomLearn,
+    doomDrill = null,
     showOlmGuide,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
@@ -3598,7 +3602,14 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                     )}
                     <HintBar insets={effectiveViewportInsets} />
                     {showOlmGuide && <OlmGuideNote state={simulationState} scene={visibleSceneRect} />}
-                    {doomLearn && <DoomLearnNote learn={doomLearn} state={simulationState} scene={visibleSceneRect} />}
+                    {doomLearn && (
+                      <DoomLearnNote
+                        learn={doomLearn}
+                        state={simulationState}
+                        scene={visibleSceneRect}
+                        drill={doomDrill}
+                      />
+                    )}
                     <TileMarkerColorPicker
                       isOpen={colorPickerState !== null}
                       anchor={colorPickerState?.anchor ?? null}
