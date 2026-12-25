@@ -16,6 +16,7 @@ import { NylocasEncounter } from '../NylocasEncounter';
 /** Whose gear a bot's weapon is rolled in, with that style's best prayer. */
 const WEARER: Readonly<Record<WeaponKey, NylocasRole>> = {
   scythe: 'melee',
+  bulwark: 'melee',
   sulphur: 'melee',
   claws: 'melee',
   bow: 'range',

@@ -51,7 +51,7 @@ function botEquipment(role: NylocasRole, weapon: WeaponKey): PlayerEquipment {
 }
 
 function attackEvent(weapon: WeaponKey, targetId: string, tick: number) {
-  const { style, itemId } = NYLOCAS_WEAPONS[weapon];
+  const { style, itemId, specialEnergy } = NYLOCAS_WEAPONS[weapon];
   return {
     type: 'attack_started',
     tick,
@@ -62,6 +62,7 @@ function attackEvent(weapon: WeaponKey, targetId: string, tick: number) {
     attackKind: style === 'mage' ? 'magic_air' : style === 'range' ? 'range_arrow' : 'melee_slash',
     weaponId: itemId,
     ...(weapon === 'barrage' ? { spellId: BARRAGE_SPELL } : {}),
+    ...(specialEnergy ? { usingSpecialAttack: true } : {}),
   };
 }
 

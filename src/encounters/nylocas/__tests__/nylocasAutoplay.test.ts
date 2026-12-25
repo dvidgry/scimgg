@@ -50,6 +50,7 @@ function room(
     boostPrayers: [],
     activePrayer: null,
     attackTarget: null,
+    isSpecialAttackActive: false,
     npcs: [],
     ...rest,
   } as unknown as SimulationState;
@@ -180,6 +181,26 @@ describe('auto mode', () => {
       type: 'click',
       target: { kind: 'npc', npcId: 'after' },
     });
+  });
+
+  it('presses the special once, after the bulwark is on, and off again for another weapon', () => {
+    const sent = (weapon: WeaponKey, wielded: number, isSpecialAttackActive: boolean) => {
+      const inputs = nylocasGuideInputs(
+        room(
+          { ticks: 0, weapon },
+          { playerPosition: [34, 25], playerEquipment: { weapon: wielded }, isSpecialAttackActive, attackTarget: 'a' },
+        ),
+      );
+      return inputs.map((input) => (input.type === 'equip' ? input.itemId : input.type));
+    };
+    const { bulwark, scythe } = NYLOCAS_WEAPONS;
+    const putOn = sent('bulwark', scythe.itemId, false);
+    expect(putOn.indexOf('special')).toBeGreaterThan(putOn.indexOf(bulwark.itemId));
+    expect(putOn.at(-1)).toBe('click');
+    expect(sent('bulwark', bulwark.itemId, false)).toContain('special');
+    expect(sent('bulwark', bulwark.itemId, true)).not.toContain('special');
+    expect(sent('scythe', scythe.itemId, true)).toContain('special');
+    expect(sent('scythe', scythe.itemId, false)).not.toContain('special');
   });
 
   it('turns the offensive prayer off for a long wait, not between two attacks', () => {

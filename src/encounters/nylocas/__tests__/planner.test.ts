@@ -30,6 +30,7 @@ const plan = (
     wave?: number;
     tile?: Coordinate;
     spent?: ReadonlyMap<string, number>;
+    specialEnergy?: number;
   } = {},
 ) =>
   planHits(
@@ -40,6 +41,7 @@ const plan = (
       spent: rest.spent ?? new Map(),
       locked: new Set(),
       keep: null,
+      specialEnergy: rest.specialEnergy ?? 0,
     },
     { nylos, taken: new Set(rest.taken), wave: rest.wave ?? 10 },
   );
@@ -130,6 +132,21 @@ describe('the plan', () => {
     expect([0, 1].map((spent) => target(4, spent))).toEqual([true, false]);
     expect([1, 2].map((spent) => target(3, spent))).toEqual([true, false]);
     expect(target(2, 5)).toBe(true);
+  });
+
+  it("puts Dinh's special on 26 S big where it takes in four melees, and the scythe there otherwise", () => {
+    const big = nylo('big', ['melee'], { wave: 26, lane: 'south', size: 2, split: false, hp: 16, position: [31, 22] });
+    const near = (count: number, styles: readonly NylocasStyle[]) =>
+      Array.from({ length: count }, (_, at) => nylo(`${styles}${at}`, styles, { wave: 27, position: [30 + at, 26] }));
+    const first = (nylos: readonly PlannedNylo[], specialEnergy: number) =>
+      plan([big, ...nylos], 'melee', { wave: 27, specialEnergy }).first;
+    expect(first([...near(3, ['melee']), ...near(2, ['mage'])], 50)).toMatchObject({
+      targetId: 'big',
+      weapon: 'bulwark',
+      npcIds: ['big', 'melee0', 'melee1', 'melee2'],
+    });
+    expect(first([...near(2, ['melee']), ...near(4, ['mage'])], 50)).toMatchObject({ weapon: 'scythe' });
+    expect(first(near(3, ['melee']), 49)).toMatchObject({ weapon: 'scythe' });
   });
 
   it('has the ranger clean the room before 11 W big', () => {

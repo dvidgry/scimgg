@@ -56,6 +56,7 @@ import {
   selectRicochetTargets,
 } from './ricochet';
 import { isScythe, selectScytheCleaveTargets } from './scythe';
+import { selectShieldBashTargets } from './shieldBash';
 import { afterSoulreaperAttack, isSoulreaperAxe } from './soulreaper';
 import { specialEnergyCost } from './specialAttacks/energyCost';
 import { getSpecialAttackDef } from './specialAttacks/registry';
@@ -639,6 +640,11 @@ function selectAttackTargets(input: {
       })),
       sharesPrimaryAccuracy: false,
     };
+  }
+  if (input.special?.profile === 'shieldBash') {
+    const others = selectShieldBashTargets(player.position, npc, deps.world.getNpcs(), canTakeMeleeSecondary);
+    const options = { ...secondaryOptions, isSecondaryTarget: true };
+    return { targets: [primary, ...others.map((target) => ({ target, options }))], sharesPrimaryAccuracy: false };
   }
   const chinchompaArea =
     input.special !== undefined || input.manualCast || input.formulaStyle !== 'ranged'

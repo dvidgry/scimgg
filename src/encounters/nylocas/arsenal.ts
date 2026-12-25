@@ -8,7 +8,7 @@ import type { NylocasRole } from './controls';
  * The weapons the calls name. The numbers are the engine's own in `NYLOCAS_BOT_GEAR`, boosted and praying
  * (`arsenal.cache.test.ts` compares them).
  */
-export type WeaponKey = 'scythe' | 'sulphur' | 'claws' | 'bow' | 'pipe' | 'chin' | 'ayak' | 'barrage';
+export type WeaponKey = 'scythe' | 'bulwark' | 'sulphur' | 'claws' | 'bow' | 'pipe' | 'chin' | 'ayak' | 'barrage';
 
 export interface NylocasWeapon {
   readonly itemId: number;
@@ -22,6 +22,8 @@ export interface NylocasWeapon {
   /** Against a small and a big. */
   readonly maxHit: readonly [number, number];
   readonly accuracy: readonly [number, number];
+  /** Used for its special alone, which costs this much energy. */
+  readonly specialEnergy?: number;
 }
 
 export const NYLOCAS_WEAPONS: Readonly<Record<WeaponKey, NylocasWeapon>> = {
@@ -33,6 +35,17 @@ export const NYLOCAS_WEAPONS: Readonly<Record<WeaponKey, NylocasWeapon>> = {
     range: 1,
     maxHit: [50, 50],
     accuracy: [0.99, 0.98],
+  },
+  // Used for Shield Bash. The accuracy is Pummel's, without the special's 20% more.
+  bulwark: {
+    itemId: 21015,
+    label: "DINH'S SPEC",
+    style: 'melee',
+    speed: 5,
+    range: 1,
+    maxHit: [47, 47],
+    accuracy: [0.99, 0.97],
+    specialEnergy: 50,
   },
   sulphur: {
     itemId: 29084,
@@ -147,6 +160,8 @@ export function weaponHitDelay(weapon: WeaponKey, distance: number): number {
 export function hitShares(weapon: WeaponKey, size: 1 | 2, place: number): readonly number[] {
   // The Scythe's three hits at 100%, 50% and 25%: all on a target of size 3, two on a size 2, one each on size 1s.
   if (weapon === 'scythe') return size === 2 ? [1, 0.5] : [[1, 0.5, 0.25][place]];
+  // Shield Bash hits its target twice, the others once.
+  if (weapon === 'bulwark') return place === 0 ? [1, 1] : [1];
   // The sulphur blades hit twice, each to half the maximum.
   if (weapon === 'sulphur') return [0.5, 0.5];
   return [1];

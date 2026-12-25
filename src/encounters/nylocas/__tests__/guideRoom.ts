@@ -58,6 +58,7 @@ export function playGuideRoom(
     for (const input of inputs) {
       if (input.type === 'protect') engine.applyAction({ type: 'protectionPrayer', prayer: input.prayer });
       else if (input.type === 'boost') engine.applyAction({ type: 'offensivePrayer', prayer: input.prayer });
+      else if (input.type === 'special') engine.applyAction({ type: 'specialAttackToggle' });
       else if (input.type === 'cast') {
         const { spell, choice } = input;
         if (isLunarSpell(spell)) engine.applyAction({ type: 'castLunar', spellName: spell, choice });

@@ -2,6 +2,7 @@ import type { NpcActor } from '../../core/actors/NpcActor';
 import type { NpcAttackRequest } from '../../core/encounters/types';
 import { createNpcDefinition, type DefinedNpcActor } from '../../core/npcs';
 import { NYLOCAS_SUPPORT_NPC_ID } from '../../npcs/nylocas/constants';
+import { createDefaultSpecialAttack, type SpecialAttackState } from '../../types/playerState';
 import type { Coordinate } from '../../types/simulation';
 import { hitShares, NYLOCAS_WEAPONS, type WeaponKey, weaponHitDelay } from './arsenal';
 import type { NylocasRole } from './controls';
@@ -19,6 +20,7 @@ export interface BotState {
   /** Its next damaging hit rebounds. */
   vengeance: boolean;
   vengeanceReadyTick: number;
+  specialAttack: SpecialAttackState;
 }
 
 export type BotActor = DefinedNpcActor<BotState>;
@@ -87,6 +89,7 @@ export function createBot(role: NylocasRole): BotActor {
       weapon: FIRST_WEAPON[role],
       vengeance: false,
       vengeanceReadyTick: 0,
+      specialAttack: createDefaultSpecialAttack(),
     },
   );
 }

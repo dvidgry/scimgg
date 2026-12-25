@@ -4,7 +4,7 @@ import type { WorldState } from '../../../core/WorldState';
 import { EXPLOSION_AGE, NYLOCAS_STYLES } from '../../../npcs/nylocas/constants';
 import { createNylo, type NyloActor, nyloDefinition, nyloStyleAtAge } from '../../../npcs/nylocas/nylo';
 import type { MechanicsConfig } from '../../../types/simulation';
-import { botDefinition } from '../bots';
+import { botDefinition, botId } from '../bots';
 import { isRoomFloor, NYLOCAS_KIND } from '../constants';
 import { NYLOCAS_BOTS_KEY, NYLOCAS_ROLE_KEY, NYLOCAS_START_WAVE_KEY } from '../controls';
 import { NylocasEncounter } from '../NylocasEncounter';
@@ -175,4 +175,27 @@ describe('the Nylocas room', () => {
     }
     expect(early.filter((stalls) => stalls === 0).length).toBeGreaterThanOrEqual(5);
   }, 60_000);
+
+  it("has the melee use Dinh's special only on the energy it has", () => {
+    let bashes = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const { run, room, world } = openRoom({}, seed, true);
+      const energy = () => {
+        const bot = world.getOwnedNpcs().find((npc) => npc.id === botId('melee'));
+        // The bots come in on the first tick.
+        return bot && botDefinition.isActor(bot) ? bot.state.specialAttack.energy : 100;
+      };
+      for (let tick = 0, had = energy(); tick < 290; tick++) {
+        run(1);
+        const melee = room().bots.find(({ role }) => role === 'melee')!;
+        if (melee.weapon === 'bulwark' && melee.attackedId) {
+          bashes++;
+          expect(had).toBeGreaterThanOrEqual(50);
+          expect(energy()).toBeLessThanOrEqual(had - 40);
+        }
+        had = energy();
+      }
+    }
+    expect(bashes).toBeGreaterThan(2);
+  });
 });

@@ -4,7 +4,8 @@ For learners. Each line is one mistake, what you see, and what to do. The method
 [nylocas-trio-method.md](nylocas-trio-method.md).
 
 **How it was measured.** Bots played 540 seeded trio rooms for each line, making only that mistake. The figure is the
-share of rooms with a stall at or before the wave 20 check. With no mistake it is **3.5%**. Under about 7% cannot be told
+share of rooms with a stall at or before the wave 20 check. With no mistake it is **3.5%**. They
+played an earlier version of the planner, without Dinh's special, so read the figures against that 3.5%, not against today's rooms. Under about 7% cannot be told
 apart from luck. "Never hit" means that role leaves it for the whole room; the other two still help once they have
 nothing better, as a team does. These are the simulator's rooms, not recorded raids.
 
@@ -64,28 +65,35 @@ Under 7%, so not certain: 9 W big, 10 S and 12 W doubles, 14 E big killed too ea
 ## After wave 20: what loses the 255
 
 Stalls at waves 29 and 30 are normal, and both example videos have them. What counts is when wave 31 comes in. Over 2160
-auto mode rooms, 720 a role:
+auto mode rooms, 720 a role, with Dinh's special:
 
 | Wave 31 in on tick | Stalls so far | Rooms with the boss at 2:55.2 |
 | --- | --- | --- |
-| 248 or sooner | 3 or fewer | 95% |
-| 252 | 4 | 71% |
-| 256 | 5 | 26% |
+| 244 or sooner | 2 or fewer | 97% |
+| 248 | 3 | 85% |
+| 252 | 4 | 66% |
+| 256 | 5 | 32% |
 | 260 or later | 6 or more | None |
 
-**One stall at or before the wave 20 check lost the 255 every time** (about 125 rooms). It happened in 5-6% of rooms, so it is
-not the usual reason. The rooms that missed went wrong like this:
+**One stall by wave 28 nearly always loses the 255.** 189 of the 2160 rooms had one, and 11 of them still made it, each on the
+last tick that counts. The reason is the wave 28 smalls: they go by themselves 52 ticks after they spawn, which is in time only
+if 28 was not late. Menace gives the same: "1 stall precap = 257 boss spawn at best". The rooms that missed:
 
 | | Melee | Ranger | Mage |
 | --- | --- | --- | --- |
-| Too many stalls at 28-30, none before | 48% | 28% | 47% |
-| Wave 31 in on time, then a slow cleanup | 40% | 49% | 37% |
-| A stall by wave 20 | 13% | 23% | 16% |
+| Rooms that missed 2:55.2, of 720 | 124 | 75 | 120 |
+| A stall by wave 20 | 40% | 60% | 47% |
+| A first stall at 21-28 | 10% | 7% | 9% |
+| Wave 31 in on 256 or later, no stall before 29 | 9% | 1% | 8% |
+| Wave 31 in on time, then a slow cleanup | 42% | 32% | 36% |
+
+So with the special clearing waves 26-29, what is left to work on is a clean room up to wave 20, then the cleanup.
 
 **What is up when 29 and 30 stall:** the wave 28 smalls (5-6, which are hard to clear and expire by themselves), and about 15 splits:
 4-5 from the 26 and 27 bigs, 3-4 numbered 28, and 4-6 from the bigs that just died. The splits are the part a team can change.
 
-Bots again, 540 rooms a line, one mistake each. With none, **73%** make 2:55.2. Between about 68% and 78% is luck.
+Bots again, 540 rooms a line, one mistake each, on the earlier planner without Dinh's special. With none, **73%** made 2:55.2
+(93% now), so it is the order of the lines that counts. Between about 68% and 78% was luck.
 
 | Role | Mistake | Rooms at 2:55.2 |
 | --- | --- | --- |

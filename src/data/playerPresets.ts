@@ -3004,8 +3004,7 @@ EQUIPMENT_PRESETS.doom = {
 // channel (24 November 2026), slot by slot, in what they load in wearing. The Sanguine scythe and "(or)" void are the plain items.
 // Where a column could not be copied:
 // - Zorya's tome cannot attack in the simulator, so the Eye of Ayak, which the calls name, has its slot.
-// - The melee columns' Dinh's bulwark cannot either: the Sulphur blades the calls name have its slot, and the Obligator
-//   (which the channel says to swap for them when learning) stays.
+// - The melee columns' Obligator is the Sulphur blades, the swap the channel gives for learning, because the calls name them.
 // - The Ranger's Ascension crossbows and bolts are the blowpipe and Tonalztics, the swap the channel allows, because the
 //   calls name the blowpipe.
 // - The melee and Ranger columns' Sunfire runes are Lava runes: no other rune pictured is the Earth rune of their Vengeance.
@@ -3050,9 +3049,9 @@ EQUIPMENT_PRESETS.nylocas = {
       { id: 28922 }, // Tonalztics of Ralos
       { id: 12926 }, // Toxic blowpipe
       { id: 13652 }, // Dragon claws
-      { id: 29084 }, // Sulphur blades (pictured: Dinh's bulwark)
+      { id: 21015 }, // Dinh's bulwark
       { id: 31113 }, // Eye of Ayak (pictured: Zorya's tome)
-      { id: 34715 }, // Obligator
+      { id: 29084 }, // Sulphur blades (pictured: Obligator)
       { id: 20997 }, // Twisted bow
       { id: 23685 }, // Divine super combat potion(4)
       { id: 12695 }, // Super combat potion(4)
@@ -3202,14 +3201,14 @@ EQUIPMENT_PRESETS.nylocas = {
       { id: 20997 }, // Twisted bow
       { id: 31113 }, // Eye of Ayak (pictured: Zorya's tome)
       { id: 13652 }, // Dragon claws
-      { id: 29084 }, // Sulphur blades (pictured: Dinh's bulwark)
+      { id: 21015 }, // Dinh's bulwark
       { id: 23685 }, // Divine super combat potion(4)
       { id: 12695 }, // Super combat potion(4)
       { id: 30875 }, // Surge potion(4)
       { id: 23733 }, // Divine ranging potion(4)
       { id: 11090 }, // Phoenix necklace
       { id: 27641 }, // Saturated heart
-      { id: 34715 }, // Obligator
+      { id: 29084 }, // Sulphur blades (pictured: Obligator)
       { id: 23987 }, // Crystal halberd
       { id: 4417 }, // Guthix rest(4)
       { id: 13441 }, // Anglerfish

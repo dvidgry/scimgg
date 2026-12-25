@@ -40,13 +40,18 @@ are lanes. "Claws" is a dragon claw scratch.
 | 23 | Ayak E mage big the tick it spawns, then wave 23-24 splits: melee in the north, ranged, mage |
 | 24 | **Scythe E melee big** (2 late at most) |
 | 25 | Hit a wave 23-25 split on the way west; **scythe 24 W** if it lived, then **25 W melee big** (2 late at most) |
-| 26 | Fill 6-8 ticks, *then* **scythe S melee big**: killed sooner, its splits stall wave 28. Wait for the west splits |
-| 29 | **Scythe S melee big as it enters**, then E small if it lived |
+| 26 | Fill 6-8 ticks, *then* **Dinh's special on S melee big** with a crowd of melee splits around it, or scythe it: killed sooner, its splits stall wave 28. Wait for the west splits |
+| 29 | **Dinh's special on S melee big**, or scythe it as it enters. Then E small if it lived |
 | 30 | Kill S smalls that lived through the chins. The 29 small and both 30s must never change style |
 | Cleanup | South to north. No melee left: lone mage, then lone ranged |
 
-Usual split order is melee, mage, ranged. Dinh's bulwark is for a bad room only: 12 big during wave 13, 13 big during
-wave 15, waves 21-22, and 25-26.
+Usual split order is melee, mage, ranged.
+
+**Dinh's bulwark.** Shield Bash hits up to ten within five tiles, the target twice, for 50% energy. The document's main use is
+waves 25-26: "Even if it will only kill 3 splits", it makes wave 29 stall once or twice instead of three or four times.
+Wave 29 is its other late use, for a 252. Before the cap it is for a room that is behind: the 12 big during wave 13, the 13 big during
+wave 15, and waves 21-22 after a bad transition. Those cost nothing, as the energy is back for the boss; popping the 12 and
+13 bigs on one tick stalls 14-16. A late one costs energy at the boss, and is "worth saving cycles".
 
 Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pillar. They expire.
 
@@ -67,6 +72,7 @@ Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pi
 | 15-16 | Blowpipe 15 W small or chin a 16 before it changes |
 | 17 | W mage big before it changes, then its splits |
 | 18 | Blowpipe W big so that it dies after wave 20 spawns, then the other two |
+| 19 | Room not clean: ayak S mage big 2 ticks after it spawns, before the other 18s |
 | 20 | Bow W big when it turns ranged |
 | 21 | 6-8 ticks of fill, then chin the E doubles |
 | 22 | Bow W big when it turns ranged, go south |
@@ -158,8 +164,8 @@ was tried: it took 2:55.2 from 65% of rooms to 51%.
 
 Damage dealers are on Lunar, the mage on Ancient. Vengeance on cooldown, then Vengeance Other for a teammate without it.
 Spellbook Swap to Arceuus for the thrall on entering, and again after the 13 E scythe for Death Charge. The guide swaps as
-you scythe 6 E big because it has used Dinh's bulwark; the simulator has no bulwark, so the swap waits until it delays no
-attack. A thrall is not renewed under 45 prayer points: the loadouts carry no restores.
+you scythe 6 E big because it has used Dinh's bulwark by then; no call here uses it that early, so the swap waits until it
+delays no attack. A thrall is not renewed under 45 prayer points: the loadouts carry no restores.
 
 ## Switches
 
@@ -190,7 +196,12 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 - 14 E big is left until age 15, and the 18 bigs until 14 (Blert's tick for 18 W).
 - 12 S big is the melee's or the mage's only with fewer than 7 up.
 - The mage's "15 S big" Ayak is left out: killing it stalls rooms.
-- Not called: Dinh's bulwark, which the simulator does not support. Menace uses it in bad rooms only.
+- Dinh's special goes on 26 S and 29 S bigs, in place of the scythe, on the first tick it would hit four melees or more, with 50%
+  energy. Its uses before that are not called.
+- The melee's hits on 11 W big follow the count of wave 10 splits. The ranger leaves it with 9 or more up ("prioritize cleaning
+  up the room").
+- The ranger chins 9 W big once and then bows it, whether or not the 8 is dead.
+- From wave 20 a spare hit is chosen for a likely kill with a quick weapon, bigs first, rather than by style.
 - Splits carry the number of the next wave to spawn when they appear, as in the guides and the players' overlay.
 
 ## How often it makes 2:55.2
@@ -200,16 +211,29 @@ other two:
 
 | Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
 | --- | --- | --- | --- |
-| Melee (void) | 61% | 87% | 5% |
-| Ranger | 73% | 93% | 6% |
-| Mage | 62% | 88% | 6% |
+| Melee (void) | 83% | 97% | 6.9% |
+| Ranger | 90% | 97% | 6.7% |
+| Mage | 83% | 95% | 8.1% |
 
-The mage died in 9 of its 720 rooms, all in wave 31, and the melee in 1.
+Melee in Torva made it in 86% of 360 rooms. The mage died in 3 of its 720 rooms and the melee in 1, all in wave 31.
 
-Bots in all three roles make it 73% of the time. They see each other's hits within a tick, which players cannot: 3-16%
-of a player's hits land on something a teammate is killing on the same tick, mostly the bigs both are told to hit. Of the
-post-cap calls tried, moving or dropping any one gained nothing beyond luck. What decides a room is whether hits
-roll high enough.
+What the last changes gave, in rooms with bots in all three roles (540 a line, so 3 points either way is luck):
+
+| Change | 2:55.2 |
+| --- | --- |
+| No special | 84% |
+| Dinh's special on 29 S only | 87% |
+| On 26 S only | 89% |
+| On 25 W only | 89% |
+| **On 26 S and 29 S** | **93%** |
+| On 25 W, 26 S and 29 S, as energy allows | 93% |
+
+The guides' own words for the ranger's and mage's calls (limits on the bow and Ayak hits, the backups on 19 W, 20 S and 22 E) were
+measured against freer ones and came out level: 85% against 84%.
+
+The bots see each other's hits within a tick, which players cannot: some of a player's hits land on something a teammate is
+killing on the same tick. In auto mode the melee has 4 prayer points left in its worst room: the offensive prayer goes off for waits of 5
+ticks or more.
 
 The default loadouts are Menace's trio sets from their #inventories channel. What differs from the pictures, and why, is
 noted above `EQUIPMENT_PRESETS.nylocas` in `src/data/playerPresets.ts`.

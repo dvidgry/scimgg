@@ -164,6 +164,11 @@ const SWEEP_LARGE_TARGET_PROFILE: PlayerAttackProfile = {
   ],
 };
 
+/** Shield Bash (`shieldBash.ts`): +20% accuracy, two hits on the target and one on each other. */
+const SHIELD_BASH_ACCURACY: FormulaRatio = { numerator: 6, denominator: 5 };
+const SHIELD_BASH_TARGET_PROFILE = independentSpecialProfile(SHIELD_BASH_ACCURACY, WHOLE);
+const SHIELD_BASH_OTHERS_PROFILE = singleHitSpecialProfile(SHIELD_BASH_ACCURACY);
+
 function sweepProfile(targetSize: number): PlayerAttackProfile {
   return targetSize > 1 ? SWEEP_LARGE_TARGET_PROFILE : SWEEP_SMALL_TARGET_PROFILE;
 }
@@ -400,6 +405,8 @@ export type PlayerAttackProfileSelectionInput = {
   readonly obligatorRangeTiles?: number | undefined;
   /** This target's shares of a Scythe swing after secondary targets have been selected. */
   readonly scytheMaximumFractions?: ScytheMaximumFractions | undefined;
+  /** One the attack's area takes in beside its target. */
+  readonly isSecondaryTarget?: boolean | undefined;
   /**
    * Whether the encounter imposes its own damage roll on this attack (`EncounterEngineRules.playerDamageRoll`), which
    * replaces Swarm's 40% cap. Unknown is false.
@@ -612,6 +619,8 @@ function selectSpecialAttackProfile(input: PlayerAttackProfileSelectionInput): P
       return snapshotProfile(input);
     case 'sweep':
       return sweepProfile(input.targetSize);
+    case 'shieldBash':
+      return input.isSecondaryTarget ? SHIELD_BASH_OTHERS_PROFILE : SHIELD_BASH_TARGET_PROFILE;
     case 'pulsate':
       return PULSATE_PROFILE;
     case 'breakShackles':

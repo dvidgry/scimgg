@@ -13,6 +13,7 @@ export type NylocasGuideInput =
   | ({ readonly type: 'cast' } & NylocasCast)
   | { readonly type: 'protect'; readonly prayer: PrayerType }
   | { readonly type: 'boost'; readonly prayer: PrayerType }
+  | { readonly type: 'special' }
   | { readonly type: 'use'; readonly inventoryIndex: number }
   | { readonly type: 'equip'; readonly inventoryIndex: number; readonly itemId: number }
   | { readonly type: 'click'; readonly target: GuideTarget };
@@ -178,6 +179,10 @@ export function nylocasGuideInputs(
     const prayer = NYLOCAS_PRAYERS[NYLOCAS_WEAPONS[now.weapon].style];
     if (hasPrayer && !state.boostPrayers.includes(prayer)) inputs.push({ type: 'boost', prayer });
     inputs.push(...switchFor(state, encounter.state, now.weapon).slice(0, SWITCH_ITEMS));
+    // A weapon put on turns the special off, so it is pressed after, and only for the attack it is for.
+    const { itemId, specialEnergy } = NYLOCAS_WEAPONS[now.weapon];
+    const isOn = state.isSpecialAttackActive && state.playerEquipment.weapon === itemId;
+    if ((specialEnergy !== undefined) !== isOn) inputs.push({ type: 'special' });
     // A bite or a switch calls off the attack under way.
     if (attackTarget !== due.npcId || inputs.some(({ type }) => type === 'use' || type === 'equip')) {
       inputs.push({ type: 'click', target: due });

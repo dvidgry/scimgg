@@ -37,8 +37,8 @@ Evidence: [facts](../encounters/nylocas-facts-spec.md), [method](../encounters/n
 | 3 | Ranger and mage as the player; melee bot | The same, for each role |
 | 4 | Results, start wave, three loadouts | Each preset passes the preset tests |
 
-Not in this plan: Nylocas Vasilias, Hard Mode, other scales, and Dinh's bulwark, which the simulator does not support.
-Menace calls it for bad rooms only; the guide will say "Dinh's here in game".
+Not in this plan: Nylocas Vasilias, Hard Mode and other scales. Dinh's bulwark was added later:
+[docs/research/dinhs-bulwark.md](../research/dinhs-bulwark.md).
 
 ## Risks
 

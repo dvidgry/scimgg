@@ -1,5 +1,6 @@
 import type { NpcActor } from '../../core/actors/NpcActor';
 import { isInAttackRange } from '../../core/combat/distance';
+import { selectShieldBashTargets } from '../../core/combat/player/shieldBash';
 import { chebyshevDistance } from '../../core/coordinates';
 import {
   EXPLOSION_AGE,
@@ -47,6 +48,8 @@ export interface PlanAgent {
   readonly locked: ReadonlySet<string>;
   /** The one it was going for, kept unless something is clearly better, so that the plan does not flicker. */
   readonly keep: string | null;
+  /** What it has for Shield Bash; 0 without the bulwark. */
+  readonly specialEnergy: number;
 }
 
 export interface PlannedHit {
@@ -167,6 +170,8 @@ function firstReach(
   floor: ReturnType<typeof floorSteps>,
   earliest: number,
   gate?: number,
+  /** For a special: the first tick a tile takes in `least`, and the tile that takes in most. Absent, the nearest. */
+  crowd?: { readonly least: number; readonly takenIn: (reach: Reach) => number },
 ): Reach | null {
   const { style, range } = NYLOCAS_WEAPONS[weapon];
   for (let inTicks = Math.max(0, earliest, 1 - nylo.age); inTicks <= HORIZON; inTicks++) {
@@ -174,11 +179,17 @@ function firstReach(
     if (age >= EXPLOSION_AGE) return null;
     if (nyloStyleAtAge(nylo.styles, age) !== style) continue;
     const position = positionIn(nylo, inTicks);
+    let best: { reach: Reach; takenIn: number } | null = null;
     for (const { tile, steps } of floor.values()) {
       if (steps > (inTicks + 1) * RUN_TILES) break;
       if (gate !== undefined && nylo.age + inTicks < IN_ROOM_AGE && !isAtGate(tile, nylo.lane, gate)) continue;
-      if (isInAttackRange(tile, position, nylo.size, range, true)) return { inTicks, tile };
+      if (!isInAttackRange(tile, position, nylo.size, range, true)) continue;
+      const reach = { inTicks, tile };
+      if (!crowd) return reach;
+      const takenIn = crowd.takenIn(reach);
+      if (takenIn >= (best ? best.takenIn + 1 : crowd.least)) best = { reach, takenIn };
     }
+    if (best) return best.reach;
   }
   return null;
 }
@@ -208,6 +219,7 @@ export function areaTargets<Nylo extends Pick<PlannedNylo, 'id' | 'position' | '
   attacker: Coordinate,
   nylos: readonly Nylo[],
 ): Nylo[] {
+  if (weapon === 'bulwark') return [target, ...selectShieldBashTargets(attacker, target, nylos)];
   if (!AREA_WEAPONS.has(weapon)) return [target];
   const others = nylos.filter((nylo) => nylo.id !== target.id);
   if (weapon !== 'scythe') return [target, ...others.filter((nylo) => footprintDistance(nylo, target.position) <= 1)];
@@ -291,15 +303,17 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   const alive = room.nylos.filter((nylo) => nylo.hp > 0 && !agent.locked.has(nylo.id));
   const hit = (nylo: PlannedNylo, weapon: WeaponKey, reach: Reach, call: NylocasCall | null): PlannedHit => {
     const { style } = NYLOCAS_WEAPONS[weapon];
+    const isHurt = (other: PlannedNylo) => nyloStyleAtAge(other.styles, other.age + reach.inTicks) === style;
     const then = alive
-      .filter(
-        (other) => other.age + reach.inTicks >= 0 && nyloStyleAtAge(other.styles, other.age + reach.inTicks) === style,
-      )
+      // The ten that Shield Bash takes in may be of any style.
+      .filter((other) => other.age + reach.inTicks >= 0 && (weapon === 'bulwark' || isHurt(other)))
       .map((other) => ({ ...other, position: positionIn(other, reach.inTicks) }));
     const target = then.find((other) => other.id === nylo.id) ?? nylo;
     return {
       targetId: nylo.id,
-      npcIds: areaTargets(weapon, target, reach.tile, then).map(({ id }) => id),
+      npcIds: areaTargets(weapon, target, reach.tile, then)
+        .filter(isHurt)
+        .map(({ id }) => id),
       weapon,
       ...reach,
       call,
@@ -317,15 +331,22 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   const upNow = alive.filter(({ age }) => age >= 0).length;
   for (const call of NYLOCAS_CALLS[agent.role]) {
     if (call.under !== undefined && upNow >= call.under) continue;
+    if (agent.specialEnergy < (NYLOCAS_WEAPONS[call.weapon].specialEnergy ?? 0)) continue;
     const beside = call.beside;
     const most =
       beside === undefined ? call.hits : hitsBeside(alive.filter(({ split, wave }) => split && wave === beside).length);
     let best: PlannedHit | null = null;
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
+      // The special goes in place of the call it stands before.
+      if (calls.some((one) => one.call?.crowd !== undefined && one.targetId === nylo.id)) continue;
       if (most !== undefined && (agent.spent.get(nylo.id) ?? 0) >= most) continue;
-      const reach = firstReach(nylo, call.weapon, floor, Math.max(agent.cooldown, call.from - nylo.age), call.gate);
-      if (reach && (!best || reach.inTicks < best.inTicks)) best = hit(nylo, call.weapon, reach, call);
+      const earliest = Math.max(agent.cooldown, call.from - nylo.age);
+      const takenIn = (reach: Reach) => hit(nylo, call.weapon, reach, call).npcIds.length;
+      const crowd = call.crowd === undefined ? undefined : { least: call.crowd, takenIn };
+      const reach = firstReach(nylo, call.weapon, floor, earliest, call.gate, crowd);
+      if (!reach) continue;
+      if (!best || reach.inTicks < best.inTicks) best = hit(nylo, call.weapon, reach, call);
     }
     if (best) calls.push(best);
   }

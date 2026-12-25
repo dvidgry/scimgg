@@ -29,6 +29,7 @@ import { emitEncounterVisual } from '../../core/events/encounterVisual';
 import { NpcDefinitionCollection, type NpcDefinitionContext } from '../../core/npcs';
 import { mulberry32 } from '../../core/rng';
 import { thrallDefinition } from '../../core/thralls/thrall';
+import { tickSpecialAttack } from '../../core/timers';
 import {
   EXPLOSION_AGE,
   EXPLOSION_MAX_HIT,
@@ -545,9 +546,11 @@ export class NylocasEncounter implements Encounter {
           spent: state.spent,
           locked: new Set(),
           keep: state.goal?.targetId ?? null,
+          specialEnergy: state.specialAttack.energy,
         },
         { nylos, taken, wave: this.clock.wave },
       );
+      state.specialAttack = tickSpecialAttack(state.specialAttack);
       state.goal = first;
       state.attack = null;
       state.path = first ? runToward(bot.position, first.tile) : [];
@@ -577,6 +580,8 @@ export class NylocasEncounter implements Encounter {
         ctx.queueNpcHit?.(immune ? { ...hit, rolledDamage: 0, accuracySucceeded: false } : hit);
       }
       state.nextAttackTick = ctx.tick + weapon.speed;
+      const { specialAttack } = state;
+      state.specialAttack = { ...specialAttack, energy: specialAttack.energy - (weapon.specialEnergy ?? 0) };
       state.spent.set(target.id, (state.spent.get(target.id) ?? 0) + 1);
       state.attack = { weapon: first.weapon, targetId: target.id };
       emitBotAttack(ctx.tickEvents, first.weapon, bot.position, target);
@@ -679,6 +684,8 @@ export class NylocasEncounter implements Encounter {
   private planForPlayer(player: PlayerActor, nylos: readonly PlannedNylo[], ctx: EncounterContext): Plan {
     const next = ctx.tick + 1;
     const locked = this.nylos(ctx).filter((nylo) => nylo.state.playerLockTick !== null);
+    const bulwark = NYLOCAS_WEAPONS.bulwark.itemId;
+    const carriesBulwark = player.equipment.weapon === bulwark || player.inventory.some((item) => item?.id === bulwark);
     return planHits(
       {
         role: this.role,
@@ -687,6 +694,7 @@ export class NylocasEncounter implements Encounter {
         spent: this.playerSpent,
         locked: new Set(locked.map(({ id }) => id)),
         keep: this.playerPlan.first?.targetId ?? null,
+        specialEnergy: carriesBulwark ? player.specialAttack.energy : 0,
       },
       {
         nylos,
