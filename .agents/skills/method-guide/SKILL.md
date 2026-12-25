@@ -45,6 +45,8 @@ Build only the forms asked for, in that order: each checks the one before.
    prayers, gear, potions, specials. Send them through the handlers the player's clicks use, once
    per tick, off in replays, lessons and manual stepping. It must add no positioning of its own, or
    watching it no longer shows the guide is right.
+   - It reacts as a player can: to an attack once it is drawn, plus time to see it, not when the state
+     first lists it. Test that against the cycle it is drawn on.
    - Its mouse is drawn for every guide: add the guide's cues to `onPlayed` in `App.tsx`, for the target it
      waits on (`nextGuideTarget`).
    - Send the tile of a run once (`isRunningTo` in `guideClicks.ts`), or the mouse goes back to it every

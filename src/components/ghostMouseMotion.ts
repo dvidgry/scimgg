@@ -37,6 +37,10 @@ interface Leg {
 
 /** The part of a tick its clicks are made in, however many there are. */
 const CLICKS_SHARE = 0.8;
+/** The part of a tick in which it gets to a prayer it clicks as the next one shows. */
+const WAIT_SHARE = 0.95;
+/** From seeing which prayer is wanted to moving for it. */
+const REACTION_MS = 200;
 /** Kept on a click before leaving to wait on the next, so it is seen to land. */
 const HOLD_MS = 100;
 /** A side-panel tab just opened shows its controls within this, or not at all: both, as a busy tick has few frames. */
@@ -53,9 +57,13 @@ export class GhostMouseMotion {
   private plan: GhostMousePlan | null = null;
   private queue: PointerTarget[] = [];
   private clicksEndAt = 0;
+  /** By when it is on a prayer it clicks next. */
+  private waitFrom = 0;
   private leg: Leg | null = null;
   private position: Point | null = null;
   private lastPressAt = Number.NEGATIVE_INFINITY;
+  /** The plan whose next click has had its tab opened, to wait there. */
+  private tabReadied: GhostMousePlan | null = null;
   /** When the tab for the click in hand was opened, and the frames since. */
   private tabOpened: { readonly at: number; frames: number } | null = null;
 
@@ -70,6 +78,7 @@ export class GhostMouseMotion {
       // After any a slow tick left unshown.
       this.queue.push(...plan.clicks);
       this.clicksEndAt = now + tickMs * CLICKS_SHARE;
+      this.waitFrom = now + tickMs * WAIT_SHARE;
     }
     if (this.tabOpened) this.tabOpened.frames++;
     const presses: GhostMousePress[] = [];
@@ -79,8 +88,14 @@ export class GhostMouseMotion {
       if (!goal) break;
       const point = resolve(goal);
       if (!point) {
-        if (!click) break;
-        const panel = panelOf(click);
+        const panel = panelOf(goal);
+        if (!click) {
+          if (panel && this.tabReadied !== plan) {
+            openPanel(panel);
+            this.tabReadied = plan;
+          }
+          break;
+        }
         const opened = this.tabOpened;
         if (opened && (now - opened.at < PANEL_WAIT_MS || opened.frames < PANEL_WAIT_FRAMES)) break;
         if (panel && !opened) {
@@ -112,12 +127,17 @@ export class GhostMouseMotion {
     if (!this.leg || !isSame(this.leg.target, target)) {
       const from = this.position ?? point;
       const isClick = this.queue.length > 0;
-      const room = isClick ? Math.max(0, this.clicksEndAt - now) / this.queue.length : Number.POSITIVE_INFINITY;
+      const isPrayer = target.kind === 'prayer';
+      const start = isClick ? now : Math.max(now + (isPrayer ? REACTION_MS : 0), this.lastPressAt + HOLD_MS);
+      let room = Number.POSITIVE_INFINITY;
+      if (isClick) room = Math.max(0, this.clicksEndAt - now) / this.queue.length;
+      // Clicked as the next tick shows, and lit as it is clicked: the mouse is to be there by then.
+      else if (isPrayer) room = Math.max(0, this.waitFrom - start);
       const distance = Math.hypot(point.x - from.x, point.y - from.y);
       this.leg = {
         target,
         from,
-        start: isClick ? now : Math.max(now, this.lastPressAt + HOLD_MS),
+        start,
         duration: distance === 0 ? 0 : Math.min(room, travelTicks(distance) * OSRS_TICK_MS),
       };
     }

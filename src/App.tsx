@@ -88,7 +88,7 @@ import { exportInventorySetup } from './data/inventorySetupIO';
 import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
-import { doomDelveInputs } from './encounters/doom/delveAutoplay';
+import { doomDelveInputs, nextDelvePrayer } from './encounters/doom/delveAutoplay';
 import { doomDelveCues } from './encounters/doom/delveGuide';
 import { shownOlmGuide } from './encounters/greatOlm/olmGuide';
 import { olmGuideInputs } from './encounters/greatOlm/olmGuideAutoplay';
@@ -2028,7 +2028,9 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
         : showOlmGuide
           ? shownOlmGuide(simulationState)?.cues
           : yamaGodflyCues(simulationState);
-      ghostMouse.show(inputs, nextGuideTarget(cues));
+      const prayer = showDoomDelveGuide ? nextDelvePrayer(simulationState) : null;
+      const target = nextGuideTarget(cues);
+      ghostMouse.show(inputs, prayer !== null ? { type: 'protect', prayer } : target && { type: 'click', target });
     },
   });
   const simulationStateRef = useRef(simulationState);

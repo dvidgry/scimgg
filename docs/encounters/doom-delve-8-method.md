@@ -116,11 +116,20 @@ bow, and says nothing without one. It leaves prayers, food and potions to the pl
 
 An option under the plugin, off by default (`delveAutoplay.ts`, `useGuideAutoplay.ts`). It makes the guide's due
 click as each tick shows, through the handlers the player's own clicks use, and adds what the guide leaves out: the
-protection prayer for the next orb to land, the offensive prayer for the weapon, the weapon itself, anglerfish and
+protection prayer for the next orb, the offensive prayer for the weapon, the weapon itself, anglerfish and
 brews at 60 hitpoints, restores at 35 prayer, ranging potions and anti-venom. It does nothing in a replay, a lesson or
 manual stepping.
 
-Its mouse is drawn (`GhostMouse.tsx`), waiting on the next cue. That is what it clicks next only two times in
+It prays as a player can. An orb is prayed against from two ticks before it lands, when it has been on screen for at
+least half a second: his standard orb is not drawn until 55 cycles (1.1 s) after he attacks. Before a rock shatters it
+leaves prayers alone, as the shatter would switch them off. The orbs of a rock are the exception: they land one a tick
+from the tick after the second shatter, too fast to read one by one, but they alternate from the style the throw
+showed. Its mouse moves to the prayer once the orb is seen and clicks as the next tick shows.
+
+Clicks on tiles and targets are still made in the tick the guide first shows them. Holding back every one it had not
+shown coming by a tick cost 68 avoidable hits and 4 deaths in 56 fights.
+
+Its mouse is drawn (`GhostMouse.tsx`), waiting on the next cue when no prayer is due. That is what it clicks next only two times in
 five: a larva, falling rocks or a new plan turn it to another target, in the tick it is clicked.
 
 Measured to the kill on its own hitpoints and supplies. Half of the loadout fights are on seeds not used to work the
@@ -131,6 +140,10 @@ rules out; the rest include one that showed a fault, since fixed:
 | Max loadout (Twisted bow) | 112 | 112, in 168 ticks on average | None |
 | Budget loadout (Scorching bow) | 112 | 112, in 222 ticks on average | None |
 | Test loadout, from each phase choice, with no, delve 8's and the deepest starting acid | 144 | 144 | None |
+
+A later run of 112 fights on other seeds, half with the deepest starting acid, won 111 with one avoidable hit. In seed
+129 larvae kept reaching him until their leaks, up to 23 each, killed the player; in seed 167 a slam landed. Both
+happen the same with the earlier prayer timing, and are open.
 
 The first three runs were Jamzful's circuit in 221 of the 224 loadout fights. Before it, on the same first 112 fights, the
 guide chose its own tiles and took 167 and 206 ticks: the circuit costs the Max loadout 4 ticks and the Budget one 19.

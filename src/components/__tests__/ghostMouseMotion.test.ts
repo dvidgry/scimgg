@@ -90,6 +90,16 @@ describe('GhostMouseMotion', () => {
     for (const at of path) expect(at?.y).toBeLessThanOrEqual(650);
   });
 
+  it('opens the panel of a prayer it is to click next and waits on it, a moment after seeing it is wanted', () => {
+    play({ clicks: [], next: HAND });
+    const { path, presses } = play({ clicks: [], next: PRAYER });
+    expect(opened).toEqual(['prayer']);
+    expect(path[Math.floor(180 / FRAME)]).toEqual({ x: 300, y: 200 });
+    expect(path.at(-1)).toEqual({ x: 950, y: 650 });
+    expect(presses).toEqual([]);
+    expect(play({ clicks: [PRAYER], next: null }).presses).toMatchObject([{ target: PRAYER, at: 0 }]);
+  });
+
   it('finishes what a slow tick left, before the next tick’s clicks', () => {
     const slow = { clicks: [slot(0), PRAYER, slot(3)], next: null };
     const shown = [0, 200, 400].flatMap((at) => {
