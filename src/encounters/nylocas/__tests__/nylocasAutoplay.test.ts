@@ -182,6 +182,14 @@ describe('auto mode', () => {
     });
   });
 
+  it('turns the offensive prayer off for a long wait, not between two attacks', () => {
+    const praying = { boostPrayers: [PrayerType.Piety], playerPosition: [34, 25], inventory: [] };
+    const boosts = (ticks: number) =>
+      nylocasGuideInputs(room({ ticks }, praying)).filter(({ type }) => type === 'boost');
+    expect(boosts(5)).toEqual([{ type: 'boost', prayer: PrayerType.Piety }]);
+    expect(boosts(4)).toEqual([]);
+  });
+
   it('casts what the room calls for, before its click', () => {
     const state = room({}, { playerEquipment: { weapon: SCYTHE }, inventory: [], boostPrayers: [PrayerType.Piety] });
     const cast = { spell: 'Spellbook Swap', choice: 'arceuus' };

@@ -11,7 +11,7 @@ import {
 import { nyloStyleAtAge } from '../../npcs/nylocas/nylo';
 import type { Coordinate } from '../../types/simulation';
 import { killChance, NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
-import { isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
+import { hitsBeside, isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
 import { isRoomFloor, NYLOCAS_ROOM } from './constants';
 import type { NylocasRole } from './controls';
 import { LAST_WAVE, NYLOCAS_WAVES, unstalledWaveTick } from './waves';
@@ -81,6 +81,14 @@ const MATE_CALL_AGE = 6;
 const EXPIRY_TICKS = 8;
 /** Ticks from an attack to its target being gone, with some to spare: past that, one that expires is gone sooner. */
 const LEFTOVER_TICKS = 8;
+/**
+ * What a spare hit is worth. From wave 20 every attack counts, as there is more to kill than time to kill it in: a likely
+ * kill with a quick weapon comes before one's own style, and a big before a small, as its splits still have to die too.
+ */
+const FILL_WORTH = {
+  capped: { kill: 1.5, wait: 3, speed: 0.3, otherStyle: 4, big: 0, keep: 3 },
+  open: { kill: 3, wait: 2, speed: 1, otherStyle: 1, big: 2.5, keep: 1 },
+} as const;
 const RUN_TILES = 2;
 /** The age at which one has left its lane: standing at the gate is over. */
 const IN_ROOM_AGE = 8;
@@ -309,10 +317,13 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   const upNow = alive.filter(({ age }) => age >= 0).length;
   for (const call of NYLOCAS_CALLS[agent.role]) {
     if (call.under !== undefined && upNow >= call.under) continue;
+    const beside = call.beside;
+    const most =
+      beside === undefined ? call.hits : hitsBeside(alive.filter(({ split, wave }) => split && wave === beside).length);
     let best: PlannedHit | null = null;
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
-      if (call.hits !== undefined && (agent.spent.get(nylo.id) ?? 0) >= call.hits) continue;
+      if (most !== undefined && (agent.spent.get(nylo.id) ?? 0) >= most) continue;
       const reach = firstReach(nylo, call.weapon, floor, Math.max(agent.cooldown, call.from - nylo.age), call.gate);
       if (reach && (!best || reach.inTicks < best.inTicks)) best = hit(nylo, call.weapon, reach, call);
     }
@@ -338,6 +349,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   const fillHits = (from: readonly PlannedNylo[], tile: Coordinate, cooldown: number) => {
     const hits: { planned: PlannedHit; score: number }[] = [];
     const steps = floorSteps(tile);
+    const worth = room.wave < 20 ? FILL_WORTH.capped : FILL_WORTH.open;
     for (const nylo of from) {
       // Under the cap of 12 a big's two splits cost more room than it does: only the calls name the ones to kill.
       if (nylo.size === 2 && room.wave < 20) continue;
@@ -352,15 +364,15 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
             const other = from.find((one) => one.id === id);
             return other ? sum + killChance(weapon, other.size, other.hp, place) : sum;
           }, 0);
-          // A kill is worth half a tick, and another role's style over a tick until the cleanup. Newest first
-          // among equals, as the oldest are the nearest to going on their own.
+          // Newest first among equals, as the oldest are the nearest to going on their own.
           const score =
-            kills * 1.5 -
-            (reach.inTicks - cooldown) * 3 -
-            NYLOCAS_WEAPONS[weapon].speed * 0.3 -
-            (room.wave === LAST_WAVE ? 0 : preference * 4) -
+            kills * worth.kill -
+            (reach.inTicks - cooldown) * worth.wait -
+            NYLOCAS_WEAPONS[weapon].speed * worth.speed -
+            (room.wave === LAST_WAVE ? 0 : preference * worth.otherStyle) -
             nylo.age * 0.05 +
-            (nylo.id === agent.keep ? 3 : 0);
+            (nylo.size === 2 ? worth.big : 0) +
+            (nylo.id === agent.keep ? worth.keep : 0);
           hits.push({ planned, score });
         }
       }

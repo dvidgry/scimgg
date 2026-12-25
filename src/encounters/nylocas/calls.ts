@@ -16,6 +16,8 @@ export interface NylocasCall {
   readonly prefire?: true;
   /** Stand this many tiles into the room from its lane's gate; 0 is the tile touching the gate. Absent, anywhere in range. */
   readonly gate?: number;
+  /** Menace's count for 11 W big: this wave's splits still up decide how often to hit it (`hitsBeside`). */
+  readonly beside?: number;
   /** Made only with fewer than this many alive: it adds two splits, and a fuller room has no space for them. */
   readonly under?: number;
 }
@@ -24,7 +26,7 @@ const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W:
 
 /**
  * `wave lane size weapon`, in the order the method gives them, then `@n` for a least age, `xn` for a most number of
- * attacks, `<n` for a room with fewer than n alive, `!` for a prefire and `gn` to stand n tiles in from the gate. Between two that are ready at once, the earlier line wins.
+ * attacks, `<n` for a room with fewer than n alive, `~n` to count wave n's splits, `!` for a prefire and `gn` to stand n tiles in from the gate. Between two that are ready at once, the earlier line wins.
  */
 function parseCalls(lines: string): readonly NylocasCall[] {
   return lines
@@ -36,6 +38,7 @@ function parseCalls(lines: string): readonly NylocasCall[] {
       const hits = limits.find((limit) => limit.startsWith('x'));
       const gate = limits.find((limit) => limit.startsWith('g'));
       const under = limits.find((limit) => limit.startsWith('<'));
+      const beside = limits.find((limit) => limit.startsWith('~'));
       return {
         wave: Number(wave),
         lane: LANES[lane],
@@ -44,6 +47,7 @@ function parseCalls(lines: string): readonly NylocasCall[] {
         from: Number(limits.find((limit) => limit.startsWith('@'))?.slice(1) ?? 0),
         ...(hits ? { hits: Number(hits.slice(1)) } : {}),
         ...(under ? { under: Number(under.slice(1)) } : {}),
+        ...(beside ? { beside: Number(beside.slice(1)) } : {}),
         ...(limits.includes('!') ? { prefire: true as const } : {}),
         ...(gate ? { gate: Number(gate.slice(1)) } : {}),
       };
@@ -59,7 +63,7 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     7 E small sulphur
     8 S small sulphur
     9 W small sulphur
-    11 W big ayak x2
+    11 W big ayak ~10
     12 E small scythe, 12 S big scythe <7
     13 S small sulphur
     14 W small sulphur
@@ -84,7 +88,7 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     8 W big ayak g1
     9 W big bow g1, 8 E small pipe
     10 W small chin, 10 S small chin
-    11 W big ayak ! g1
+    11 W big ayak ! g1 <9
     12 W small scythe
     13 W small pipe, 13 S small pipe
     14 S small pipe, 14 E big pipe @15
@@ -129,6 +133,14 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     30 E big ayak
     31 E small ayak`),
 };
+
+/**
+ * How many attacks a big is worth beside `splits` of the wave before: "If there are 4 wave 10 splits, ayak it once ... 3 wave
+ * 10 splits, ayak it twice ... 2 or less, ayak the wave 11 mage big until it is dead" (Menace's melee guide).
+ */
+export function hitsBeside(splits: number): number {
+  return splits >= 4 ? 1 : splits === 3 ? 2 : Number.POSITIVE_INFINITY;
+}
 
 /**
  * Left alone once they are in the room: "These will ALWAYS expire" (Menace). They are the wave 1 and 2 mages and the wave

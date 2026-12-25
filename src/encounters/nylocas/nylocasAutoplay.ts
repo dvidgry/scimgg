@@ -40,6 +40,8 @@ type Outfit = Partial<Record<EquipmentSlot, readonly number[]>>;
 export const SWITCH_ITEMS = 3;
 /** A quick switch is spread over this many ticks before its attack, where the weapon's cooldown leaves them. */
 const SWITCH_AHEAD_TICKS = 2;
+/** Longer than any weapon's cooldown leaves: a wait worth turning the offensive prayer off for. */
+const REST_TICKS = 5;
 /** The melee's prefires of waves 4 and 5 are in full void, as they load in: the whole melee set goes on after those. */
 const MELEE_SET_FROM_WAVE = 5;
 /** The style each role hits most in, and so stays dressed for. */
@@ -161,6 +163,9 @@ export function nylocasGuideInputs(
   if (press !== null && hasPrayer && state.activePrayer !== protection) inputs.push({ type: 'protect', prayer: press });
   // Before the click: no spell here calls an attack off.
   if (encounter.state.cast) inputs.push({ type: 'cast', ...encounter.state.cast });
+  // Prayer has to last to the cleanup, with nothing carried to restore it: the offensive one goes off for a wait.
+  if (!now || now.ticks >= REST_TICKS)
+    inputs.push(...state.boostPrayers.map((prayer) => ({ type: 'boost', prayer }) as const));
   if (!now) return inputs;
   const isMain = NYLOCAS_WEAPONS[now.weapon].style === MAIN_STYLE[encounter.state.role];
   if (due?.kind !== 'npc' && (isMain || now.ticks <= SWITCH_AHEAD_TICKS)) {

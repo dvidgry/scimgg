@@ -24,14 +24,20 @@ const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<Planned
 const plan = (
   nylos: readonly PlannedNylo[],
   role: NylocasRole = 'melee',
-  rest: { cooldown?: number; taken?: string[]; wave?: number; tile?: Coordinate } = {},
+  rest: {
+    cooldown?: number;
+    taken?: string[];
+    wave?: number;
+    tile?: Coordinate;
+    spent?: ReadonlyMap<string, number>;
+  } = {},
 ) =>
   planHits(
     {
       role,
       tile: rest.tile ?? [32, 25],
       cooldown: rest.cooldown ?? 0,
-      spent: new Map(),
+      spent: rest.spent ?? new Map(),
       locked: new Set(),
       keep: null,
     },
@@ -113,6 +119,35 @@ describe('the plan', () => {
       nylo('big', [style], { wave, size: 2, split: false, hp: 16, position: [34, 25], age });
     expect(plan([big(13, 'melee', 20)]).first?.inTicks).toBe(4);
     expect(plan([big(14, 'range', 12)], 'range').first?.inTicks).toBe(3);
+  });
+
+  it("hits 11 W big as often as Menace's count of wave 10 splits allows", () => {
+    const big = nylo('big', ['mage'], { wave: 11, lane: 'west', size: 2, split: false, hp: 9, position: [27, 24] });
+    const splits = (count: number) =>
+      Array.from({ length: count }, (_, at) => nylo(`s${at}`, ['melee'], { wave: 10, position: [30, 22 + at] }));
+    const target = (count: number, spent: number) =>
+      plan([big, ...splits(count)], 'melee', { spent: new Map([['big', spent]]) }).first?.targetId === 'big';
+    expect([0, 1].map((spent) => target(4, spent))).toEqual([true, false]);
+    expect([1, 2].map((spent) => target(3, spent))).toEqual([true, false]);
+    expect(target(2, 5)).toBe(true);
+  });
+
+  it('has the ranger clean the room before 11 W big', () => {
+    const big = nylo('big', ['mage'], { wave: 11, lane: 'west', size: 2, split: false, hp: 16, position: [27, 24] });
+    const others = (count: number) =>
+      Array.from({ length: count }, (_, at) => nylo(`s${at}`, ['range'], { position: [30, 20 + at] }));
+    expect(plan([big, ...others(7)], 'range').first?.targetId).toBe('big');
+    expect(plan([big, ...others(8)], 'range').first?.targetId).not.toBe('big');
+  });
+
+  it('takes a likely kill in another style over a poor one in its own from wave 20, and a big before a small', () => {
+    // An Ayak kills the small mage outright; the scythed or sulphured big seldom dies at once.
+    const small = nylo('small', ['mage'], { hp: 1 });
+    const own = nylo('own', ['melee'], { hp: 40 });
+    expect(plan([own, small], 'melee', { wave: 21 }).first?.targetId).toBe('small');
+    expect(plan([own, small], 'melee', { wave: 15 }).first?.targetId).toBe('own');
+    const big = nylo('big', ['melee'], { size: 2, hp: 16 });
+    expect(plan([nylo('a', ['melee']), big], 'melee', { wave: 21 }).first?.targetId).toBe('big');
   });
 
   it('stands on the tile at the gate for 4 S big and 5 W big, and hits them the tick after they spawn', () => {
