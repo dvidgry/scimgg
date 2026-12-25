@@ -59,6 +59,8 @@ guide leaves to the player: Mark of Darkness, the protection prayer against each
 loadout's switch for flares. Special attacks, potions and an offensive prayer it uses only under the contract
 below. It needs the clock to run by itself, and does nothing in a replay or a lesson.
 
+Its mouse is drawn (`GhostMouse.tsx`): it waits on the next cue, and marks each click in the tick it is made in.
+
 ## Glyphic Attenuation
 
 An option under the plugin, off by default, has the guide and its auto mode work in that contract too. No

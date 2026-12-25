@@ -120,6 +120,9 @@ protection prayer for the next orb to land, the offensive prayer for the weapon,
 brews at 60 hitpoints, restores at 35 prayer, ranging potions and anti-venom. It does nothing in a replay, a lesson or
 manual stepping.
 
+Its mouse is drawn (`GhostMouse.tsx`), waiting on the next cue. That is what it clicks next only two times in
+five: a larva, falling rocks or a new plan turn it to another target, in the tick it is clicked.
+
 Measured to the kill on its own hitpoints and supplies. Half of the loadout fights are on seeds not used to work the
 rules out; the rest include one that showed a fault, since fixed:
 
