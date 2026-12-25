@@ -56,6 +56,8 @@ export interface SceneOptions {
   showNpcAttackTimerMetronome?: boolean;
   /** The Doom Delve 8 Guide plugin, on in a Doom fight. */
   showDoomDelveGuide?: boolean;
+  /** The Olm Guide plugin, on in a Great Olm fight. */
+  showOlmGuide?: boolean;
   /** The Yama Godfly Guide plugin, on in a Yama fight. */
   showYamaGodflyGuide?: boolean;
   /** The Yama Melee Counter plugin, on in a Yama fight. */

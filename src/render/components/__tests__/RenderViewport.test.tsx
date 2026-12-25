@@ -1404,6 +1404,7 @@ function createState(): SimulationState {
 type ViewportOptionProps = {
   showNpcAttackTimerMetronome?: boolean;
   showDoomDelveGuide?: boolean;
+  showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   topChromeRects?: RenderContext['options']['topChromeRects'];
@@ -1635,6 +1636,8 @@ describe.each(VIEWPORT_HARNESSES)('$label Yama plugin options', ({ renderViewpor
     { guide: 'showYamaGodflyGuide', prop: true, forwarded: true },
     { guide: 'showDoomDelveGuide', prop: undefined, forwarded: false },
     { guide: 'showDoomDelveGuide', prop: true, forwarded: true },
+    { guide: 'showOlmGuide', prop: undefined, forwarded: false },
+    { guide: 'showOlmGuide', prop: true, forwarded: true },
   ])('forwards $guide=$prop to the scene as $forwarded', ({ guide, prop, forwarded }) => {
     const build = vi.fn((_context: RenderContext) => createQueue());
 

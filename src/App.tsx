@@ -87,6 +87,8 @@ import { exportInventorySetup } from './data/inventorySetupIO';
 import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
+import { doomDelveInputs } from './encounters/doom/delveAutoplay';
+import { olmGuideInputs } from './encounters/greatOlm/olmGuideAutoplay';
 import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
@@ -94,6 +96,7 @@ import { encounterControlsForKind } from './encounters/modules';
 import { EncounterRunPrompt, encounterModifierPresentation } from './encounters/practiceChrome';
 import { encounterRegistry } from './encounters/registry';
 import { composeRouteQuery, encounterRouteMechanics, hasEncounterRouteQuery } from './encounters/routeQuery';
+import { yamaGodflyInputs } from './encounters/yamaP3/godflyAutoplay';
 import type { DevHarnessBoot, DevHarnessSource } from './harness/devHarnessTypes';
 import { GUIDED_PAUSE_SPEECH } from './hooks/trainingSpeech';
 import { useAntiDrag } from './hooks/useAntiDrag';
@@ -102,11 +105,11 @@ import { useAutoOverlayScales } from './hooks/useAutoOverlayScale';
 import { useBossHealthBarSettings } from './hooks/useBossHealthBarSettings';
 import { useCacheBootstrap } from './hooks/useCacheBootstrap';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
-import { useDoomDelveAutoplay } from './hooks/useDoomDelveAutoplay';
 import { useEncounterEquipment } from './hooks/useEncounterEquipment';
 import { type EncounterManagerBindings, tutorialSetup, useEncounterManager } from './hooks/useEncounterManager';
 import { ESC_PRIORITY, useEscapeLayer } from './hooks/useEscapeLayer';
 import { useGlobalUiShortcuts } from './hooks/useGlobalUiShortcuts';
+import { useGuideAutoplay } from './hooks/useGuideAutoplay';
 import { useInfernoSetupLink } from './hooks/useInfernoSetupLink';
 import { useInfernoSetupQuery } from './hooks/useInfernoSetupQuery';
 import { useInventoryTags } from './hooks/useInventoryTags';
@@ -135,7 +138,6 @@ import { lessonPlaceMarkers, useTraining } from './hooks/useTraining';
 import { useViewportInteraction } from './hooks/useViewportInteraction';
 import { useWorkspaceDockLayout } from './hooks/useWorkspaceDockLayout';
 import { useXpDropSettings } from './hooks/useXpDropSettings';
-import { useYamaGodflyAutoplay } from './hooks/useYamaGodflyAutoplay';
 import { useZukSetTimer } from './hooks/useZukSetTimer';
 import { osmChromeScale, osmSystemStoneRect } from './layout/osmClientLayout';
 import { osmCssRect, osmFrame, osmFramePlaced } from './layout/osmFrame';
@@ -407,6 +409,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickEnabled,
     doomDelveGuideEnabled,
     doomDelveGuideAuto,
+    olmGuideEnabled,
+    olmGuideAuto,
     yamaGodflyGuideEnabled,
     yamaGodflyGuideAuto,
     yamaGodflyGuideGlyphic,
@@ -1982,31 +1986,30 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     yamaGodflyGuideEnabled &&
     isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
     (yamaGodflyGuideGlyphic || settledEncounterKind !== 'yama_p3_glyphic');
+  const showOlmGuide = olmGuideEnabled && isEncounterPluginShown('olmGuide', settledEncounterKind);
   const showDoomDelveGuide = doomDelveGuideEnabled && isEncounterPluginShown('doomDelveGuide', settledEncounterKind);
-  const autoplay = {
-    // Stepping by hand, a click is also the step, so one would set off the next.
-    allowed: clockAutoAdvances && !replay.replayMode && !tutorialMode && !training.active,
-    inputs: {
-      engineRef,
-      runAttempt,
-      simulationState,
-      onTileClick: handleTileClick,
-      onEquipFromInventory: handleEquipFromInventory,
-      onUseItem: handleUseItem,
-      onPrayerChange: handlePrayerChange,
-      onBoostPrayerChange: handleBoostPrayerChange,
-    },
-  };
-  useYamaGodflyAutoplay({
-    ...autoplay.inputs,
-    enabled: showYamaGodflyGuide && yamaGodflyGuideAuto && autoplay.allowed,
+  useGuideAutoplay({
+    enabled:
+      ((showYamaGodflyGuide && yamaGodflyGuideAuto) ||
+        (showOlmGuide && olmGuideAuto) ||
+        (showDoomDelveGuide && doomDelveGuideAuto)) &&
+      // Stepping by hand, a click is also the step, so one would set off the next.
+      clockAutoAdvances &&
+      !replay.replayMode &&
+      !tutorialMode &&
+      !training.active,
+    inputsFor: showDoomDelveGuide ? doomDelveInputs : showOlmGuide ? olmGuideInputs : yamaGodflyInputs,
+    engineRef,
+    runAttempt,
+    simulationState,
+    onTileClick: handleTileClick,
+    onEquipFromInventory: handleEquipFromInventory,
+    onUseItem: handleUseItem,
     onAttackStyleChange: handleAttackStyleChange,
     onSpecialAttackToggle: handleSpecialAttackToggle,
+    onPrayerChange: handlePrayerChange,
+    onBoostPrayerChange: handleBoostPrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
-  });
-  useDoomDelveAutoplay({
-    ...autoplay.inputs,
-    enabled: showDoomDelveGuide && doomDelveGuideAuto && autoplay.allowed,
   });
   const simulationStateRef = useRef(simulationState);
   simulationStateRef.current = simulationState;
@@ -3632,6 +3635,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             tzhaarHpTracker={activeTzhaarHpTracker}
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
                             showDoomDelveGuide={showDoomDelveGuide}
+                            showOlmGuide={showOlmGuide}
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
                               yamaMeleeCounterEnabled &&
@@ -4021,6 +4025,10 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onDoomDelveGuideToggle={() => updateSetting('doomDelveGuideEnabled', !doomDelveGuideEnabled)}
             doomDelveGuideAuto={doomDelveGuideAuto}
             onDoomDelveGuideAutoToggle={() => updateSetting('doomDelveGuideAuto', !doomDelveGuideAuto)}
+            olmGuideEnabled={olmGuideEnabled}
+            onOlmGuideToggle={() => updateSetting('olmGuideEnabled', !olmGuideEnabled)}
+            olmGuideAuto={olmGuideAuto}
+            onOlmGuideAutoToggle={() => updateSetting('olmGuideAuto', !olmGuideAuto)}
             yamaGodflyGuideEnabled={yamaGodflyGuideEnabled}
             onYamaGodflyGuideToggle={() => updateSetting('yamaGodflyGuideEnabled', !yamaGodflyGuideEnabled)}
             yamaGodflyGuideAuto={yamaGodflyGuideAuto}

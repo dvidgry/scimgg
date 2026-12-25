@@ -271,6 +271,8 @@ const MALFORMED_SETTINGS = {
   prayerFlickPosition: { x: 'left', y: 0 },
   doomDelveGuideEnabled: 'true',
   doomDelveGuideAuto: 'true',
+  olmGuideEnabled: 'true',
+  olmGuideAuto: 'true',
   yamaGodflyGuideEnabled: 'true',
   yamaGodflyGuideAuto: 'true',
   yamaGodflyGuideGlyphic: 'true',

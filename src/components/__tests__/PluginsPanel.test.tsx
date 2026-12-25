@@ -226,6 +226,10 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onDoomDelveGuideToggle: noop,
   doomDelveGuideAuto: PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideAuto,
   onDoomDelveGuideAutoToggle: noop,
+  olmGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled,
+  onOlmGuideToggle: noop,
+  olmGuideAuto: PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto,
+  onOlmGuideAutoToggle: noop,
   yamaGodflyGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle: noop,
   yamaGodflyGuideAuto: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto,
@@ -1764,6 +1768,21 @@ describe('PluginsPanel groups', () => {
     expect(screen.queryByRole('switch', { name: /^Yama/ })).toBeNull();
   });
 
+  it('shows the Olm Guide at the Great Olm, off by default with its auto mode', () => {
+    const toggles = { onOlmGuideToggle: vi.fn(), onOlmGuideAutoToggle: vi.fn() };
+    const view = render(<PluginsPanel {...baseProps} encounterKind="great_olm" {...toggles} />);
+    expect(outline(view.container).slice(0, 3)).toEqual(['# Great Olm', 'Olm Guide', '# General']);
+    const toggle = screen.getByRole('switch', { name: 'Olm Guide' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggles.onOlmGuideToggle).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: /Olm Guide/ }));
+    const auto = screen.getByRole('checkbox', { name: 'Auto mode' });
+    expect(auto.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(auto);
+    expect(toggles.onOlmGuideAutoToggle).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['Auto mode', 'onYamaGodflyGuideAutoToggle'],
     ['Glyphic Attenuation', 'onYamaGodflyGuideGlyphicToggle'],
@@ -1854,6 +1873,7 @@ describe('PluginsPanel groups', () => {
       'TzHaar HP Tracker',
       'Zuk Set Timer',
       'Vardorvis Additions',
+      'Olm Guide',
       'Yama Godfly Guide',
       'Yama Melee Counter',
     ]) {
@@ -2152,6 +2172,7 @@ describe('PluginsPanel settings-search anchors', () => {
     collect(render(<PluginsPanel {...baseProps} encounterKind="vardorvis" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="verzik" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="yama_p3" />).container);
+    collect(render(<PluginsPanel {...baseProps} encounterKind="great_olm" />).container);
     return anchors;
   }
 

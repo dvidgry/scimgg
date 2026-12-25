@@ -291,6 +291,7 @@ interface RenderViewport3DProps {
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
   showDoomDelveGuide?: boolean;
+  showOlmGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** Where the interface covers the top of the scene, in the viewport's pixels. */
@@ -416,6 +417,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   showAttackTimerMetronome = false,
   showNpcAttackTimerMetronome = false,
   showDoomDelveGuide = false,
+  showOlmGuide = false,
   showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
   topChromeRects,
@@ -581,6 +583,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   const showAttackTimerMetronomeRef = useRef(showAttackTimerMetronome);
   const showNpcAttackTimerMetronomeRef = useRef(showNpcAttackTimerMetronome);
   const showDoomDelveGuideRef = useRef(showDoomDelveGuide);
+  const showOlmGuideRef = useRef(showOlmGuide);
   const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
   const topChromeRectsRef = useRef(topChromeRects);
@@ -764,10 +767,18 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   useEffect(() => {
     showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
     showDoomDelveGuideRef.current = showDoomDelveGuide;
+    showOlmGuideRef.current = showOlmGuide;
     showYamaGodflyGuideRef.current = showYamaGodflyGuide;
     showYamaMeleeCounterRef.current = showYamaMeleeCounter;
     topChromeRectsRef.current = topChromeRects;
-  }, [showNpcAttackTimerMetronome, showDoomDelveGuide, showYamaGodflyGuide, showYamaMeleeCounter, topChromeRects]);
+  }, [
+    showNpcAttackTimerMetronome,
+    showDoomDelveGuide,
+    showOlmGuide,
+    showYamaGodflyGuide,
+    showYamaMeleeCounter,
+    topChromeRects,
+  ]);
   useEffect(() => {
     animationSmoothingRef.current = animationSmoothing;
   }, [animationSmoothing]);
@@ -2230,6 +2241,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
           showAttackTimerMetronome: showAttackTimerMetronomeRef.current,
           showNpcAttackTimerMetronome: showNpcAttackTimerMetronomeRef.current,
           showDoomDelveGuide: showDoomDelveGuideRef.current,
+          showOlmGuide: showOlmGuideRef.current,
           showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,
           topChromeRects: topChromeRectsRef.current,

@@ -26,6 +26,7 @@ import {
 } from '../../../encounters/greatOlm/constants';
 import { buildGreatOlmControls, OLM_SIDE_KEY, OLM_START_PHASE_KEY } from '../../../encounters/greatOlm/controls';
 import { olmPresentationState } from '../../../encounters/greatOlm/presentationState';
+import { olmScytheGuide } from '../../../encounters/greatOlm/scytheGuide';
 import {
   OLM_FIRE_WALL_NPC_ID,
   OLM_HEAD_ACTIVE_LOC_ID,
@@ -1062,7 +1063,7 @@ describe('OlmSceneCompositor stale cues', () => {
         (cmd) => cmd.kind === 'poly2d' && cmd.points[0]?.x === 320 && cmd.points[0]?.y === 440,
       );
     };
-    expect(flameWalls).toEqual([{ corridorY: 44 }]);
+    expect(flameWalls).toMatchObject([{ corridorY: 44 }]);
     expect(burnTicksRemaining).toBe(0);
     expect(corridorPolygons(state)).toHaveLength(1);
     expect(corridorPolygons({ ...state, encounter: { ...state.encounter, state: older } })).toEqual([]);
@@ -1134,7 +1135,7 @@ describe('OlmSceneCompositor stale cues', () => {
     engine.advanceTick([...stand]);
     const state = engine.getState();
     if (!isGreatOlmSnapshot(state.encounter)) throw new Error('not a Great Olm snapshot');
-    expect(state.encounter.state.flameWalls).toEqual([{ corridorY: stand[1] }]);
+    expect(state.encounter.state.flameWalls).toMatchObject([{ corridorY: stand[1] }]);
     const compositor = new OlmSceneCompositor();
     const queue = createQueue();
     compositor['renderEncounterDebugOverlays'](queue, DUMMY_PROJECTION, state, 0, true, {});
@@ -1157,7 +1158,7 @@ describe('OlmSceneCompositor stale cues', () => {
     engine.advanceTick([32, 44]);
     const state = engine.getState();
     if (!isGreatOlmSnapshot(state.encounter)) throw new Error('not a Great Olm snapshot');
-    expect(state.encounter.state.flameWalls).toEqual([{ corridorY: 44 }]);
+    expect(state.encounter.state.flameWalls).toMatchObject([{ corridorY: 44 }]);
     const compositor = new OlmSceneCompositor();
     const tilesOf = (meshKeyFill: { readonly a: number }) => {
       const queue = createQueue();
@@ -1676,5 +1677,34 @@ describe('OlmSceneCompositor Douse', () => {
       expect(facing[0]).toBeCloseTo(toward[0], 6);
       expect(facing[1]).toBeCloseTo(toward[1], 6);
     }
+  });
+});
+
+describe('Olm Guide plugin', () => {
+  restoreArenaGlobalsAfterEach();
+
+  it('labels its clicks on the scene, and draws nothing while it is off', () => {
+    const engine = new SimulationEngine({
+      encounter: new RisenOlmEncounter(1),
+      startPos: [37, 41],
+      objTypeLoader: createOlmTestObjTypeLoader(),
+      mechanics: { olmSide: 'east', olmElement: 'crystal', olmMageHandDead: true } as never,
+    });
+    engine.setEquipment({ weapon: 22325 });
+    engine.advanceTick([37, 41]);
+    const state = engine.getState();
+    const cues = olmScytheGuide(state)?.cues ?? [];
+    expect(cues.length).toBeGreaterThan(1);
+
+    const compositor = new OlmSceneCompositor();
+    const labels = (showOlmGuide: boolean) => {
+      const context = makeRenderContext(state, state.currentTick);
+      const options = { ...context.options, renderMode: '2d' as const, showOlmGuide };
+      const queue = compositor.build({ ...context, options }, DUMMY_PROJECTION, { width: 800, height: 600, dpr: 1 });
+      return (queue.tickCounters ?? []).filter(({ key }) => key?.startsWith('click-cue')).map(({ text }) => text);
+    };
+    expect(labels(true)).toEqual(cues.filter(({ ticks }) => ticks > 0).map(({ ticks }) => String(ticks)));
+    expect(labels(false)).toEqual([]);
+    compositor.dispose();
   });
 });

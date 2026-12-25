@@ -529,6 +529,9 @@ export interface PersistedSettings {
   /** The guide makes its own clicks. Acts only while the guide is on. */
   doomDelveGuideAuto: boolean;
   /** Visual Ticks plugin (the plugin-hub one): a shape per tick of a cycle, the current one lit. */
+  olmGuideEnabled: boolean;
+  /** The guide makes its own clicks. Acts only while the guide is on. */
+  olmGuideAuto: boolean;
   yamaGodflyGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
   yamaGodflyGuideAuto: boolean;
@@ -867,6 +870,8 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   prayerFlickPosition: DEFAULT_PRAYER_FLICK_POSITION,
   doomDelveGuideEnabled: false,
   doomDelveGuideAuto: false,
+  olmGuideEnabled: false,
+  olmGuideAuto: false,
   yamaGodflyGuideEnabled: false,
   yamaGodflyGuideAuto: false,
   yamaGodflyGuideGlyphic: false,
@@ -1408,6 +1413,8 @@ const PersistedSettingsShape = {
   prayerFlickPosition: z.unknown().transform(parseStoredPosition),
   doomDelveGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideEnabled),
   doomDelveGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideAuto),
+  olmGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled),
+  olmGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto),
   yamaGodflyGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled),
   yamaGodflyGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto),
   yamaGodflyGuideGlyphic: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideGlyphic),

@@ -22,6 +22,8 @@ export const ENCOUNTER_PLUGINS = {
   vardorvisAdditions: { encounters: ['vardorvis'], label: 'Vardorvis' },
   // The timer itself runs on wave 69 only (useZukSetTimer).
   setTimer: { encounters: ['inferno'], label: 'Inferno, Zuk wave' },
+  // The scythe's 3:1, planned from his cycle's own state (encounters/greatOlm/scytheGuide.ts).
+  olmGuide: { encounters: ['great_olm'], label: 'Great Olm' },
   // The Godfly melee method, planned from his fight's own state (encounters/yamaP3/godflyGuide.ts).
   yamaGodflyGuide: { encounters: ['yama_p3'], label: 'Yama, no contract or Glyphic Attenuation' },
   // Counts from the attack pattern only Yama's snapshot publishes (encounters/yamaP3/meleeCounter.ts).
@@ -42,6 +44,7 @@ const ENCOUNTER_PLUGIN_SECTION_NAMES: Readonly<Record<string, string>> = {
   // Players name the fight by its boss; his arena has no other name in use.
   vardorvis: 'Vardorvis',
   verzik: 'Verzik Vitur',
+  great_olm: 'Great Olm',
   yama_p3: 'Yama',
 };
 

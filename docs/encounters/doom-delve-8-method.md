@@ -76,7 +76,7 @@ bow, and says nothing without one. It leaves prayers, food and potions to the pl
 
 ## Auto mode
 
-An option under the plugin, off by default (`delveAutoplay.ts`, `useDoomDelveAutoplay.ts`). It makes the guide's due
+An option under the plugin, off by default (`delveAutoplay.ts`, `useGuideAutoplay.ts`). It makes the guide's due
 click as each tick shows, through the handlers the player's own clicks use, and adds what the guide leaves out: the
 protection prayer for the next orb to land, the offensive prayer for the weapon, the weapon itself, anglerfish and
 brews at 60 hitpoints, restores at 35 prayer, ranging potions and anti-venom. It does nothing in a replay, a lesson or

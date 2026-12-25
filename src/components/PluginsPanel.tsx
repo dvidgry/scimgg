@@ -379,6 +379,10 @@ interface PluginsPanelProps {
   onDoomDelveGuideToggle: () => void;
   doomDelveGuideAuto: boolean;
   onDoomDelveGuideAutoToggle: () => void;
+  olmGuideEnabled: boolean;
+  onOlmGuideToggle: () => void;
+  olmGuideAuto: boolean;
+  onOlmGuideAutoToggle: () => void;
   yamaGodflyGuideEnabled: boolean;
   onYamaGodflyGuideToggle: () => void;
   yamaGodflyGuideAuto: boolean;
@@ -1308,6 +1312,10 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onDoomDelveGuideToggle,
   doomDelveGuideAuto,
   onDoomDelveGuideAutoToggle,
+  olmGuideEnabled,
+  onOlmGuideToggle,
+  olmGuideAuto,
+  onOlmGuideAutoToggle,
   yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle,
   yamaGodflyGuideAuto,
@@ -1384,6 +1392,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showVardorvisAdditions = isEncounterPluginShown('vardorvisAdditions', encounterKind);
   const showTobMistakes = isEncounterPluginShown('tobMistakes', encounterKind);
   const showDoomDelveGuide = isEncounterPluginShown('doomDelveGuide', encounterKind);
+  const showOlmGuide = isEncounterPluginShown('olmGuide', encounterKind);
   const showYamaGodflyGuide = isEncounterPluginShown('yamaGodflyGuide', encounterKind);
   const showYamaMeleeCounter = isEncounterPluginShown('yamaMeleeCounter', encounterKind);
   const hasEncounterPlugins =
@@ -1395,6 +1404,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showVardorvisAdditions ||
     showTobMistakes ||
     showDoomDelveGuide ||
+    showOlmGuide ||
     showYamaGodflyGuide ||
     showYamaMeleeCounter;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
@@ -1747,6 +1757,31 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                 onToggleExpand={() => toggleExpand('vardorvisAdditions')}
               >
                 <VardorvisAdditionsSettings options={vardorvisAdditions} onChange={onVardorvisAdditionsChange} />
+              </PluginRow>
+            )}
+
+            {showOlmGuide && (
+              <PluginRow
+                label="Olm Guide"
+                pluginKey="olmGuide"
+                scope={ENCOUNTER_PLUGINS.olmGuide.label}
+                isOn={olmGuideEnabled}
+                onToggle={onOlmGuideToggle}
+                expanded={expandedPlugins.olmGuide}
+                onToggleExpand={() => toggleExpand('olmGuide')}
+              >
+                <p className="tick-metronome-hint">
+                  Mage Hand: Tumeken's shadow, 12:0 with Olm West or 8:1 with Olm East. Melee Hand: Scythe of vitur,
+                  3:1.
+                </p>
+                <SettingRow
+                  isModified={olmGuideAuto}
+                  onReset={onOlmGuideAutoToggle}
+                  searchId={pluginSearchId('olmGuide', 'Auto mode')}
+                >
+                  <OsrsCheckbox label="Auto mode" checked={olmGuideAuto} onChange={onOlmGuideAutoToggle} />
+                </SettingRow>
+                <p className="tick-metronome-hint">Plays the method for you. Use the Max (Shadow) loadout.</p>
               </PluginRow>
             )}
 

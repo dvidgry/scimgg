@@ -84,10 +84,8 @@ import {
   canSpawnOlmFlameWallAt,
   GREAT_OLM_KIND,
   hasOlmFlameWallRoom,
-  isInOlmFov,
   isOlmElement,
   isOlmMainFloorTile,
-  lateralOffset,
   OLM_ACID_SPLASH_EVENT,
   OLM_ARENA_PLAYER_START,
   OLM_ARENA_RECT,
@@ -150,6 +148,7 @@ import {
   initialHeadAttackReadyAt,
   startHeadAttackCooldowns,
 } from './headAttacks';
+import { resolveOlmHeadStep } from './headStep';
 import type { GreatOlmPublicState, OlmCueCut, OlmPartLoc } from './snapshot';
 
 const seedsSchema = z.object({ encounterSeed: z.number().int().min(0).max(0xffffffff) }).strict();
@@ -1614,9 +1613,7 @@ export class GreatOlmEncounter implements Encounter {
         this.startRiseAnimations(ctx);
       }
       if (this.risingTicks === 0) {
-        // P1 rises only at a run start; its first action comes sooner than a later phase's.
-        this.headActionTimer =
-          this.phase === 1 ? OLM_P1_FIRST_ACTION_TICKS - OLM_PART_UNATTACKABLE_TICKS : OLM_ACTION_INTERVAL_TICKS;
+        this.headActionTimer = this.ticksFromRiseToAction();
       }
     } else {
       this.stepActionCycle(ctx, mechanics, visuals);
@@ -1924,11 +1921,24 @@ export class GreatOlmEncounter implements Encounter {
     const player = ctx.world.getPlayer();
     if (!head || !head.alive || !player || !player.alive) return;
 
-    const visible = isInOlmFov(this.headDirection, this.side, ctx.playerPos);
-    const s = lateralOffset(this.side, ctx.playerPos[1]);
     const empowered = this.isEmpowered();
-    const leftHit = this.leftSideHit;
-    const rightHit = this.rightSideHit;
+    const oldDir = this.headDirection;
+    const headStep = resolveOlmHeadStep(
+      {
+        side: this.side,
+        headDirection: oldDir,
+        step,
+        shiftedAuto: this.shiftedAuto,
+        leftClawHit: this.rightSideHit,
+        rightClawHit: this.leftSideHit,
+      },
+      ctx.playerPos,
+    );
+    this.shiftedAuto = headStep.shiftedAuto;
+    if (!headStep.keepsClawHits) {
+      this.leftSideHit = false;
+      this.rightSideHit = false;
+    }
 
     const specialList = this.isEmpowered() ? P3_SPECIALS : P1_P2_SPECIALS;
     let specToFire: OlmClawSpecial | null = null;
@@ -1944,80 +1954,19 @@ export class GreatOlmEncounter implements Encounter {
       }
     }
 
-    // Case A: Player outside current LOS -> turn toward player (no attack / no special).
-    // Turning on AUTO_1 or AUTO_2 sets shiftedAuto = true for catchup on the following NULL / SPECIAL slot.
-    if (!visible) {
-      const oldDir = this.headDirection;
-      let newDir: OlmHeadDirection;
-      if (oldDir === 'MIDDLE' || !isInOlmFov('MIDDLE', this.side, ctx.playerPos)) {
-        newDir = s < 0 ? 'LEFT' : 'RIGHT';
-      } else if (oldDir === 'RIGHT' && leftHit) {
-        newDir = 'LEFT';
-      } else if (oldDir === 'LEFT' && rightHit) {
-        newDir = 'RIGHT';
-      } else {
-        newDir = 'MIDDLE';
-      }
-      this.headDirection = newDir;
+    if (headStep.kind === 'attack') {
       this.setPartOneShotAnim(
         this.headAnim,
-        olmHeadTurnSeq(oldDir, newDir, empowered),
+        olmHeadAttackSeq(oldDir, empowered),
         ctx.tick,
         OLM_HEAD_ACTION_SEQ_TICKS,
-        olmHeadIdleSeq(newDir, empowered),
-      );
-      this.shiftedAuto = step === OLM_CYCLE_STEP.AUTO_1 || step === OLM_CYCLE_STEP.AUTO_2;
-      this.leftSideHit = false;
-      this.rightSideHit = false;
-      return;
-    }
-
-    // Case B: Player inside current LOS.
-    const isShiftedSpecial = step === OLM_CYCLE_STEP.SPECIAL && this.shiftedAuto;
-    const isAuto =
-      step === OLM_CYCLE_STEP.AUTO_1 ||
-      step === OLM_CYCLE_STEP.AUTO_2 ||
-      (step === OLM_CYCLE_STEP.NULL && this.shiftedAuto) ||
-      isShiftedSpecial;
-    this.shiftedAuto = false;
-
-    if (isAuto) {
-      // Pending claw hits survive an ordinary auto, for the next NULL/SPECIAL turn check, but not a
-      // shifted auto, which uses up that free slot (solo `cEhyuva1@3222`: a hit before the 3225 shifted
-      // auto does not turn the head on the 3233 SPECIAL). An 8-tick expiry fits the recordings as well
-      // (great-olm-open-questions.md 17).
-      if (step === OLM_CYCLE_STEP.NULL || step === OLM_CYCLE_STEP.SPECIAL) {
-        this.leftSideHit = false;
-        this.rightSideHit = false;
-      }
-      this.setPartOneShotAnim(
-        this.headAnim,
-        olmHeadAttackSeq(this.headDirection, empowered),
-        ctx.tick,
-        OLM_HEAD_ACTION_SEQ_TICKS,
-        olmHeadIdleSeq(this.headDirection, empowered),
+        olmHeadIdleSeq(oldDir, empowered),
       );
       this.performHeadAttack(head, player, ctx, mechanics, visuals);
-      if (
-        isShiftedSpecial &&
-        specToFire !== null &&
-        mechanics.olmSpecials !== false &&
-        this.phase !== 'head' &&
-        this.canLeftClawPerformSpecials(ctx)
-      ) {
-        this.executeClawSpecial(specToFire, ctx, visuals);
-      }
-      return;
     }
 
-    // Non-auto visible slot (unshifted NULL or SPECIAL): fire Left Claw special first if scheduled,
-    // then apply free-slot claw-hit turning (from MIDDLE or center s = 0) and the return to MIDDLE
-    // from a side when standing near the centre without a fresh hit on that side's claw (every phase).
-    this.leftSideHit = false;
-    this.rightSideHit = false;
-
     if (
-      step === OLM_CYCLE_STEP.SPECIAL &&
+      headStep.allowsSpecial &&
       specToFire !== null &&
       mechanics.olmSpecials !== false &&
       this.phase !== 'head' &&
@@ -2026,27 +1975,8 @@ export class GreatOlmEncounter implements Encounter {
       this.executeClawSpecial(specToFire, ctx, visuals);
     }
 
-    const oldDir = this.headDirection;
-    let newDir: OlmHeadDirection = oldDir;
-    if (oldDir === 'MIDDLE') {
-      if (leftHit && s <= 0) {
-        newDir = 'LEFT';
-      } else if (rightHit && s >= 0) {
-        newDir = 'RIGHT';
-      }
-    } else if (oldDir === 'RIGHT') {
-      if (leftHit && s === 0) {
-        newDir = 'LEFT';
-      } else if (!rightHit && Math.abs(s) <= 2) {
-        newDir = 'MIDDLE';
-      }
-    } else if (oldDir === 'LEFT') {
-      if (rightHit && s === 0) {
-        newDir = 'RIGHT';
-      } else if (!leftHit && Math.abs(s) <= 2) {
-        newDir = 'MIDDLE';
-      }
-    }
+    // Both a turn toward a player out of sight and one on a free slot, after the special.
+    const newDir = headStep.headDirection;
     if (newDir !== oldDir) {
       this.headDirection = newDir;
       this.setPartOneShotAnim(
@@ -3868,6 +3798,24 @@ export class GreatOlmEncounter implements Encounter {
     return items;
   }
 
+  /** {@link GreatOlmPublicState.headActionTicks}, by the order `completeNpcBand` steps the clock in. */
+  private ticksToHeadAction(): number | null {
+    if (this.isComplete || this.awaitingBarrierEntry || this.openingRiseTick !== null || this.openingRiseDue) {
+      return null;
+    }
+    if (this.transitionTicks > 0) {
+      // The head falls on the tick the countdown reaches the rise's.
+      const actsBeforeFall = this.transitionTicks - this.headActionTimer > OLM_FALL_TO_RISE_TICKS;
+      return actsBeforeFall ? this.headActionTimer : null;
+    }
+    return this.risingTicks > 0 ? this.risingTicks + this.ticksFromRiseToAction() : this.headActionTimer;
+  }
+
+  /** P1 rises only at a run start; its first action comes sooner than a later phase's. */
+  private ticksFromRiseToAction(): number {
+    return this.phase === 1 ? OLM_P1_FIRST_ACTION_TICKS - OLM_PART_UNATTACKABLE_TICKS : OLM_ACTION_INTERVAL_TICKS;
+  }
+
   getSnapshot(ctx: EncounterSnapshotContext): GreatOlmSnapshot {
     const state: GreatOlmPublicState = {
       phase: this.phase,
@@ -3876,6 +3824,9 @@ export class GreatOlmEncounter implements Encounter {
       headDirection: this.headDirection,
       cycleStep: this.cycleStep,
       shiftedAuto: this.shiftedAuto,
+      headActionTicks: this.ticksToHeadAction(),
+      // Named for the claw hit; the fields, for the side of the room the head turns to.
+      clawHits: { left: this.rightSideHit, right: this.leftSideHit },
       specialIndex: this.specialIndex,
       transitionTicks: this.transitionTicks,
       risingTicks: this.risingTicks,
@@ -3906,6 +3857,10 @@ export class GreatOlmEncounter implements Encounter {
       },
       exitCrystalShatterTick: this.victory?.exitTick ?? null,
       cueCut: this.cueCut,
+      prayerSpheres: this.pendingSpheres.map(({ sphere, impactTick }) => ({
+        sphere,
+        ticksRemaining: impactTick - ctx.tick,
+      })),
       acidPools: this.acidPools.map(({ x, y, expireTick }) => ({ x, y, ticksRemaining: expireTick - ctx.tick })),
       crystalBursts: this.crystalBursts.map(({ x, y, eruptTick }) => ({
         x,
@@ -3937,7 +3892,11 @@ export class GreatOlmEncounter implements Encounter {
             : [],
         ),
       ),
-      flameWalls: this.flameWalls.map(({ corridorY }) => ({ corridorY })),
+      flameWalls: this.flameWalls.map(({ corridorY, castTick }) => ({
+        corridorY,
+        ticksRemaining: castTick + FLAME_WALL_EXPIRY_TICKS - ctx.tick,
+        closeTicks: Math.max(0, castTick + FLAME_WALL_BLOCK_TICKS - ctx.tick),
+      })),
       burnTicksRemaining: this.burnTicksRemaining,
       acidDripTicks: this.acidDrip ? Math.max(0, this.acidDrip.endTick - ctx.tick) : 0,
     };
