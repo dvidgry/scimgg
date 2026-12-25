@@ -1,9 +1,9 @@
 /** What the Delve 8 Guide expects of his runs and slams, against what he then does. */
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { tileKey } from '../arena';
 import { DOOM_BOSS_ID } from '../constants';
 import { doomDelveInputs } from '../delveAutoplay';
-import { type DoomRun, rocksAfterRun, rocksAfterSlam, runTicks, runToEye } from '../delvePlanner';
+import { circuitLure, type DoomRun, rocksAfterRun, rocksAfterSlam, runTicks, runToEye } from '../delvePlanner';
 import { doomOf, newPlayer, play } from './delvePlayer';
 import { restoreArenaAfterEach } from './doomTestKit';
 
@@ -48,4 +48,31 @@ it('knows where a run will end from its eye, when he slams, and which rocks are 
   }
   expect(runs).toBeGreaterThanOrEqual(12);
   expect(broken).toBeGreaterThan(0);
+});
+
+describe("Jamzful's circuit", () => {
+  const search = {
+    corner: [29, 35],
+    from: [29, 44],
+    rocks: new Set(['22,47', '28,47']),
+    avoid: new Set<string>(),
+    ticks: 4,
+    runsLeft: 3,
+  } as const;
+
+  it('starts only with a rock on B and on B1', () => {
+    expect(circuitLure(search)).toMatchObject({ mark: 'D1', tile: [29, 43], parks: false });
+    expect(circuitLure({ ...search, rocks: new Set(['22,47']) })).toBeNull();
+    expect(circuitLure({ ...search, rocks: new Set(['28,47']) })).toBeNull();
+  });
+
+  it('goes on from a tile that draws the same run when the marked ones are out of reach', () => {
+    expect(circuitLure({ ...search, from: [27, 47], ticks: 0 })).toMatchObject({ mark: 'D1', tile: [27, 47] });
+  });
+
+  it('leaves the third run to the general choice where D3 has no cover', () => {
+    const third = { ...search, corner: [20, 45], from: [24, 40], runsLeft: 1 } as const;
+    expect(circuitLure({ ...third, rocks: new Set() })).toBeNull();
+    expect(circuitLure({ ...third, rocks: new Set(['25,37']) })).toMatchObject({ mark: 'D3' });
+  });
 });

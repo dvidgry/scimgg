@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { DOOM_VOLATILE_EARTH_NPC_ID } from '../../../npcs/doom/actors';
+import type { Coordinate } from '../../../types/simulation';
 import { PrayerType, type SimulationState } from '../../../types/simulation';
 import { tileKey } from '../arena';
 import { DOOM_BOSS_ID } from '../constants';
@@ -45,24 +46,46 @@ describe('auto mode', () => {
     expect(swaps.length).toBeLessThanOrEqual(2);
   });
 
-  it('parks him on a rock for most of his slams', () => {
-    let slams = 0;
-    let parked = 0;
-    for (const seed of [31, 32, 33, 34, 35]) {
+  it("runs Jamzful's circuit: boulders on B and B1, then D1, D2 onto B, and D3 to the side", () => {
+    const inRow = {
+      3: ([x, y]: Coordinate) => y === 43 && x >= 29 && x <= 33,
+      2: ([x, y]: Coordinate) => x === 26 && y >= 45,
+      1: ([x, y]: Coordinate) => y === 38 && x >= 19 && x <= 25,
+    } as const;
+    let marked = 0;
+    for (const seed of [31, 32, 33, 34, 35, 36]) {
       const player = newPlayer(seed, false);
+      const slams: string[] = [];
+      let rocks: readonly Coordinate[] | null = null;
       play(player, (state) => {
         const { visuals } = doomOf(state);
-        if (visuals.upcoming?.slamTick === state.currentTick + 1) {
-          slams++;
-          const doom = state.npcs.find(({ id }) => id === DOOM_BOSS_ID);
-          const [x, y] = doom?.position ?? [0, 0];
-          if (visuals.rocks.some(([rx, ry]) => tileKey(rx, ry) === tileKey(x + 2, y + 2))) parked++;
+        const { upcoming } = visuals;
+        const { currentTick, playerPosition } = state;
+        if (slams.length < 3 && upcoming) {
+          const { runsLeft } = upcoming;
+          // The eye goes by where the player stood as its tick began.
+          if (upcoming.nextRunTick === currentTick + 4 && (runsLeft === 1 || runsLeft === 2 || runsLeft === 3)) {
+            rocks ??= visuals.rocks;
+            if (inRow[runsLeft](playerPosition)) marked++;
+          }
+          if (upcoming.slamTick === currentTick + 1) {
+            const [x, y] = state.npcs.find(({ id }) => id === DOOM_BOSS_ID)?.position ?? [0, 0];
+            const parked = visuals.rocks.some(([rx, ry]) => tileKey(rx, ry) === tileKey(x + 2, y + 2));
+            slams.push(`${x + 2},${y + 2}${slams.length === 1 && parked ? ' on B' : ''}`);
+          }
         }
         for (const input of doomDelveInputs(state)) player.send(input);
       });
+      expect(rocks, `fight ${seed}`).toEqual(
+        expect.arrayContaining([
+          [22, 47],
+          [28, 47],
+        ]),
+      );
+      expect(slams, `fight ${seed}`).toEqual(['31,47', '22,47 on B', '22,34']);
     }
-    expect(slams).toBeGreaterThanOrEqual(15);
-    expect(parked / slams).toBeGreaterThan(0.6);
+    // Acid or a larva can make another tile that draws the same run the better one, but seldom.
+    expect(marked).toBeGreaterThanOrEqual(15);
   });
 
   it('sends nothing that would undo itself or be called off', () => {

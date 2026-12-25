@@ -26,6 +26,9 @@ import {
 } from './constants';
 import {
   chooseLure,
+  circuitLure,
+  DELVE_B,
+  DELVE_B1,
   type DoomRun,
   distanceToDoom,
   isUnderDoom,
@@ -39,6 +42,7 @@ import {
   runTicks,
   runToEye,
   sameTile,
+  startsCircuit,
   stepsFrom,
   tileDistance,
   walkTiles,
@@ -109,6 +113,8 @@ const COST = {
   wave: 60,
   /** Not standing where the run he draws is the one wanted. */
   lure: 45,
+  /** Drawing the right run from a tile the circuit does not mark. */
+  offMark: 6,
   outOfRange: 0.6,
   /** Per tile outside where a punish or a bow shot is one click away. */
   spacing: 0.08,
@@ -117,6 +123,10 @@ const COST = {
   station: 0.25,
   stationDue: 14,
   punishReach: 2,
+  /** Not standing where a boulder is wanted as it shatters. */
+  boulder: 30,
+  /** Per tile too far from B to be on it by the first shatter of a throw. */
+  nearB: 0.3,
 } as const;
 const HORIZON = 14;
 /** A walk to an NPC is taken as it comes only if nothing on the way costs more than a stray step. */
@@ -141,6 +151,8 @@ const SHIELD_WALK = 8;
 /** A larva this near his centre blows up on him (100 to the shield) and not on the player. */
 const LARVA_IN_REACH = 3;
 const EYE_BEFORE_RUN = 3;
+/** From a throw to the tick before its first shatter a player runs 10 tiles; this leaves a tick in hand. */
+const B_REACH = 8;
 
 // --- The situation ---------------------------------------------------------------------------------------
 
@@ -155,6 +167,7 @@ interface Situation {
   readonly upcoming: DoomUpcoming;
   readonly rocks: ReadonlySet<string>;
   readonly acid: ReadonlySet<string>;
+  readonly boulders: BoulderPlan;
   readonly burrow: BurrowPlan | null;
   readonly volley: Volley | null;
   readonly engagement: Engagement | null;
@@ -232,12 +245,49 @@ function readSituation(state: SimulationState): Situation | 'arrival' | null {
   };
   const burrow = readBurrow(base);
   const volley = readVolley(base);
-  const instead = chooseEngagement({ ...base, volley });
+  const boulders = readBoulders(base);
+  const instead = chooseEngagement({ ...base, volley, boulders });
   const larva = instead?.label === 'Punish' ? null : dueLarva(base);
-  return { ...base, burrow, volley, engagement: larva ?? instead, instead: larva ? instead : null };
+  return { ...base, boulders, burrow, volley, engagement: larva ?? instead, instead: larva ? instead : null };
 }
 
-type Base = Omit<Situation, 'burrow' | 'volley' | 'engagement' | 'instead'>;
+type Base = Omit<Situation, 'boulders' | 'burrow' | 'volley' | 'engagement' | 'instead'>;
+
+// --- The boulders ----------------------------------------------------------------------------------------
+
+interface BoulderPlan {
+  /** Where to end the tick before each shatter: a rock lands on the tile the player is on as it shatters. */
+  readonly stands: ReadonlyMap<number, { readonly tile: Coordinate; readonly mark: 'B' | 'B1' }>;
+  /** A rock of the circuit is still to be placed, so the next throw will want the player on B or B1. */
+  readonly wanted: Coordinate | null;
+}
+
+/** His next boulders go on B, then B1, while he stands where the circuit starts, in a bow's reach of B, and they are not up. */
+function readBoulders({ upcoming, corner, snapshot, rocks }: Base): BoulderPlan {
+  const stands = new Map<number, { tile: Coordinate; mark: 'B' | 'B1' }>();
+  if (
+    snapshot.state.phase !== 'normal' ||
+    upcoming.waves.length > 0 ||
+    !startsCircuit(corner) ||
+    distanceToDoom(DELVE_B, corner) > BOW_REACH
+  )
+    return { stands, wanted: null };
+  const { debris } = snapshot.visuals;
+  // The first tile each rock marks is its own.
+  const landing = new Set(
+    debris
+      .filter(({ landTick }, index) => debris.findIndex((mark) => mark.landTick === landTick) === index)
+      .map(({ tile: [x, y] }) => tileKey(x, y)),
+  );
+  const missing = [['B', DELVE_B] as const, ['B1', DELVE_B1] as const].filter(
+    ([, [x, y]]) => !rocks.has(tileKey(x, y)) && !landing.has(tileKey(x, y)),
+  );
+  for (const [index, shatter] of upcoming.shatters.entries()) {
+    const next = missing[index];
+    if (next) stands.set(shatter - 1, { tile: next[1], mark: next[0] });
+  }
+  return { stands, wanted: missing[0]?.[1] ?? null };
+}
 
 // --- The burrow ------------------------------------------------------------------------------------------
 
@@ -260,7 +310,8 @@ function readBurrow(base: Base): BurrowPlan | null {
   const lureFor = (from: Coordinate, rocks: ReadonlySet<string>, runTick: number, runsLeft: number) => {
     // The eye goes by where the player stood as its tick began.
     const byTick = runTick - EYE_BEFORE_RUN - 1;
-    const lure = chooseLure({ corner: from, from: tile, rocks, avoid: acid, ticks: byTick - tick, runsLeft });
+    const search = { corner: from, from: tile, rocks, avoid: acid, ticks: byTick - tick, runsLeft };
+    const lure = circuitLure(search) ?? chooseLure(search);
     return lure ? { ...lure, corner: from, byTick, centre: runDrawnBy(from, lure.tile).centre } : null;
   };
 
@@ -434,8 +485,10 @@ function rocksInWay(from: Readonly<Coordinate>, to: Readonly<Coordinate>, rocks:
 
 // --- What to attack --------------------------------------------------------------------------------------
 
-function chooseEngagement(situation: Base & { readonly volley: Volley | null }): Engagement | null {
-  const { state, tick, doom, snapshot, upcoming, volley } = situation;
+function chooseEngagement(
+  situation: Base & { readonly volley: Volley | null; readonly boulders: BoulderPlan },
+): Engagement | null {
+  const { state, tick, doom, snapshot, upcoming, volley, boulders } = situation;
   const { charge, phase } = snapshot.state;
   const now = tick + 1;
 
@@ -450,7 +503,11 @@ function chooseEngagement(situation: Base & { readonly volley: Volley | null }):
         npc: doom,
         weapon,
         label: 'Punish',
-        from: charge.startTick + PUNISH_AFTER_CHARGE_TICKS,
+        // Both boulders first: he can be reached from B1 with ticks to spare before the beam.
+        from: Math.max(
+          charge.startTick + PUNISH_AFTER_CHARGE_TICKS,
+          ...[...boulders.stands.keys()].map((at) => at + 1),
+        ),
         ignoresCooldown: true,
       };
     // Nothing shot at him lands for anything until it has.
@@ -523,7 +580,8 @@ function bowInHand(state: SimulationState): Weapon | undefined {
 // --- Where to stand --------------------------------------------------------------------------------------
 
 function moveProblem(situation: Situation, from = situation.tile, tick = situation.tick): MoveProblem {
-  const { state, corner, snapshot, upcoming, rocks, acid, burrow, volley, doom, stepsPerTick, engagement } = situation;
+  const { state, corner, snapshot, upcoming, rocks, acid, burrow, volley, boulders, doom, stepsPerTick, engagement } =
+    situation;
   const { visuals } = snapshot;
   const { charge, phase } = snapshot.state;
 
@@ -596,6 +654,7 @@ function moveProblem(situation: Situation, from = situation.tile, tick = situati
   };
 
   const punishing = engagement?.label === 'Punish' ? engagement.weapon.range : null;
+  const punishFrom = Math.max(Number.NEGATIVE_INFINITY, ...boulders.stands.keys());
   const cost = (tile: Coordinate, onTick: number, key = tileKey(tile[0], tile[1])): number => {
     const next = onTick + 1;
     const away = distanceToDoom(tile, corner);
@@ -612,7 +671,10 @@ function moveProblem(situation: Situation, from = situation.tile, tick = situati
     if (burrowed && burrow) {
       if (trampled(tile, next)) total += COST.trample;
       if (burrow.run?.slamTick === next && slammed(tile)) total += COST.slam;
-      if (burrow.lure?.byTick === onTick && !drawsLure(tile)) total += COST.lure;
+      if (burrow.lure?.byTick === onTick) {
+        if (!drawsLure(tile)) total += COST.lure;
+        else if (burrow.lure.marked?.every((at) => !sameTile(at, tile))) total += COST.offMark;
+      }
       // The bow has to reach him wherever the run leaves him, to restart his charge.
       const [endX, endY] = burrow.run?.path.centre ?? centreOf(corner);
       const reach = distanceToDoom(tile, onTick < (burrow.run?.startTick ?? 0) ? corner : [endX - 2, endY - 2]);
@@ -620,6 +682,11 @@ function moveProblem(situation: Situation, from = situation.tile, tick = situati
       return total + Math.max(0, reach - BOW_REACH) * COST.outOfRange;
     }
     if (away === 0) total += COST.under;
+    const stand = boulders.stands.get(onTick);
+    if (stand && !sameTile(tile, stand.tile)) total += COST.boulder;
+    if (boulders.wanted && upcoming.shatters.length === 0)
+      total += Math.max(0, tileDistance(tile, boulders.wanted) - B_REACH) * COST.nearB;
+    if (punishing !== null && onTick <= punishFrom) return total;
     if (punishing !== null) return total + Math.max(0, away - punishing) * COST.punishReach;
     if (volley?.station && volley.shield.size === 0) {
       const off = Math.max(0, tileDistance(tile, volley.station) - 1);
@@ -751,17 +818,27 @@ function walkCue(
 }
 
 function tileCue(tile: Coordinate, situation: Situation, onTick: number): DelveCue {
-  return { target: { kind: 'tile', tile }, ticks: 0, label: reasonFor(situation, onTick) };
+  return { target: { kind: 'tile', tile }, ticks: 0, label: reasonFor(situation, onTick, tile) };
 }
 
-function reasonFor({ burrow, volley, engagement, snapshot, tick }: Situation, onTick: number): string {
+function reasonFor(
+  { boulders, burrow, volley, engagement, snapshot, tick }: Situation,
+  onTick: number,
+  tile: Coordinate,
+): string {
+  for (const [by, stand] of boulders.stands) {
+    if (onTick <= by) return sameTile(tile, stand.tile) ? `${stand.mark}: boulder here` : `To ${stand.mark}`;
+  }
   if (burrow) {
+    const lureReason = ({ mark, parks }: Lure) => {
+      const why = parks ? 'Lure on rock' : 'Lure';
+      return mark ? `${mark}: ${why.toLowerCase()}` : why;
+    };
     const { run, lure, parked } = burrow;
-    if (lure && onTick <= lure.byTick && (!run || lure.byTick < run.startTick))
-      return lure.parks ? 'Lure on rock' : 'Lure';
+    if (lure && onTick <= lure.byTick && (!run || lure.byTick < run.startTick)) return lureReason(lure);
     if (run && tick < run.startTick + runTicks(run.path)) return 'Out of his way';
     if (run && !parked && tick < run.slamTick) return 'Behind rock';
-    return lure ? (lure.parks ? 'Lure on rock' : 'Lure') : 'Move';
+    return lure ? lureReason(lure) : 'Move';
   }
   if (volley && volley.shield.size > 0) return 'Under shield';
   if (snapshot.visuals.debris.some(({ landTick }) => landTick > tick)) return 'Dodge';
