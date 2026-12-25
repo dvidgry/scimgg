@@ -3,8 +3,8 @@ import type { WaveNylo } from './waves';
 
 /**
  * Which pillar each wave Nylocas goes to. Each always goes to the same one (Blert guide), but no source lists them. The
- * overrides were seen in replays. A pair splits, each to the pillar on its own side: a player of the role has it so for
- * 22 south, and the other pairs follow it as a simulator policy. So is a single's, which alternates by wave.
+ * overrides were seen in replays. A pair splits, each to the pillar on its own side: seen for 22 south in a replay (B255 in
+ * docs/encounters/nylocas-facts-spec.md), and the other pairs follow it as a simulator policy. So is a single's, which alternates by wave.
  */
 const LANE_PILLARS: Readonly<Record<NylocasLane, readonly [PillarKey, PillarKey]>> = {
   east: ['northEast', 'southEast'],

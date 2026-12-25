@@ -80,19 +80,24 @@ in side by side are both in it only from square in front of the gate:
 From the side or a diagonal only one is hit. Their last tick side by side is 9 after they spawn for 12 E and 12 W, and 10 for
 21 S and 22 S. Then each walks to its pillar: the west 22 to the south-west one, the east 22 to the south-east one. Be on the
 tile before that, and start no other hit that would make you late. The guides do not give the tile or the pillars: the tile
-follows from the Scythe's arc, and both were pointed out by a player of the role.
+follows from the Scythe's arc, and both were pointed out by a player of the role. A recorded room (B255) shows the 22s side by
+side one tile in on tick 10, and three apart on 11.
 
-**From 21 to 23.** Two ways, both from a player of the role. Ticks count from the 21s' spawn, with no stall:
+**From 21 to 23.** Two ways, both from a player of the role, both opened by scything the 21s on tick 9. Ticks count from the
+21s' spawn, with no stall:
 
 | Tick | A: keep the 23 E prefire | B: scythe both pairs |
 | --- | --- | --- |
-| 9 or 10 | 9: scythe the 21s from the tile on the gate | 9, or 10 from one tile further in |
-| 14 or 15 | 14: blowpipe the west 22, ranged for its last tick | From 9: a hit of 4 ticks or fewer. From 10: 3 or fewer (Ayak, blowpipe) |
+| 9 | Scythe the 21s from the tile on the gate | The same |
+| 14 | Blowpipe the west 22, ranged for its last tick | Any hit of 4 ticks or fewer, such as Sulphur on a nearby melee |
 | 17 or 18 | 17: sulphur the east 22 | 18: scythe the 22s from one tile in, their last tick together |
 | 21 | Prefire 23 E mage big | Still on the Scythe until 23: the mage has 23 E |
 
-The tick you hit the 21s on limits the choice. On 9 both fit. On 10 the west 22 has turned melee when the blowpipe is up, so it
-is B, and a Sulphur hit in between is a tick too long: the 22s have parted by 19.
+B is what the melee of B255 does, tick for tick: Scythe on 9, Sulphur on 14, Scythe on 18, and both 22s die.
+
+**Tick 9 matters.** Wait for it if your last hit would run past it. On 10 the 21s are still side by side, one tile in, but the
+west 22 has turned melee when the blowpipe is up, and a Sulphur hit in between is a tick too long: the 22s have parted by 19.
+Only an Ayak or blowpipe hit fits then.
 
 Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pillar. They expire.
 
@@ -234,8 +239,8 @@ never to a big before wave 20. The bots and the player's marks use the same plan
   tick late.
 - A scythe on smalls is swung from the tile that takes in most, and doubles count as an appointment: nothing is started that
   would bring the swing after they part. Over 720 rooms a role, 12 E, 12 W and 21 S are each hit together in 97% or more.
-- From 21 to 23 it plays A when the blowpipe can still meet the west 22 ranged, else B, although B fits then too. Auto mode plays B in about two rooms of
-  three. Always playing one or the other came out level (91% each).
+- From 21 to 23 it plays B while there is a small melee to fill on, else A if the blowpipe can still meet the west 22 ranged. Auto mode
+  plays B in nearly every room. Always playing one or the other came out level (91-92% each).
 - Where a Nylocas will be is reckoned along its walk to its pillar, not only down its lane.
 - For its first 6 ticks a call is left to the role it belongs to. After that a teammate with nothing better helps.
 - 13 E big is scythed at age 24, as 15 W small enters. The videos do it at 22.
@@ -256,21 +261,21 @@ other two:
 
 | Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
 | --- | --- | --- | --- |
-| Melee (void) | 87% | 98% | 3.9% |
-| Ranger | 90% | 98% | 6.8% |
+| Melee (void) | 90% | 98% | 3.9% |
+| Ranger | 88% | 98% | 6.8% |
 | Mage | 89% | 98% | 5.7% |
 
-The mage died in 2 of its 720 rooms and the melee in 1. In the melee's 720, Dinh's special went on 26 S big in 599, 29 S in 324,
-25 W in 177, 12 S in 92, 13 E in 3 and 21-22 in 0. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
+The mage died in 0 of its 720 rooms and the melee in 1. In the melee's 720, Dinh's special went on 26 S big in 601, 29 S in 345,
+25 W in 134, 12 S in 92, 13 E in 3 and 21-22 in 0. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
 
 What Dinh's special gives, in rooms with bots in all three roles (1620 a line, so about 2 points either way is luck):
 
 | Dinh's special | 2:52.8 | 2:55.2 |
 | --- | --- | --- |
-| Never | 1% | 84% |
-| By the guide's conditions (what is played) | 9% | 91% |
-| On 26 S and 29 S whenever it hits 4 | 10% | 91% |
-| By the guide's conditions, and on 29 S whenever it hits 4 | 10% | 92% |
+| Never | 1% | 85% |
+| By the guide's conditions (what is played) | 12% | 91% |
+| On 26 S and 29 S whenever it hits 4 | 13% | 92% |
+| By the guide's conditions, and on 29 S whenever it hits 4 | 12% | 92% |
 
 So the conditions make rooms no faster than using it on every 26 and 29. They are the procedure, and they keep the energy for
 the boss when a 252 is off. Using it before the cap moved the result by no more than luck.
@@ -279,7 +284,7 @@ The guides' own words for the ranger's and mage's calls (limits on the bow and A
 measured against freer ones and came out level: 85% against 84%.
 
 The bots see each other's hits within a tick, which players cannot: some of a player's hits land on something a teammate is
-killing on the same tick. In auto mode the melee has 5 prayer points left in its worst room: the offensive prayer goes off for waits of 5
+killing on the same tick. In auto mode the melee has 6 prayer points left in its worst room: the offensive prayer goes off for waits of 5
 ticks or more.
 
 The default loadouts are Menace's trio sets from their #inventories channel. What differs from the pictures, and why, is

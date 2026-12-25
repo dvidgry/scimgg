@@ -72,23 +72,23 @@ auto mode rooms, 720 a role, with Dinh's special by the guide's conditions:
 
 | Wave 31 in on tick | Stalls so far | Rooms with the boss at 2:55.2 |
 | --- | --- | --- |
-| 244 or sooner | 2 or fewer | 98% |
+| 244 or sooner | 2 or fewer | 99% |
 | 248 | 3 | 90% |
-| 252 | 4 | 70% |
-| 256 | 5 | 26% |
+| 252 | 4 | 69% |
+| 256 | 5 | 31% |
 | 260 or later | 6 or more | None |
 
-**One stall by wave 28 nearly always loses the 255.** 146 of the 2160 rooms had one, and 5 of them still made it, each on the
+**One stall by wave 28 nearly always loses the 255.** 140 of the 2160 rooms had one, and 4 of them still made it, each on the
 last tick that counts. The reason is the wave 28 smalls: they go by themselves 52 ticks after they spawn, which is in time only
 if 28 was not late. Menace gives the same: "1 stall precap = 257 boss spawn at best". The rooms that missed:
 
 | | Melee | Ranger | Mage |
 | --- | --- | --- | --- |
-| Rooms that missed 2:55.2, of 720 | 92 | 69 | 81 |
-| A stall by wave 20 | 29% | 70% | 47% |
-| A first stall at 21-28 | 20% | 3% | 10% |
-| Wave 31 in on 256 or later, no stall before 29 | 11% | 4% | 11% |
-| Wave 31 in on time, then a slow cleanup | 40% | 23% | 32% |
+| Rooms that missed 2:55.2, of 720 | 74 | 88 | 77 |
+| A stall by wave 20 | 36% | 56% | 51% |
+| A first stall at 21-28 | 15% | 3% | 9% |
+| Wave 31 in on 256 or later, no stall before 29 | 14% | 8% | 12% |
+| Wave 31 in on time, then a slow cleanup | 35% | 33% | 29% |
 
 So with the special clearing waves 26-29, what is left to work on is a clean room up to wave 20, then the cleanup.
 

@@ -26,6 +26,8 @@ export interface NylocasCall {
   readonly until?: number;
   /** For doubles: only if no line before it can be made on them, and with both untouched. */
   readonly otherwise?: true;
+  /** Only while no other small melee Nylocas can take a hit: with one, that fits before the Scythe on the pair. */
+  readonly withoutFill?: true;
 }
 
 /** One the special's rules look at: alive, as it will be when the plan is made. */
@@ -155,7 +157,8 @@ const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W:
 
 /**
  * `wave lane size weapon`, in the order the method gives them, then `@n` for a least age, `xn` for a most number of
- * attacks, `<n` for a room with fewer than n alive, `-n` for the last age of a pair, `?` for a pair that no line before can be made on, `~n` to count wave n's splits, `!` for a prefire and `gn` to stand
+ * attacks, `<n` for a room with fewer than n alive, `-n` for the last age of a pair, `?` for a pair that no line before can be made on, `~n` to count wave n's splits, `/` for a
+ * room with no melee Nylocas to fill on, `!` for a prefire and `gn` to stand
  * n tiles in from the gate. Between two that are ready at once, the earlier line wins.
  */
 function parseCalls(lines: string): readonly NylocasCall[] {
@@ -181,6 +184,7 @@ function parseCalls(lines: string): readonly NylocasCall[] {
         ...(until ? { until: Number(until.slice(1)) } : {}),
         ...(beside ? { beside: Number(beside.slice(1)) } : {}),
         ...(limits.includes('?') ? { otherwise: true as const } : {}),
+        ...(limits.includes('/') ? { withoutFill: true as const } : {}),
         ...(limits.includes('!') ? { prefire: true as const } : {}),
         ...(gate ? { gate: Number(gate.slice(1)) } : {}),
       };
@@ -205,8 +209,8 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     13 E big scythe @24, 15 W small sulphur
     19 W big ayak @2
     20 E big scythe !
-    21 S small scythe -10
-    22 S small pipe x1, 22 S small scythe -10 ?, 22 S small sulphur !
+    21 S small scythe -10 !
+    22 S small pipe x1 /, 22 S small scythe -10 ?, 22 S small sulphur !
     23 E big ayak x1 !
     24 E big scythe !
     24 W big scythe

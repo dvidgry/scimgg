@@ -426,6 +426,36 @@ describe("an area weapon's targets", () => {
         expect(lived.first).toMatchObject({ weapon: 'sulphur' });
       });
 
+      it('has the 21s swung at the first tick they can be, with no hit started that would make it later', () => {
+        const pair = (age: number) => [
+          south('a', 21, ['melee'], 32, age),
+          south('b', 21, ['melee'], 31, age),
+          nylo('spare', ['melee'], { position: [30, 21], wave: 20 }),
+        ];
+        const at = (age: number, cooldown: number) =>
+          plan(pair(age), 'melee', { wave: 21, tile: [31, 20], cooldown }).first;
+        // Four ticks before it there is time for the sulphur blades, three before there is not.
+        expect(at(5, 0)).toMatchObject({ targetId: 'spare', weapon: 'sulphur' });
+        expect(at(6, 0)).toMatchObject({ weapon: 'scythe', inTicks: 3, npcIds: ['a', 'b'] });
+        expect(at(9, 1)).toMatchObject({ weapon: 'scythe', inTicks: 1, npcIds: ['a', 'b'] });
+      });
+
+      it('has another melee sulphured instead of the west one blown, and then both scythed', () => {
+        const spare = (over: Partial<PlannedNylo> = {}) =>
+          nylo('spare', ['melee'], { position: [34, 20], wave: 20, age: 22, ...over });
+        const first = (one: PlannedNylo) => hitOn(6, 0, {}, [one]).first;
+        expect(first(spare())).toMatchObject({ targetId: 'spare', weapon: 'sulphur' });
+        // One about to go on its own is no fill, nor is another style.
+        expect(first(spare({ age: 46 }))).toMatchObject({ targetId: 'west', weapon: 'pipe' });
+        expect(first(spare({ styles: ['mage'] }))).toMatchObject({ targetId: 'west', weapon: 'pipe' });
+        // After it the Scythe is ready on their last tick together.
+        expect(hitOn(6, 4, {}, [spare()]).first).toMatchObject({
+          weapon: 'scythe',
+          inTicks: 4,
+          npcIds: ['east', 'west'],
+        });
+      });
+
       it('has both scythed when the Scythe is ready a tick too late for that', () => {
         const { first } = hitOn(2, 5);
         expect(first).toMatchObject({ weapon: 'scythe' });
@@ -436,6 +466,12 @@ describe("an area weapon's targets", () => {
         const spare = (style: NylocasStyle) => nylo('spare', [style], { position: [30, 21], wave: 21 });
         expect(hitOn(7, 0, {}, [spare('mage')]).first).toMatchObject({ targetId: 'spare', weapon: 'ayak' });
         expect(hitOn(7, 0, {}, [spare('melee')]).first).toMatchObject({ weapon: 'scythe', npcIds: ['east', 'west'] });
+      });
+
+      it('starts nothing when the run there already takes until their last tick together', () => {
+        const spare = nylo('spare', ['mage'], { position: [30, 25], wave: 21 });
+        const { first } = hitOn(8, 0, { tile: [31, 25] }, [spare]);
+        expect(first).toMatchObject({ weapon: 'scythe', inTicks: 2, npcIds: ['east', 'west'] });
       });
 
       it('has them scythed from one tile in on their last tick together, and not as a pair after it', () => {

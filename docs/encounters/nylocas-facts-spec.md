@@ -18,6 +18,8 @@ Sources:
 - **V252** and **V255**: the melee example videos linked in Menace's melee-nylos channel,
   [252](https://streamable.com/tho7z4) and [255](https://www.youtube.com/watch?v=hYPGhahAl0c). Single frames were read
   at chosen ticks from the room timer in the picture; neither was watched through. Good to about a tick.
+- **B255**: a trio room with the boss at 2:55.2, watched in [Blert's replay](https://blert.io/raids/tob/bfeab6b7-cacf-45d6-9bc0-935a2b7d416d/nylocas)
+  on 2026-12-25, ticks 166-193.
 - **Cache**: the pinned cache (OpenRS2 2772).
 
 ## Room

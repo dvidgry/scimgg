@@ -357,6 +357,13 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     }
   }
   const up = alive.filter(({ age }) => age >= 0);
+  const isMeleeFill = (nylo: PlannedNylo) =>
+    nylo.size === 1 &&
+    nyloStyleAtAge(nylo.styles, nylo.age + agent.cooldown) === 'melee' &&
+    !called.has(nylo.id) &&
+    !room.taken.has(nylo.id) &&
+    !isIgnored(nylo) &&
+    nylo.age < EXPLOSION_REMOVAL_AGE[nylo.size] - LEFTOVER_TICKS;
   for (const call of NYLOCAS_CALLS[agent.role]) {
     if (call.under !== undefined && up.length >= call.under) continue;
     const { special } = call;
@@ -370,6 +377,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
       const untouched = alive.filter((nylo) => matches(call, nylo) && !agent.spent.get(nylo.id));
       if (untouched.length < 2 || calls.some(({ targetId }) => untouched.some(({ id }) => id === targetId))) continue;
     }
+    if (call.withoutFill && up.some((nylo) => isMeleeFill(nylo) && !matches(call, nylo))) continue;
     let best: PlannedHit | null = null;
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
@@ -410,9 +418,10 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   const later = calls.find((candidate) => due !== null && candidate.targetId !== due.targetId) ?? null;
   if (due !== null && due.inTicks <= agent.cooldown) return { first: due, next: later };
 
-  const open = alive.filter(
-    (nylo) => nylo.age >= 0 && !isIgnored(nylo) && !called.has(nylo.id) && !calls.some((c) => c.targetId === nylo.id),
-  );
+  // Both of a pair wait for the swing that has both.
+  const isCalled = ({ id }: PlannedNylo) =>
+    calls.some((one) => one.targetId === id || (pairSlack.has(one.targetId) && one.npcIds.includes(id)));
+  const open = alive.filter((nylo) => nylo.age >= 0 && !isIgnored(nylo) && !called.has(nylo.id) && !isCalled(nylo));
   const pick = (from: readonly PlannedNylo[]): PlannedHit | null =>
     fillHits(from, agent.tile, agent.cooldown)[0]?.planned ?? null;
   /** Every hit worth making from `tile` once `cooldown` is up, the best first. */
