@@ -117,7 +117,7 @@ describe('Lobby exploration', () => {
     expect(screen.getByRole('dialog', { name: 'Explore encounters' })).toHaveClass('lobby-explore');
     expect(view()?.kinds).toEqual(['duke', 'leviathan', 'vardorvis']);
     expect(view()?.selectedKind).toBeUndefined();
-    expect(screen.getByText('1-3 of 10')).toBeInTheDocument();
+    expect(screen.getByText('1-3 of 11')).toBeInTheDocument();
     expect(screen.queryByText('Configure')).toBeNull();
     const duke = button('Duke Sucellus');
     expect(duke).toHaveTextContent(/Opening.*Vents.*Bile.*Orbs.*Enrage/);
@@ -245,7 +245,7 @@ describe('Lobby exploration', () => {
     expect(view()?.kinds).toEqual(['inferno', 'sol_heredit']);
     click('Next group');
     expect(view()?.kinds).toEqual(['great_olm', 'verzik']);
-    expect(screen.getByText('6-7 of 10')).toBeInTheDocument();
+    expect(screen.getByText('6-7 of 11')).toBeInTheDocument();
     click('Verzik Vitur');
     expect(view()?.kinds).toEqual(['verzik']);
     expect(button('Back to lobby')).toBeEnabled();
@@ -256,9 +256,13 @@ describe('Lobby exploration', () => {
     fireEvent.wheel(button('Verzik Vitur'), { deltaY: 100 });
     expect(view()?.kinds).toEqual(['yama_p3', 'bandos', 'zulrah']);
     expect(view()?.selectedKind).toBeUndefined();
+    // A fourth boss gets a view of his own, at the end.
+    click('Next group');
+    expect(view()?.kinds).toEqual(['doom']);
     expect(button('Next group')).toBeDisabled();
+    click('Previous group');
+    expect(view()?.kinds).toEqual(['yama_p3', 'bandos', 'zulrah']);
     click('General Graardor');
-    expect(button('Next group')).toBeDisabled();
     const finger = { pointerType: 'touch', pointerId: 5, isPrimary: true, clientX: 100, clientY: 200, button: 0 };
     const graardor = button('General Graardor');
     fireEvent.pointerDown(graardor, finger);

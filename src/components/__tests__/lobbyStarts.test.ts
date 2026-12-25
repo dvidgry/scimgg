@@ -378,9 +378,9 @@ describe('searchLobbyStarts', () => {
   it('puts names before starts, and starts before descriptions', () => {
     expect(find('sol')[0]).toBe('sol_heredit: Wave 12');
     expect(find('blood')).toEqual(['verzik', 'yama_p3: Bloodied Blows']);
-    expect(find('full')).toEqual(['vardorvis: Full', 'duke', 'leviathan']);
+    expect(find('full')).toEqual(['vardorvis: Full', 'duke', 'leviathan', 'doom']);
     // One letter could still become any start.
-    expect(find('v')).toEqual(['vardorvis', 'verzik', 'yama_p3', 'duke']);
+    expect(find('v')).toEqual(['vardorvis', 'verzik', 'doom', 'yama_p3', 'duke']);
   });
 
   it('drops a description matched by how a word begins once a name has every word in full', () => {

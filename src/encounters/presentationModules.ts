@@ -284,7 +284,7 @@ export const ENCOUNTER_PRESENTATION_MODULES: readonly EncounterPresentationModul
     kind: 'lobby',
     sceneBuilder: (opts) => createLobbySceneBuilder(opts),
     defaultCamera: (viewport) => {
-      // The gallery opens as near as all ten statues stand clear: below the top buttons, inside the sides, and
+      // The gallery opens as near as all the statues stand clear: below the top buttons, inside the sides, and
       // beside or below the minimap, which covers the top right corner of a full-size scene. Fixed draws its minimap
       // beside the scene. The view stops at the game's own widest lens; where that would cut the outer pair (Fixed
       // with its chat hidden), it looks down more steeply, which moves the camera away, but no more steeply than

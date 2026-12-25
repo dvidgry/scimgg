@@ -203,6 +203,7 @@ describe('applyLobbyBossTransforms', () => {
       'lobby-npc-9': { baseX: 18, baseZ: 44 },
       'lobby-npc-7': { baseX: -6, baseZ: 81 },
       'lobby-npc-3': { baseX: -22, baseZ: -40 },
+      'lobby-npc-10': { baseX: 27, baseZ: 38 },
     };
     expect(Object.keys(bases).sort()).toEqual(LOBBY_BOSS_NPCS.map((boss) => boss.actorId).sort());
     // Zuk, Duke, the Leviathan and Verzik are size 7, Graardor size 4, Vardorvis size 2, the rest (the Olm head NPC
@@ -371,7 +372,7 @@ describe('reflecting the statues', () => {
       signature: 0,
     }));
     const originals = [...own.values()].flat();
-    expect(reflections).toHaveLength(20);
+    expect(reflections).toHaveLength(22);
     for (const [i, reflection] of reflections.entries()) {
       const original = originals[i];
       expect(reflection).toMatchObject({
@@ -409,7 +410,7 @@ describe('reflecting the statues', () => {
       opacity: opacities[id] ?? 1,
       signature: 0,
     }));
-    expect(reflections).toHaveLength(14);
+    expect(reflections).toHaveLength(16);
     for (const id of [ZUK, DUKE, ZULRAH]) expect(reflections.some(({ meshId }) => meshId.includes(id))).toBe(false);
     const strengths = new Map(reflections.map((reflection) => [reflection.meshId, params(reflection)[1]]));
     const yama = strengths.get(`npc-${PRIMARY_NPC_ACTOR_ID}-opaque`)!;
@@ -1136,7 +1137,7 @@ describe.skipIf(skipWithoutRealCache('pinned'))('lobby statues posed from the pi
     { width: 844, height: 390, slack: 0 },
     // Fixed is at the game's widest lens already: Duke's flank may brush the edge as he breathes.
     { width: 512, height: 334, slack: 2 },
-  ])('shows all ten statues whole and apart on arrival at $width x $height', ({ slack, ...viewport }) => {
+  ])('shows every statue whole and apart on arrival at $width x $height', ({ slack, ...viewport }) => {
     const projection = arrivalProjection(viewport);
     const screenOutline = (pose: Pose, npcTypeId: number) =>
       convexHull(

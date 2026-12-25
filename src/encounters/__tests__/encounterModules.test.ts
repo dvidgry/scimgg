@@ -226,17 +226,15 @@ describe('encounter registration invariants', () => {
     );
   });
 
-  it('registers the Doom of Mokhaiotl as an unlisted beta encounter routed at /doom: delve 8 alone', () => {
+  it('registers the Doom of Mokhaiotl as a listed beta encounter routed at /doom: delve 8 alone', () => {
     expect(ENCOUNTER_CATALOG.find((entry) => entry.kind === 'doom')).toEqual({
       kind: 'doom',
       variantKinds: [],
       slug: 'doom',
       registered: true,
-      unlisted: true,
       replayVersion: 1,
     });
-    // Unlisted: its route works, but the picker, the search and the lobby do not offer it yet.
-    expect(isEncounterListed('doom')).toBe(false);
+    expect(isEncounterListed('doom')).toBe(true);
     expect(encounterRegistry.getDescriptor('doom')).toMatchObject({
       displayName: 'Doom of Mokhaiotl',
       mapSquare: { x: 55, y: 100 },
