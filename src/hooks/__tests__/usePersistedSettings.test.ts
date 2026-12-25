@@ -276,6 +276,8 @@ const MALFORMED_SETTINGS = {
   doomDelveLearnProgress: { boulders: { help: 'most', streak: 1 }, runs: 'recall', trees: { help: 'show', streak: 9 } },
   olmGuideEnabled: 'true',
   olmGuideAuto: 'true',
+  nylocasGuideEnabled: 'false',
+  nylocasGuideAuto: 'true',
   yamaGodflyGuideEnabled: 'true',
   yamaGodflyGuideAuto: 'true',
   yamaGodflyGuideGlyphic: 'true',

@@ -1,0 +1,33 @@
+.nylocas-status {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  color: var(--color-text-body);
+  font-family: "RuneScape Bold 12", sans-serif;
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+  user-select: none;
+}
+
+.nylocas-status__room {
+  font-family: "RuneScape Plain 12", sans-serif;
+}
+
+.nylocas-status__room--full {
+  color: var(--color-error);
+}
+
+.nylocas-status__now {
+  color: var(--color-success);
+}
+
+.nylocas-status__next {
+  color: var(--color-warning);
+}

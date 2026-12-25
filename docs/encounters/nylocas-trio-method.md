@@ -140,3 +140,26 @@ Ages count from the spawn tick, for a wave that did not stall. Read off frames, 
     splits of 20 and 21 are gone before the 28 check, which fits the ticks. For the 28 check, only 21 and older count
     as expiring; 22 is checked in slice 1.
 - Blert has the melee scythe both the 21 and 22 S doubles as an option; Menace keeps the 23 E prefire instead.
+
+## What the planner plays
+
+`src/encounters/nylocas/calls.ts` holds the calls above that name one wave Nylocas. The rest ("splits", "fill", "the
+newest") is the planner's: a free attack goes to the best Nylocas nobody else has, never to one about to expire, and
+never to a big before wave 20. The bots and the player's marks use the same planner.
+
+- An early call can be held for a later one. A call wanted at age 10 or more (13 E, the later bigs) is an appointment:
+  spare hits that would make the weapon late for it are not offered.
+- Changed after measuring whole rooms, where the written line made the room stall or left a hit nobody made:
+  - Melee 13 E big is scythed at age 22, as in both videos, before 15 W.
+  - Ranger blowpipes 14 E big from age 10, and the 18 bigs from age 14 (Blert's tick for 18 W).
+  - Mage's "15 S big" Ayak is left out.
+- Not called: Dinh's bulwark, which the simulator does not support. Menace uses it in bad rooms only.
+
+Measured over 40 seeds with bots in all three roles: every room clears, at tick 305 on average, with 4.6
+stalls. 23 rooms have none before wave 29, 9 have one, 6 have two and 2 have three, mostly at waves 16-17. The videos had 2-4 stalls.
+
+A player who clicks exactly what is marked, in the preset loadout without switching armour, six seeds for each role: every
+room clears at ticks 282-298 with 3-8 stalls, and 21-34 calls are hit for 0-4 missed (`followMarks.cache.test.ts`).
+
+The default loadouts are Menace's trio sets from their #inventories channel. What differs from the pictures, and why, is
+noted above `EQUIPMENT_PRESETS.nylocas` in `src/data/playerPresets.ts`.

@@ -1,0 +1,124 @@
+import type { NylocasLane } from '../../npcs/nylocas/constants';
+import type { WeaponKey } from './arsenal';
+import type { NylocasRole } from './controls';
+
+/** One line of docs/encounters/nylocas-trio-method.md: this role's hit on a wave Nylocas. */
+export interface NylocasCall {
+  readonly wave: number;
+  readonly lane: NylocasLane;
+  readonly size: 1 | 2;
+  readonly weapon: WeaponKey;
+  /** The least age, in ticks since it spawned, at which the hit is wanted. */
+  readonly from: number;
+  /** The most attacks to spend on it; absent, until it is dead. */
+  readonly hits?: number;
+  /** Made only with fewer than this many alive: it adds two splits, and a fuller room has no space for them. */
+  readonly under?: number;
+}
+
+const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W: 'west' };
+
+/**
+ * `wave lane size weapon`, in the order the method gives them, then `@n` for a least age, `xn` for a most number of
+ * attacks and `<n` for a room with fewer than n alive. Between two that are ready at once, the earlier line wins.
+ */
+function parseCalls(lines: string): readonly NylocasCall[] {
+  return lines
+    .trim()
+    .split('\n')
+    .flatMap((line) => line.split(','))
+    .map((text) => {
+      const [wave, lane, size, weapon, ...limits] = text.trim().split(' ');
+      const hits = limits.find((limit) => limit.startsWith('x'));
+      const under = limits.find((limit) => limit.startsWith('<'));
+      return {
+        wave: Number(wave),
+        lane: LANES[lane],
+        size: size === 'big' ? 2 : 1,
+        weapon: weapon as WeaponKey,
+        from: Number(limits.find((limit) => limit.startsWith('@'))?.slice(1) ?? 0),
+        ...(hits ? { hits: Number(hits.slice(1)) } : {}),
+        ...(under ? { under: Number(under.slice(1)) } : {}),
+      };
+    });
+}
+
+export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>> = {
+  melee: parseCalls(`
+    1 S small ayak, 1 E small sulphur x1
+    4 S big ayak
+    5 W big bow x1, 2 S small sulphur x1, 5 S small sulphur
+    6 E big scythe
+    7 E small sulphur
+    8 S small sulphur
+    9 W small sulphur
+    11 W big ayak x2
+    12 E small scythe, 12 S big scythe <7
+    13 S small sulphur
+    14 W small sulphur
+    13 E big scythe @24, 15 W small sulphur
+    19 W big ayak @2
+    20 E big scythe
+    21 S small scythe
+    22 S small pipe x1, 22 S small sulphur
+    23 E big ayak x1
+    24 E big scythe
+    24 W big scythe
+    25 W big scythe
+    26 S big scythe @10
+    29 S big scythe, 29 E small sulphur
+    30 S small sulphur`),
+  range: parseCalls(`
+    1 W small bow
+    2 E small bow
+    3 S small bow
+    4 W small pipe, 5 W big bow
+    6 S small chin, 7 S big bow
+    8 W big ayak
+    9 W big bow, 8 E small pipe
+    10 W small chin, 10 S small chin
+    11 W big ayak
+    12 W small scythe
+    13 W small pipe, 13 S small pipe
+    14 S small pipe, 14 E big pipe @15
+    15 W small pipe, 16 W small pipe
+    17 W big ayak
+    18 W big pipe @14, 18 S big bow @14, 18 E big bow @14
+    20 W big bow
+    21 E small chin
+    22 W big bow
+    23 S big bow, 23 W small pipe
+    24 W big bow
+    25 S big bow
+    27 S big bow
+    29 W small pipe
+    30 W big pipe, 30 S small chin
+    31 W small pipe, 31 S small chin`),
+  mage: parseCalls(`
+    1 S small ayak
+    3 E small ayak
+    4 S big ayak
+    5 E small ayak
+    6 W small ayak, 7 S big bow, 7 S small ayak
+    8 W big ayak
+    9 W big bow, 9 E small ayak
+    10 E big bow, 10 E small pipe
+    11 E small barrage, 11 S small barrage
+    13 W small ayak
+    14 W small ayak, 14 S small ayak
+    15 E small ayak
+    16 E small ayak
+    17 E big ayak, 17 W big ayak
+    19 E big ayak @2, 19 S big ayak
+    20 S big ayak x1, 20 S big bow
+    21 W small barrage
+    22 E big ayak
+    23 E big ayak, 23 S big ayak
+    24 S big ayak
+    25 E big ayak
+    26 W big ayak x1, 27 W big ayak, 26 W big ayak
+    27 E big ayak, 26 E big ayak
+    29 E small ayak
+    30 E big ayak
+    31 E small ayak`),
+};

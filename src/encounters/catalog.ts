@@ -83,6 +83,7 @@ export const VARDORVIS_KIND = 'vardorvis';
 export const BANDOS_KIND = 'bandos';
 export const WARDENS_KIND = 'wardens';
 export const DOOM_KIND = 'doom';
+export const NYLOCAS_KIND = 'nylocas';
 
 export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 2: the `set-opening-style` command (a recorded encounter command) was removed. 1 plays back only.
@@ -163,6 +164,8 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // Unlisted until the fight has been checked in-world.
   { kind: WARDENS_KIND, variantKinds: [], slug: 'wardens', registered: true, unlisted: true, replayVersion: 1 },
   { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 1 },
+  // Unlisted until the calls have been checked against live rooms.
+  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 1 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

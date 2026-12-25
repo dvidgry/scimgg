@@ -820,6 +820,7 @@ export interface GridProps {
   /** The part of the Doom fight being repeated. */
   doomDrill?: DelveDrill | null;
   showOlmGuide?: boolean;
+  showNylocasGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** The Animation Smoothing plugin is on. */
@@ -1619,6 +1620,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     doomLearn,
     doomDrill = null,
     showOlmGuide,
+    showNylocasGuide,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
     animationSmoothing = false,
@@ -3401,6 +3403,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         showDoomDelveGuide={showDoomDelveGuide}
                         doomLearn={doomLearn}
                         showOlmGuide={showOlmGuide}
+                        showNylocasGuide={showNylocasGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
                         topChromeRects={topChromeRects}
@@ -3487,6 +3490,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         showDoomDelveGuide={showDoomDelveGuide}
                         doomLearn={doomLearn}
                         showOlmGuide={showOlmGuide}
+                        showNylocasGuide={showNylocasGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
                         topChromeRects={topChromeRects}
@@ -3530,6 +3534,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                       viewSize={{ width: visibleSceneRect.width, height: visibleSceneRect.height }}
                       clearArea={encounterInterfaceClearArea}
                       models={interfaceModels}
+                      showGuide={showNylocasGuide}
                       style={{
                         ...renderStatusRect,
                         zIndex: ENCOUNTER_INTERFACE_Z,

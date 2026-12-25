@@ -27,6 +27,7 @@ export const REPLAY_PLUGIN_POLICY = {
   vardorvisAdditions: 'snapshot',
   // Planned from each recorded tick; whether to show it is the viewer's.
   olmGuide: 'viewer',
+  nylocasGuide: 'viewer',
   yamaGodflyGuide: 'viewer',
   // Any recorded Yama fight can be counted; whether to show it is the viewer's.
   yamaMeleeCounter: 'viewer',

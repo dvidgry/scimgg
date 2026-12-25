@@ -23,6 +23,7 @@ Sources:
 ## Room
 
 - Map square (51, 66), region 13122. Its terrain is in the pinned cache.
+- Floor, local tiles: x 26-37, y 19-30, less a 2 by 2 notch in each corner for a pillar (the cache's blocked tiles).
 - Three lanes: east, south, west. Four pillars (Supports).
 - Lane spawn tiles, world coordinates (Blert plugin, `SpawnType.java`):
 

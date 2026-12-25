@@ -740,6 +740,9 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=34,verzik=3': '14e2ad96',
     'engine=35,verzik=3': '14e2ad96',
   },
+  'nylocas/melee-opening': {
+    'engine=35,nylocas=1': '04c85b74',
+  },
   'wardens/enrage-first-row': {
     'engine=35,wardens=1': '0375c696',
   },

@@ -1626,6 +1626,34 @@ const SCENARIOS: readonly Scenario[] = [
       expect(dealtTo(run, DOOM_BOSS_ID).length, 'the Doom was attacked').toBeGreaterThan(0);
     },
   },
+  {
+    // The melee role from wave 1: both bots at work, and the player on the wave 2 south small.
+    id: 'nylocas/melee-opening',
+    kind: 'nylocas',
+    mechanics: { infiniteHealth: true },
+    seeds: { encounterSeed: 0x0b0b },
+    combatSeed: 21,
+    startPosition: [32, 25],
+    equipment: { weapon: GHRAZI_RAPIER },
+    ticks: 60,
+    script: { 21: { actions: [attack('nylo-4')] } },
+    verify: (run) => {
+      const snapshot = last(run).encounter;
+      if (snapshot.kind !== 'nylocas') throw new Error('Expected a Nylocas run');
+      expect(snapshot.state.wave).toBeGreaterThan(8);
+      expect(dealtTo(run, 'nylo-4').some(({ effectiveDamage }) => effectiveDamage > 0)).toBe(true);
+      for (const role of ['range', 'mage'] as const) {
+        expect(
+          run.states.some(
+            ({ encounter }) =>
+              encounter.kind === 'nylocas' &&
+              encounter.state.bots.some((bot) => bot.role === role && bot.attackedId !== null),
+          ),
+          `${role} attacked`,
+        ).toBe(true);
+      }
+    },
+  },
 ];
 
 let arena = getArenaConfig();

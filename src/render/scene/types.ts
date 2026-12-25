@@ -61,6 +61,7 @@ export interface SceneOptions {
   doomLearn?: DelveLearn | null;
   /** The Olm Guide plugin, on in a Great Olm fight. */
   showOlmGuide?: boolean;
+  showNylocasGuide?: boolean;
   /** The Yama Godfly Guide plugin, on in a Yama fight. */
   showYamaGodflyGuide?: boolean;
   /** The Yama Melee Counter plugin, on in a Yama fight. */
@@ -94,6 +95,14 @@ export interface ClickCue {
     | { readonly kind: 'npc'; readonly npcId: string };
   readonly ticks: number;
   /** What the click is for, in a word or three. Written on the first cue only: neighbouring ones would overlap. */
+  readonly label?: string;
+}
+
+/** How an encounter marks one NPC: an outline of its tiles, and for the one to attack its clickbox and a word over it. */
+export interface NpcMark {
+  readonly npcId: string;
+  readonly color: string;
+  readonly clickbox: boolean;
   readonly label?: string;
 }
 

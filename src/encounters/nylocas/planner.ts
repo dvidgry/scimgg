@@ -1,0 +1,359 @@
+import type { NpcActor } from '../../core/actors/NpcActor';
+import { isInAttackRange } from '../../core/combat/distance';
+import { chebyshevDistance } from '../../core/coordinates';
+import {
+  EXPLOSION_AGE,
+  EXPLOSION_REMOVAL_AGE,
+  LANE_SPAWNS,
+  type NylocasLane,
+  type NylocasStyle,
+} from '../../npcs/nylocas/constants';
+import { nyloStyleAtAge } from '../../npcs/nylocas/nylo';
+import type { Coordinate } from '../../types/simulation';
+import { killChance, NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
+import { NYLOCAS_CALLS, type NylocasCall } from './calls';
+import { isRoomFloor, NYLOCAS_ROOM } from './constants';
+import type { NylocasRole } from './controls';
+import { LAST_WAVE, NYLOCAS_WAVES, unstalledWaveTick } from './waves';
+
+/**
+ * Who hits what. The bots play this plan and the marks show it, so what the player copies is what a teammate would do.
+ * It is made again every tick from the room as it stands, so a miss moves it.
+ */
+
+export interface PlannedNylo {
+  readonly id: string;
+  readonly wave: number;
+  readonly lane: NylocasLane;
+  readonly size: 1 | 2;
+  readonly split: boolean;
+  readonly styles: readonly NylocasStyle[];
+  readonly aggressive: boolean;
+  /** Ticks since it spawned; negative for one still to come. */
+  readonly age: number;
+  /** Hitpoints left once every hit on its way has landed. */
+  readonly hp: number;
+  readonly position: Coordinate;
+}
+
+export interface PlanAgent {
+  readonly role: NylocasRole;
+  readonly tile: Coordinate;
+  /** Ticks until it can attack. */
+  readonly cooldown: number;
+  /** Attacks it has spent on each Nylocas, by id. */
+  readonly spent: ReadonlyMap<string, number>;
+  /** The ones it can no longer damage. */
+  readonly locked: ReadonlySet<string>;
+  /** The one it was going for, kept unless something is clearly better, so that the plan does not flicker. */
+  readonly keep: string | null;
+}
+
+export interface PlannedHit {
+  readonly targetId: string;
+  /** Every Nylocas of the weapon's style in its area. The target is first. */
+  readonly npcIds: readonly string[];
+  readonly weapon: WeaponKey;
+  /** Ticks until it can be made. */
+  readonly inTicks: number;
+  /** Where to stand for it. */
+  readonly tile: Coordinate;
+  readonly call: NylocasCall | null;
+}
+
+export interface Plan {
+  readonly first: PlannedHit | null;
+  /** The call after or behind it. */
+  readonly next: PlannedHit | null;
+}
+
+/*
+ * Policies of this planner, not of the method. They were chosen by playing whole rooms with three bots: these leave most
+ * seeds without a stall before wave 29.
+ */
+/** A call held to at least this age is worth waiting for. */
+const APPOINTMENT_AGE = 10;
+/** How late fill may make a call. */
+const LATE_TICKS = 1;
+/** How long a teammate's call keeps others off its Nylocas. */
+const MATE_CALL_AGE = 10;
+/** Ticks left at which one is not worth hitting. */
+const EXPIRY_TICKS = 8;
+/** Ticks from an attack to its target being gone, with some to spare: past that, one that expires is gone sooner. */
+const LEFTOVER_TICKS = 8;
+const RUN_TILES = 2;
+const HORIZON = 14;
+/** A call this old is over: whatever is left of it is fill. */
+const CALL_OVER_AGE = 34;
+
+export interface FloorStep {
+  readonly tile: Coordinate;
+  readonly steps: number;
+  readonly before: FloorStep | null;
+}
+
+/** Steps over the floor from `from` to every tile. */
+const floors = new Map<string, ReadonlyMap<string, FloorStep>>();
+export function floorSteps(from: Coordinate): ReadonlyMap<string, FloorStep> {
+  const known = floors.get(`${from}`);
+  if (known) return known;
+  const start: FloorStep = { tile: from, steps: 0, before: null };
+  const reached = new Map([[`${from}`, start]]);
+  const queue = [start];
+  for (const at of queue) {
+    const { tile, steps } = at;
+    for (const [dx, dy] of STEPS) {
+      const next: Coordinate = [tile[0] + dx, tile[1] + dy];
+      if (!isRoomFloor(next) || reached.has(`${next}`)) continue;
+      if (dx !== 0 && dy !== 0 && !(isRoomFloor([next[0], tile[1]]) && isRoomFloor([tile[0], next[1]]))) continue;
+      const entry: FloorStep = { tile: next, steps: steps + 1, before: at };
+      reached.set(`${next}`, entry);
+      queue.push(entry);
+    }
+  }
+  floors.set(`${from}`, reached);
+  return reached;
+}
+
+/** One tick's run from `from` toward `to`: the tiles stepped on, at most two. */
+export function runToward(from: Coordinate, to: Coordinate): Coordinate[] {
+  const path: Coordinate[] = [];
+  for (let at = floorSteps(from).get(`${to}`) ?? null; at?.before; at = at.before) path.unshift(at.tile);
+  return path.slice(0, RUN_TILES);
+}
+
+const STEPS: readonly Coordinate[] = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
+
+/** Where it will be in `ticks`: down its lane at a tile a tick, then taken to stay where it is. */
+export function positionIn(nylo: Pick<PlannedNylo, 'age' | 'lane' | 'position'>, ticks: number): Coordinate {
+  const [dx, dy] = LANE_SPAWNS[nylo.lane].step;
+  let [x, y] = nylo.position;
+  for (let step = 0; step < Math.min(ticks, ticks + nylo.age); step++) {
+    if (!(x > NYLOCAS_ROOM.maxX || x < NYLOCAS_ROOM.minX || y < NYLOCAS_ROOM.minY)) break;
+    x += dx;
+    y += dy;
+  }
+  return [x, y];
+}
+
+type Reach = { readonly inTicks: number; readonly tile: Coordinate };
+
+/**
+ * The first tick `weapon` can be used on `nylo`, in its own style and from a tile in range. A tick's run comes before
+ * its attack. One cannot be hit on the tick it spawns: nobody has seen it yet.
+ */
+function firstReach(
+  nylo: PlannedNylo,
+  weapon: WeaponKey,
+  floor: ReturnType<typeof floorSteps>,
+  earliest: number,
+): Reach | null {
+  const { style, range } = NYLOCAS_WEAPONS[weapon];
+  for (let inTicks = Math.max(0, earliest, 1 - nylo.age); inTicks <= HORIZON; inTicks++) {
+    const age = nylo.age + inTicks;
+    if (age >= EXPLOSION_AGE) return null;
+    if (nyloStyleAtAge(nylo.styles, age) !== style) continue;
+    const position = positionIn(nylo, inTicks);
+    for (const { tile, steps } of floor.values()) {
+      if (steps > (inTicks + 1) * RUN_TILES) break;
+      if (isInAttackRange(tile, position, nylo.size, range, true)) return { inTicks, tile };
+    }
+  }
+  return null;
+}
+
+const AREA_WEAPONS: ReadonlySet<WeaponKey> = new Set(['scythe', 'chin', 'barrage']);
+
+/** Tiles from `nylo`'s nearest tile. */
+export function footprintDistance(nylo: Pick<NpcActor, 'position' | 'size'>, [x, y]: Coordinate): number {
+  const dx = Math.max(nylo.position[0] - x, 0, x - (nylo.position[0] + nylo.size - 1));
+  const dy = Math.max(nylo.position[1] - y, 0, y - (nylo.position[1] + nylo.size - 1));
+  return Math.max(dx, dy);
+}
+
+/**
+ * What the weapon's area takes in: chinchompas and Barrage a 3 by 3 on the target's south-west tile, the Scythe up to
+ * three in an arc of three tiles in front of the attacker.
+ */
+export function areaTargets<Nylo extends Pick<PlannedNylo, 'id' | 'position' | 'size'>>(
+  weapon: WeaponKey,
+  target: Nylo,
+  attacker: Coordinate,
+  nylos: readonly Nylo[],
+): Nylo[] {
+  if (!AREA_WEAPONS.has(weapon)) return [target];
+  const others = nylos.filter((nylo) => nylo.id !== target.id);
+  if (weapon !== 'scythe') return [target, ...others.filter((nylo) => footprintDistance(nylo, target.position) <= 1)];
+  if (target.size > 1) return [target];
+  const [dx, dy] = [target.position[0] - attacker[0], target.position[1] - attacker[1]];
+  const arc: Coordinate[] =
+    dx !== 0
+      ? [-1, 0, 1].map((side) => [target.position[0], attacker[1] + side])
+      : [-1, 0, 1].map((side) => [attacker[0] + side, target.position[1]]);
+  if (dx === 0 && dy === 0) return [target];
+  return [target, ...others.filter((nylo) => arc.some((tile) => footprintDistance(nylo, tile) === 0))].slice(0, 3);
+}
+
+function matches(call: NylocasCall, nylo: Pick<PlannedNylo, 'wave' | 'lane' | 'size' | 'split'>): boolean {
+  return !nylo.split && nylo.wave === call.wave && nylo.lane === call.lane && nylo.size === call.size;
+}
+
+/** The next wave, as it will be if it spawns in `inTicks`. */
+export function comingWave(wave: number, inTicks: number): PlannedNylo[] {
+  return NYLOCAS_WAVES[wave - 1].map((nylo) => ({
+    ...nylo,
+    id: `coming-${wave}-${nylo.lane}-${nylo.slot}-${nylo.size}`,
+    wave,
+    split: false,
+    age: -inTicks,
+    hp: nylo.size * 8,
+    position: nylo.size === 2 ? LANE_SPAWNS[nylo.lane].big : LANE_SPAWNS[nylo.lane].small[nylo.slot],
+  }));
+}
+
+/** What each role reaches for while nothing is due: its own style first. */
+const FILL_ORDER: Readonly<Record<NylocasRole, readonly NylocasStyle[]>> = {
+  melee: ['melee', 'mage', 'range'],
+  range: ['range', 'mage', 'melee'],
+  mage: ['mage', 'range', 'melee'],
+};
+
+/** What each role fills with, by style. */
+const FILL_WEAPONS: Readonly<Record<NylocasRole, Readonly<Record<NylocasStyle, readonly WeaponKey[]>>>> = {
+  melee: { melee: ['sulphur', 'scythe'], mage: ['ayak'], range: ['pipe'] },
+  range: { range: ['pipe', 'chin'], mage: ['ayak'], melee: ['claws', 'scythe'] },
+  mage: { mage: ['ayak', 'barrage'], range: ['pipe'], melee: ['claws', 'scythe'] },
+};
+
+export interface PlanRoom {
+  /** Everything up and not yet dead, and the next wave if it is close (`comingWave`). */
+  readonly nylos: readonly PlannedNylo[];
+  /** Ones a teammate is about to hit: not to be filled on. */
+  readonly taken: ReadonlySet<string>;
+  /** The last wave spawned. */
+  readonly wave: number;
+}
+
+/** Whether it goes on its own soon enough that hitting it is wasted. */
+export function willExpire(nylo: Pick<PlannedNylo, 'age' | 'size' | 'wave' | 'split'>, wave: number): boolean {
+  const ticksLeft = EXPLOSION_REMOVAL_AGE[nylo.size] - nylo.age;
+  // The wave 28s are gone on tick 276, in time for a boss on 292, so they are not worth a hit once they are up.
+  if (wave >= 28) return nylo.wave <= 28;
+  // From wave 22 on only the wave 29 check is close: what is gone by then holds nothing up.
+  if (wave >= 22) return ticksLeft <= unstalledWaveTick(29) - unstalledWaveTick(wave);
+  return ticksLeft <= EXPIRY_TICKS;
+}
+
+/** Ticks until an attack at `to` can follow `hit`. */
+function freeAfter(hit: Pick<PlannedHit, 'weapon' | 'inTicks' | 'tile'>, to: Coordinate): number {
+  return (
+    hit.inTicks + Math.max(NYLOCAS_WEAPONS[hit.weapon].speed, Math.ceil(chebyshevDistance(hit.tile, to) / RUN_TILES))
+  );
+}
+
+export function planHits(agent: PlanAgent, room: PlanRoom): Plan {
+  const floor = floorSteps(agent.tile);
+  const alive = room.nylos.filter((nylo) => nylo.hp > 0 && !agent.locked.has(nylo.id));
+  const hit = (nylo: PlannedNylo, weapon: WeaponKey, reach: Reach, call: NylocasCall | null): PlannedHit => {
+    const { style } = NYLOCAS_WEAPONS[weapon];
+    const then = alive
+      .filter(
+        (other) => other.age + reach.inTicks >= 0 && nyloStyleAtAge(other.styles, other.age + reach.inTicks) === style,
+      )
+      .map((other) => ({ ...other, position: positionIn(other, reach.inTicks) }));
+    const target = then.find((other) => other.id === nylo.id) ?? nylo;
+    return {
+      targetId: nylo.id,
+      npcIds: areaTargets(weapon, target, reach.tile, then).map(({ id }) => id),
+      weapon,
+      ...reach,
+      call,
+    };
+  };
+
+  const calls: PlannedHit[] = [];
+  const called = new Set<string>();
+  for (const role of ['melee', 'range', 'mage'] as const) {
+    if (role === agent.role) continue;
+    for (const call of NYLOCAS_CALLS[role]) {
+      for (const nylo of alive) if (matches(call, nylo) && nylo.age < MATE_CALL_AGE) called.add(nylo.id);
+    }
+  }
+  const upNow = alive.filter(({ age }) => age >= 0).length;
+  for (const call of NYLOCAS_CALLS[agent.role]) {
+    if (call.under !== undefined && upNow >= call.under) continue;
+    let best: PlannedHit | null = null;
+    for (const nylo of alive) {
+      if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
+      if (call.hits !== undefined && (agent.spent.get(nylo.id) ?? 0) >= call.hits) continue;
+      const reach = firstReach(nylo, call.weapon, floor, Math.max(agent.cooldown, call.from - nylo.age));
+      if (reach && (!best || reach.inTicks < best.inTicks)) best = hit(nylo, call.weapon, reach, call);
+    }
+    if (best) calls.push(best);
+  }
+  calls.sort((a, b) => a.inTicks - b.inTicks);
+  // A call held for a set age is an appointment: nothing is started that would make it late.
+  const appointment = calls.find(({ call }) => call !== null && call.from >= APPOINTMENT_AGE);
+  const due =
+    calls[0] && appointment && freeAfter(calls[0], appointment.tile) > appointment.inTicks + LATE_TICKS
+      ? appointment
+      : (calls[0] ?? null);
+  const later = calls.find((candidate) => due !== null && candidate.targetId !== due.targetId) ?? null;
+  if (due !== null && due.inTicks <= agent.cooldown) return { first: due, next: later };
+
+  const open = alive.filter(
+    (nylo) => nylo.age >= 0 && !called.has(nylo.id) && !calls.some((c) => c.targetId === nylo.id),
+  );
+  const pick = (from: readonly PlannedNylo[]): PlannedHit | null =>
+    fillHits(from, agent.tile, agent.cooldown)[0]?.planned ?? null;
+  /** Every hit worth making from `tile` once `cooldown` is up, the best first. */
+  const fillHits = (from: readonly PlannedNylo[], tile: Coordinate, cooldown: number) => {
+    const hits: { planned: PlannedHit; score: number }[] = [];
+    const steps = floorSteps(tile);
+    for (const nylo of from) {
+      // Under the cap of 12 a big's two splits cost more room than it does: only the calls name the ones to kill.
+      if (nylo.size === 2 && room.wave < 20) continue;
+      for (const [preference, style] of FILL_ORDER[agent.role].entries()) {
+        if (!nylo.styles.includes(style)) continue;
+        for (const weapon of FILL_WEAPONS[agent.role][style]) {
+          const reach = firstReach(nylo, weapon, steps, cooldown);
+          if (!reach) continue;
+          if (due !== null && freeAfter({ weapon, ...reach }, due.tile) > due.inTicks + LATE_TICKS) continue;
+          const planned = hit(nylo, weapon, reach, null);
+          const kills = planned.npcIds.reduce((sum, id, place) => {
+            const other = from.find((one) => one.id === id);
+            return other ? sum + killChance(weapon, other.size, other.hp, place) : sum;
+          }, 0);
+          // A kill is worth half a tick, and another role's style over a tick until the cleanup. Newest first
+          // among equals, as the oldest are the nearest to going on their own.
+          const score =
+            kills * 1.5 -
+            (reach.inTicks - cooldown) * 3 -
+            NYLOCAS_WEAPONS[weapon].speed * 0.3 -
+            (room.wave === LAST_WAVE ? 0 : preference * 4) -
+            nylo.age * 0.05 +
+            (nylo.id === agent.keep ? 3 : 0);
+          hits.push({ planned, score });
+        }
+      }
+    }
+    return hits.sort((a, b) => b.score - a.score);
+  };
+  const wanted = open.filter((nylo) => !willExpire(nylo, room.wave));
+  const fill =
+    pick(wanted.filter((nylo) => !room.taken.has(nylo.id))) ??
+    // With room for 24, a teammate's target is better hit twice than nothing, and then what would expire.
+    (room.wave >= 20
+      ? (pick(wanted) ?? pick(open.filter((nylo) => nylo.age < EXPLOSION_REMOVAL_AGE[nylo.size] - LEFTOVER_TICKS)))
+      : null);
+  return fill ? { first: fill, next: due } : { first: due, next: later };
+}

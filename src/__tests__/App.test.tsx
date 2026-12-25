@@ -19,6 +19,7 @@ import { EQUIPMENT_PRESETS } from '../data/playerPresets';
 import { getPresetsForEncounter } from '../data/tilePackPresets';
 import { doomDelveInputs } from '../encounters/doom/delveAutoplay';
 import { olmGuideInputs } from '../encounters/greatOlm/olmGuideAutoplay';
+import { nylocasGuideInputs } from '../encounters/nylocas/nylocasAutoplay';
 import type { DevHarnessSource } from '../harness/devHarnessTypes';
 import { PANEL_FILTER_STORAGE_KEY } from '../hooks/panelFilterState';
 import { TILE_MARKER_DEFAULTS, TILE_MARKER_STORAGE_KEY } from '../hooks/tileMarkerState';
@@ -1724,6 +1725,14 @@ describe('App Yama plugins', () => {
     fireEvent.click(row.getByRole('button', { name: /Olm Guide/ }));
     fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
     expect(playing()?.enabled).toBe(false);
+  }, 30000);
+
+  it("plays the Nylocas Guide's inputs at the Nylocas once its auto mode is on", async () => {
+    localStorage.setItem('osrs-yama-settings', JSON.stringify({ nylocasGuideAuto: true }));
+    await enter('/nylocas');
+    const playing = guideAutoplay.mock.lastCall?.[0];
+    expect([arenaProps.current?.grid?.showNylocasGuide, playing?.enabled]).toEqual([true, true]);
+    expect(playing?.inputsFor).toBe(nylocasGuideInputs);
   }, 30000);
 
   it('guides and plays Glyphic Attenuation only with its option on', async () => {

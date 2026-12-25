@@ -100,6 +100,7 @@ import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
 import { encounterControlsForKind } from './encounters/modules';
+import { nylocasGuideCues, nylocasGuideInputs } from './encounters/nylocas/nylocasAutoplay';
 import { EncounterRunPrompt, encounterModifierPresentation } from './encounters/practiceChrome';
 import { encounterRegistry } from './encounters/registry';
 import { composeRouteQuery, encounterRouteMechanics, hasEncounterRouteQuery } from './encounters/routeQuery';
@@ -426,6 +427,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     doomDelveLearnProgress,
     olmGuideEnabled,
     olmGuideAuto,
+    nylocasGuideEnabled,
+    nylocasGuideAuto,
     yamaGodflyGuideEnabled,
     yamaGodflyGuideAuto,
     yamaGodflyGuideGlyphic,
@@ -2002,6 +2005,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
     (yamaGodflyGuideGlyphic || settledEncounterKind !== 'yama_p3_glyphic');
   const showOlmGuide = olmGuideEnabled && isEncounterPluginShown('olmGuide', settledEncounterKind);
+  const showNylocasGuide = nylocasGuideEnabled && isEncounterPluginShown('nylocasGuide', settledEncounterKind);
   const showDoomDelveGuide = doomDelveGuideEnabled && isEncounterPluginShown('doomDelveGuide', settledEncounterKind);
   // Stepping by hand, a click is also the step, so one would set off the next.
   const canAutoplay = clockAutoAdvances && !replay.replayMode && !tutorialMode && !training.active;
@@ -2009,6 +2013,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     canAutoplay &&
     ((showYamaGodflyGuide && yamaGodflyGuideAuto) ||
       (showOlmGuide && olmGuideAuto) ||
+      (showNylocasGuide && nylocasGuideAuto) ||
       (showDoomDelveGuide && doomDelveGuideAuto));
   const doomLearn = useDelveLearn({
     enabled: showDoomDelveGuide && doomDelveGuideLearn,
@@ -2043,7 +2048,13 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
   });
   useGuideAutoplay({
     enabled: isGuideAutoplaying,
-    inputsFor: showDoomDelveGuide ? doomDelveInputs : showOlmGuide ? olmGuideInputs : yamaGodflyInputs,
+    inputsFor: showDoomDelveGuide
+      ? doomDelveInputs
+      : showOlmGuide
+        ? olmGuideInputs
+        : showNylocasGuide
+          ? nylocasGuideInputs
+          : yamaGodflyInputs,
     engineRef,
     runAttempt,
     simulationState,
@@ -2060,7 +2071,9 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
         ? doomDelveCues(simulationState)
         : showOlmGuide
           ? shownOlmGuide(simulationState)?.cues
-          : yamaGodflyCues(simulationState);
+          : showNylocasGuide
+            ? nylocasGuideCues(simulationState)
+            : yamaGodflyCues(simulationState);
       const prayer = showDoomDelveGuide ? nextDelvePrayer(simulationState) : null;
       const target = nextGuideTarget(cues);
       ghostMouse.show(inputs, prayer !== null ? { type: 'protect', prayer } : target && { type: 'click', target });
@@ -3702,6 +3715,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             doomLearn={doomLearn}
                             doomDrill={doomDrill.drill}
                             showOlmGuide={showOlmGuide}
+                            showNylocasGuide={showNylocasGuide}
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
                               yamaMeleeCounterEnabled &&
@@ -4104,6 +4118,10 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onOlmGuideToggle={() => updateSetting('olmGuideEnabled', !olmGuideEnabled)}
             olmGuideAuto={olmGuideAuto}
             onOlmGuideAutoToggle={() => updateSetting('olmGuideAuto', !olmGuideAuto)}
+            nylocasGuideEnabled={nylocasGuideEnabled}
+            onNylocasGuideToggle={() => updateSetting('nylocasGuideEnabled', !nylocasGuideEnabled)}
+            nylocasGuideAuto={nylocasGuideAuto}
+            onNylocasGuideAutoToggle={() => updateSetting('nylocasGuideAuto', !nylocasGuideAuto)}
             yamaGodflyGuideEnabled={yamaGodflyGuideEnabled}
             onYamaGodflyGuideToggle={() => updateSetting('yamaGodflyGuideEnabled', !yamaGodflyGuideEnabled)}
             yamaGodflyGuideAuto={yamaGodflyGuideAuto}

@@ -541,6 +541,9 @@ export interface PersistedSettings {
   olmGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
   olmGuideAuto: boolean;
+  nylocasGuideEnabled: boolean;
+  /** The guide makes its own clicks. Acts only while the guide is on. */
+  nylocasGuideAuto: boolean;
   yamaGodflyGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
   yamaGodflyGuideAuto: boolean;
@@ -884,6 +887,9 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   doomDelveLearnProgress: NEW_DELVE_LEARN_PROGRESS,
   olmGuideEnabled: false,
   olmGuideAuto: false,
+  // The room is for practicing its calls.
+  nylocasGuideEnabled: true,
+  nylocasGuideAuto: false,
   yamaGodflyGuideEnabled: false,
   yamaGodflyGuideAuto: false,
   yamaGodflyGuideGlyphic: false,
@@ -1430,6 +1436,8 @@ const PersistedSettingsShape = {
   doomDelveLearnProgress: z.unknown().transform(parseDelveLearnProgress),
   olmGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled),
   olmGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto),
+  nylocasGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.nylocasGuideEnabled),
+  nylocasGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.nylocasGuideAuto),
   yamaGodflyGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled),
   yamaGodflyGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto),
   yamaGodflyGuideGlyphic: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideGlyphic),

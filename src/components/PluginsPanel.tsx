@@ -390,6 +390,10 @@ interface PluginsPanelProps {
   onOlmGuideToggle: () => void;
   olmGuideAuto: boolean;
   onOlmGuideAutoToggle: () => void;
+  nylocasGuideEnabled: boolean;
+  onNylocasGuideToggle: () => void;
+  nylocasGuideAuto: boolean;
+  onNylocasGuideAutoToggle: () => void;
   yamaGodflyGuideEnabled: boolean;
   onYamaGodflyGuideToggle: () => void;
   yamaGodflyGuideAuto: boolean;
@@ -1329,6 +1333,10 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onOlmGuideToggle,
   olmGuideAuto,
   onOlmGuideAutoToggle,
+  nylocasGuideEnabled,
+  onNylocasGuideToggle,
+  nylocasGuideAuto,
+  onNylocasGuideAutoToggle,
   yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle,
   yamaGodflyGuideAuto,
@@ -1406,6 +1414,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showTobMistakes = isEncounterPluginShown('tobMistakes', encounterKind);
   const showDoomDelveGuide = isEncounterPluginShown('doomDelveGuide', encounterKind);
   const showOlmGuide = isEncounterPluginShown('olmGuide', encounterKind);
+  const showNylocasGuide = isEncounterPluginShown('nylocasGuide', encounterKind);
   const showYamaGodflyGuide = isEncounterPluginShown('yamaGodflyGuide', encounterKind);
   const showYamaMeleeCounter = isEncounterPluginShown('yamaMeleeCounter', encounterKind);
   const hasEncounterPlugins =
@@ -1418,6 +1427,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showTobMistakes ||
     showDoomDelveGuide ||
     showOlmGuide ||
+    showNylocasGuide ||
     showYamaGodflyGuide ||
     showYamaMeleeCounter;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
@@ -1831,6 +1841,30 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   <OsrsCheckbox label="Auto mode" checked={olmGuideAuto} onChange={onOlmGuideAutoToggle} />
                 </SettingRow>
                 <p className="tick-metronome-hint">Plays the method for you. Use the Max (Shadow) loadout.</p>
+              </PluginRow>
+            )}
+
+            {showNylocasGuide && (
+              <PluginRow
+                label="Nylocas Guide"
+                pluginKey="nylocasGuide"
+                scope={ENCOUNTER_PLUGINS.nylocasGuide.label}
+                isOn={nylocasGuideEnabled}
+                onToggle={onNylocasGuideToggle}
+                expanded={expandedPlugins.nylocasGuide}
+                onToggleExpand={() => toggleExpand('nylocasGuide')}
+              >
+                <p className="tick-metronome-hint">
+                  Green is now, with the weapon to use. Yellow counts down to the next. Grey will expire: leave it.
+                </p>
+                <SettingRow
+                  isModified={nylocasGuideAuto}
+                  onReset={onNylocasGuideAutoToggle}
+                  searchId={pluginSearchId('nylocasGuide', 'Auto mode')}
+                >
+                  <OsrsCheckbox label="Auto mode" checked={nylocasGuideAuto} onChange={onNylocasGuideAutoToggle} />
+                </SettingRow>
+                <p className="tick-metronome-hint">Plays your role for you. Use the loadout for that role.</p>
               </PluginRow>
             )}
 

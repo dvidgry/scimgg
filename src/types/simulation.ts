@@ -88,6 +88,13 @@ export interface MechanicsConfig {
   wardensRaidLevel?: string;
   wardensInsanity?: boolean;
   wardensDehydration?: boolean;
+  /** The Nylocas: the player's role ('melee' | 'range' | 'mage'). */
+  nylocasRole?: string;
+  /** The Nylocas: the first wave to spawn, '1' to '31'. */
+  nylocasStartWave?: string;
+  /** The Nylocas: the marks on what to hit. */
+  /** The Nylocas: bots in the other two roles. */
+  nylocasBots?: boolean;
   /** Doom of Mokhaiotl: his attacks. Off, he stands idle. */
   doomAttacks?: boolean;
   /** Doom of Mokhaiotl: demonic larvae. Off, none drop. */
@@ -156,6 +163,7 @@ export const BOOLEAN_MECHANICS_KEYS = [
   'bandosSergeants',
   'wardensInsanity',
   'wardensDehydration',
+  'nylocasBots',
   'doomAttacks',
   'doomLarvae',
   'doomShieldTrueTile',
