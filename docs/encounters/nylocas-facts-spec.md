@@ -15,6 +15,9 @@ Sources:
   [Trio Waves](https://blert.io/guides/tob/nylocas/trio), articles read 2026-12-25. Blert's own code has no license and
   was not read. Its `robots.txt` closes `/api/` to automated clients, so no event data was fetched.
 - **Chart**: the spawn and natural stall chart in Menace's "Trio Melee DPS Nylo Waves" document, read by eye.
+- **V252** and **V255**: the melee example videos linked in Menace's melee-nylos channel,
+  [252](https://streamable.com/tho7z4) and [255](https://www.youtube.com/watch?v=hYPGhahAl0c). Single frames were read
+  at chosen ticks from the room timer in the picture; neither was watched through. Good to about a tick.
 - **Cache**: the pinned cache (OpenRS2 2772).
 
 ## Room
@@ -50,6 +53,10 @@ Sources:
   four kills the team. (Wiki)
 - From wave 16 some flicker: they change style after passing the lane's halfway point, hold it for 2 ticks, then take
   their final style (Blert guide). An attack made just before a change still counts (Wiki).
+- Counting the spawn tick as age 0, the middle style shows at ages 5 and 6 and the final style from age 7. V255: wave 22 S
+  smalls (first style at tick 180, middle at 181-182, final at 183) and wave 19 S and W bigs (middle at 145-146, final
+  at 147). V252 agrees for wave 22 at 180 and 183. The east lane was not checked.
+- Smalls and bigs reach the edge of the room at about age 10 (V255: waves 13, 24, 25).
 
 Removal, where t is the tick hitpoints reach 0 (Blert guide, Appendix C):
 
@@ -80,6 +87,16 @@ Removal, where t is the tick hitpoints reach 0 (Blert guide, Appendix C):
 
 The chart agrees on every gap but one: it draws 16 ticks after wave 9. 12 is right: with it wave 22 falls on tick 176,
 the 1:45.6 the Blert guide gives, and wave 20 on tick 152, the 1:31.2 of a recorded trio run without early stalls.
+
+Stalls in the videos, alive against the cap of 24, and what they lead to:
+
+| | V252 | V255 |
+| --- | --- | --- |
+| Stalls | 29 (25), 30 (24) | 29 (31, 30, 27, 25) |
+| Wave 31 | 2:26.4, tick 244 | 2:31.2, tick 252 |
+| Room clear | 2:42.6 | not read |
+
+Wave 31 falls on tick 236 plus 4 for each stall in both, as the table above predicts.
 
 ## Waves
 

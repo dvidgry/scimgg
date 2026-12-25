@@ -4,7 +4,7 @@ Boss: Theatre of Blood, Nylocas waves, Normal Mode, trio: one melee, one ranger,
 before wave 20 and a clean room after it, so that the last Nylocas die soon after wave 31.
 
 Source: the melee-nylos, range-nylos and mage-nylos channels of the Menace Discord (trio section) and the "Trio Melee
-DPS Nylo Waves" document they link, read 2026-12-25 and restated here. The videos they link were not watched. Waves
+DPS Nylo Waves" document they link, read 2026-12-25 and restated here. Two of the videos they link were read at chosen ticks (below). Waves
 and timings are in [nylocas-facts-spec.md](nylocas-facts-spec.md).
 
 **Not proven yet.** This says who hits what. It does not give tiles or exact ticks for most calls; those are to be
@@ -108,6 +108,23 @@ Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pi
 | 28-29 | Last mage bigs, good barrages, newest smalls. 29 E aggressive small inside the room |
 | 30-31 | Ayak 30 E big until dead, then the 31 E smalls |
 | Cleanup | 31s, then north to south. In a stack, pick the newer Nylocas from the right-click menu |
+
+## Melee timing in the example videos
+
+Ages count from the spawn tick, for a wave that did not stall. Read off frames, so about a tick either way.
+
+| Call | Tick (age) | Video |
+| --- | --- | --- |
+| Scythe 13 E big | 114 (22) | both |
+| Blowpipe the 22 S flicker | 181-182 (5-6): the only two ticks it is ranged | both |
+| Scythe 24 E big | 206 (10) | 255 |
+| Scythe 25 W big | 214 (10) | 255 |
+| Scythe 26 S big | 222-223 (10-11), with 28 spawning on 224 | both |
+
+- A big killed on entering a room without stalls is hit at about age 10. 13 E is the one that is held back.
+- 26 S is hit about as it enters. The 6-8 ticks of fill are counted from the 25 W scythe, not from its arrival.
+- The 255 player carries a Sanguinesti staff, not an Eye of Ayak. Its mage hits come at a different speed from the guide's.
+- Splits are named after the *next* wave to spawn, in the players' overlay as in the guides.
 
 ## Where the sources pull apart
 

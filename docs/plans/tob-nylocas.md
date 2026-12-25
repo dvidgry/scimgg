@@ -33,7 +33,7 @@ Evidence: [facts](../encounters/nylocas-facts-spec.md), [method](../encounters/n
 | # | Slice | Done when |
 | --- | --- | --- |
 | 1 | Room and waves, no bots | A test reproduces wave ticks, cap, stalls, flickers, expiry and split timing; paths match replays |
-| 2 | Melee calls and marks; ranger and mage bots | Bots plus a cue-following melee reach wave 28 without a stall in most seeds |
+| 2 | Melee calls and marks; ranger and mage bots | Bots plus a cue-following melee: no stall before wave 29 in most seeds, and 2-4 stalls in all, the pace of the 252 and 255 videos |
 | 3 | Ranger and mage as the player; melee bot | The same, for each role |
 | 4 | Results, start wave, three loadouts | Each preset passes the preset tests |
 
@@ -42,6 +42,6 @@ Menace calls it for bad rooms only; the guide will say "Dinh's here in game".
 
 ## Risks
 
-- Paths and flicker ticks come from replays read by eye. Several runs are compared before a tick is trusted.
+- Paths come from replays, and flicker ticks from videos, read by eye. Several runs are compared before a tick is trusted.
 - Three attackers and about 30 Nylocas are more than any current fight draws. Frame rate is measured in slice 1.
-- "Most seeds" in slice 2 gets a number once the bots play. Good human trios stall at 28-29 too.
+- "Most seeds" in slice 2 gets a number once the bots play.
