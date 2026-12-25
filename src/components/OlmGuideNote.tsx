@@ -6,45 +6,75 @@ import './OlmGuideNote.css';
 
 interface OlmGuideNoteProps {
   readonly state: SimulationState;
-  /** The part of the scene the sidebars leave visible, which the note centers on, in frame pixels. */
+  /** The part of the scene the sidebars leave visible, in frame pixels. */
   readonly scene: Rect;
-  /** The chrome at the scene's right the note keeps clear of: the minimap with its orbs, and Plugins. */
-  readonly chrome?: readonly Rect[];
 }
 
-/** The widest the note grows, and its gap from the chrome. */
-const NOTE_WIDTH = 320;
-const NOTE_GAP = 8;
+const NOTE_WIDTH = 264;
+const NOTE_LEFT = 5;
+/** Under the menu row, or in a scene too narrow for the boss health bar beside the note, under that too. */
+const NOTE_TOP = 46;
+const NOTE_TOP_UNDER_BAR = 96;
+const BAR_BESIDE_WIDTH = 900;
 
-/** Centered on the scene, or as near as the chrome beside it allows. */
-function noteLeft(scene: Rect, chrome: readonly Rect[]): number {
-  const centred = scene.x + scene.width / 2 - NOTE_WIDTH / 2;
-  const edges = chrome.filter(({ x, width }) => width > 0 && x > scene.x + scene.width / 2).map(({ x }) => x);
-  return Math.round(Math.max(scene.x, Math.min(centred, ...edges.map((x) => x - NOTE_GAP - NOTE_WIDTH))));
-}
+const CYCLE = ['A', 'N', 'A', 'S'] as const;
+
+const inTicks = (ticks: number) => `in ${ticks} ${ticks === 1 ? 'tick' : 'ticks'}`;
 
 /**
- * The Olm Guide's words, under the boss bar while the player is out of his cycle or a special is out: what
- * they can see, what to do about his next step, and when they are back. The clicks are in the scene.
+ * The Olm Guide's words, at the scene's left to leave his head in view: where he is in his cycle and how the player can tell, what to do
+ * about his next step and why, and once out of the loop when they are back. The clicks are in the scene.
  */
-export const OlmGuideNote: React.FC<OlmGuideNoteProps> = ({ state, scene, chrome = [] }) => {
-  const fix = shownOlmGuide(state)?.fix;
-  if (!fix) return null;
+export const OlmGuideNote: React.FC<OlmGuideNoteProps> = ({ state, scene }) => {
+  const plan = shownOlmGuide(state);
+  if (!plan || (!plan.cycle && !plan.fix)) return null;
+  const { cycle, fix } = plan;
   return (
-    <div className="olm-guide-note-anchor" style={{ left: noteLeft(scene, chrome), width: NOTE_WIDTH }}>
-      <div className="olm-guide-note" data-testid="olm-guide-note">
-        {fix.seen.map((line) => (
-          <span key={line} className="olm-guide-note__seen">
-            {line}
+    <div
+      className="olm-guide-note"
+      data-testid="olm-guide-note"
+      style={{
+        left: scene.x + NOTE_LEFT,
+        top: scene.y + (scene.width >= BAR_BESIDE_WIDTH ? NOTE_TOP : NOTE_TOP_UNDER_BAR),
+        width: NOTE_WIDTH,
+      }}
+    >
+      {cycle && (
+        <>
+          <span className="olm-guide-note__muted">
+            {cycle.phase}, {cycle.facing}
           </span>
-        ))}
-        <span className="olm-guide-note__now">{fix.now}</span>
-        {fix.back > 0 && (
-          <span className="olm-guide-note__back">
-            Back in the loop in {fix.back} {fix.back === 1 ? 'tick' : 'ticks'}
-          </span>
-        )}
-      </div>
+          <div className="olm-guide-note__cycle">
+            {CYCLE.map((letter, step) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: his four steps never change places.
+                key={step}
+                className="olm-guide-note__step"
+                aria-current={step === cycle.step ? 'step' : undefined}
+              >
+                {letter}
+              </span>
+            ))}
+            <span className="olm-guide-note__due">
+              {cycle.due} {inTicks(cycle.ticks)}
+            </span>
+          </div>
+          <span className="olm-guide-note__seen">{cycle.tell}</span>
+        </>
+      )}
+      {fix?.seen.map((line) => (
+        <span key={line} className="olm-guide-note__alert">
+          {line}
+        </span>
+      ))}
+      {cycle && (
+        <>
+          <span className="olm-guide-note__now">{cycle.action}</span>
+          <span className="olm-guide-note__muted">{cycle.why}</span>
+        </>
+      )}
+      {fix?.now && <span className="olm-guide-note__now">{fix.now}</span>}
+      {fix && fix.back > 0 && <span className="olm-guide-note__muted">Back in the loop {inTicks(fix.back)}</span>}
     </div>
   );
 };

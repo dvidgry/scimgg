@@ -11,7 +11,7 @@ import { createDefaultStats, RUN_ENERGY_MAX } from '../../../types/playerState';
 import { type Coordinate, type MechanicsConfig, PrayerType, type SimulationState } from '../../../types/simulation';
 import { createSimulationEngineForNewRun, createSimulationEngineFromRunConfig } from '../../simulationEngineFactory';
 import { GREAT_OLM_KIND, OLM_CLAW_SPECIAL_EVENT, OLM_CYCLE_STEP, type OlmSide } from '../constants';
-import type { OlmGuidePlan } from '../guidePlan';
+import type { OlmCyclePlace, OlmGuidePlan } from '../guidePlan';
 import { olmGuide, shownOlmGuide } from '../olmGuide';
 import { olmGuideInputs } from '../olmGuideAutoplay';
 import { olmScytheGuide } from '../scytheGuide';
@@ -219,23 +219,58 @@ describe('Olm Guide', () => {
     expect([...used].sort()).toEqual(preset?.markers.map(({ x, y }) => `${x},${y}`).sort());
   });
 
-  it.runIf(available)('says what he will do next, and what the click does about it', () => {
-    const seen = new Set<string>();
+  it.runIf(available).each([
+    { hand: 'Melee Hand', gear: 'scythe', guide: olmScytheGuide, mechanics: {} },
+    {
+      hand: 'Mage Hand',
+      gear: 'shadow',
+      guide: olmShadowGuide,
+      mechanics: { olmStartPhase: '2', olmMageHandDead: false },
+    },
+  ] as const)('on the $gear: says where he is in A N A S, how it shows, and what his next step brings', (method) => {
+    const answers = new Set<string>();
+    const tells = new Set<string>();
     for (const olmSide of WALLS) {
       for (let seed = 1; seed <= 4; seed++) {
-        const engine = startFight(seed, { olmSide, olmElement: 'crystal' });
-        const run = follow(engine, 240, (tick) => (tick * 7 + seed) % 9 === 0);
-        for (const { plan } of run) for (const line of plan.fix ? [...plan.fix.seen, plan.fix.now] : []) seen.add(line);
+        const engine = startFight(seed, { olmSide, olmElement: 'crystal', ...method.mechanics }, method.gear);
+        const run = follow(engine, 240, (tick) => (tick + seed * 5) % 23 < 4, method.guide);
+        // The ticks he takes a step on.
+        const steps = run.filter(({ plan }) => plan.cycle?.ticks === 1);
+        steps.forEach(({ plan, tick, headAttack, special }, index) => {
+          const { step, due, tell, action } = plan.cycle as OlmCyclePlace;
+          const label = `${olmSide} seed ${seed} tick ${tick}: ${due}, ${action}`;
+          answers.add(action);
+          tells.add(tell);
+          expect(special, label).toBe(action.startsWith('Too late'));
+          if (headAttack) expect(due, label).toMatch(/attack|A$/);
+          if (action.startsWith('Stay')) expect(headAttack, label).toBe(true);
+          if (action.startsWith('Be out') || action.startsWith('Keep')) expect(headAttack, label).toBe(false);
+
+          const last = steps[index - 1];
+          if (!last) return;
+          expect(step, label).toBe(((last.plan.cycle?.step ?? 0) + 1) % 4);
+          if (tell.startsWith('He attacked')) expect(last.headAttack, label).toBe(true);
+          if (tell.startsWith('He turned')) expect(last.headAttack, label).toBe(false);
+          expect(/Owed|\+/.test(due), label).toBe(tell.startsWith('He turned'));
+          const sinceS = /(\d) steps? after/.exec(tell)?.[1];
+          if (sinceS) expect(Number(sinceS), label).toBe(step);
+        });
       }
     }
-    expect([...seen]).toEqual(
-      expect.arrayContaining([
-        'He faces the middle',
-        'He faces the Melee Hand',
-        'Get out of his sight to skip the special',
-        'Take his next attack and keep hitting',
-      ]),
-    );
+    expect([...answers].sort()).toEqual([
+      'Be out of his sight before it',
+      'Keep hitting',
+      'Stay in his sight and take it',
+      'Too late to hide: answer it',
+    ]);
+    expect(tells.size).toBe(5);
+  });
+
+  it.runIf(available)('names the phase and which way he faces', () => {
+    const place = olmGuide(startFight(1, { olmStartPhase: '2', olmElement: 'flame' }).getState())?.cycle;
+    expect(place).toMatchObject({ phase: 'Phase 2, Flame', facing: 'facing the middle' });
+    const last = olmGuide(startFight(1, { olmStartPhase: '3' }).getState())?.cycle;
+    expect(last?.phase).toBe('Phase 3, all elements');
   });
 
   it.runIf(available)('holds its cue still once clicked, until the tick acts on it', () => {

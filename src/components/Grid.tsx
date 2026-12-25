@@ -3590,9 +3590,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                       </WorkspacePortal>
                     )}
                     <HintBar insets={effectiveViewportInsets} />
-                    {showOlmGuide && (
-                      <OlmGuideNote state={simulationState} scene={visibleSceneRect} chrome={bossBarChrome} />
-                    )}
+                    {showOlmGuide && <OlmGuideNote state={simulationState} scene={visibleSceneRect} />}
                     <TileMarkerColorPicker
                       isOpen={colorPickerState !== null}
                       anchor={colorPickerState?.anchor ?? null}
