@@ -18,17 +18,128 @@ export interface NylocasCall {
   readonly gate?: number;
   /** Menace's count for 11 W big: this wave's splits still up decide how often to hit it (`hitsBeside`). */
   readonly beside?: number;
-  /** Made only where the special's area takes in at least this many it can hurt. */
-  readonly crowd?: number;
+  /** Dinh's special, for one of the rooms the guide has it for. */
+  readonly special?: SpecialRule;
   /** Made only with fewer than this many alive: it adds two splits, and a fuller room has no space for them. */
   readonly under?: number;
+}
+
+/** One the special's rules look at: alive, as it will be when the plan is made. */
+export interface SpecialNylo {
+  readonly wave: number;
+  readonly lane: NylocasLane;
+  readonly size: 1 | 2;
+  readonly split: boolean;
+  readonly styles: readonly NylocasStyle[];
+}
+
+export interface SpecialRoom {
+  readonly up: readonly SpecialNylo[];
+  /** The last wave spawned. */
+  readonly wave: number;
+  /** The waves held up so far, once for each stall. */
+  readonly stalls: readonly number[];
+}
+
+/** A room Menace's melee guide has Dinh's special for, and how it is placed. */
+export interface SpecialRule {
+  /** In a few words, for the player. */
+  readonly why: string;
+  readonly when: (room: SpecialRoom) => boolean;
+  /** How many melees it must hit, its target included. */
+  readonly least: number;
+  /** The energy to have before it. */
+  readonly energy: number;
+  /** A big to stand too far from to hit. */
+  readonly spares?: { readonly wave: number; readonly lane: NylocasLane };
+}
+
+/** With fewer up the scythe goes on 12 S big: its two splits fit. */
+const BEHIND_FROM = 7;
+/** "A good team can consistently make it through transition with all bigs dead and only 4-8 splits in the room." */
+const GOOD_TRANSITION_UP = 8;
+
+const isBadTransition = ({ up }: SpecialRoom) => {
+  // Those from before 20 came in: a split of that number was up by then.
+  const old = up.filter(({ wave, split }) => wave < 20 || (split && wave === 20));
+  return old.length > GOOD_TRANSITION_UP || old.some(({ wave, size }) => size === 2 && wave >= 18);
+};
+
+/**
+ * "DINHS EXAMPLES" of Menace's melee guide. Before the cap there is one only, on full energy: it is back for the boss
+ * ("costs 0 spec"). Each stands before the scythe on the same big, which it takes the place of.
+ */
+const DINHS_CALLS: readonly NylocasCall[] = [
+  {
+    // "Wave 12 Dinhs on Wave 13 if behind and 4 melees in room", "use dinhs on the wave 12 big, not the wave 13 big":
+    // "popping both the 12/13 big same tick can cause wave 14-16 stalls".
+    ...bash(12, 'south', 2, 10),
+    special: {
+      why: 'behind, 4 melees',
+      when: ({ wave, up }) => wave >= 13 && up.length >= BEHIND_FROM,
+      least: 4,
+      energy: 100,
+      spares: { wave: 13, lane: 'east' },
+    },
+  },
+  {
+    // "Wave 13 Dinhs on Wave 15 if behind and 12 splits melee/melee". Nothing else from the south splits into 13-15.
+    ...bash(13, 'east', 2, 22),
+    special: {
+      why: 'both 12 splits melee',
+      when: ({ wave, up }) =>
+        wave >= 15 &&
+        up
+          .filter((nylo) => nylo.split && nylo.lane === 'south' && nylo.wave <= 15 && nylo.wave >= 13)
+          .filter(({ styles: [style] }) => style === 'melee').length === 2,
+      least: 3,
+      energy: 100,
+    },
+  },
+  // "Dinhs wave 21 or wave 22 (1 tick after they enter the room) if you had a bad transition (VERY RARE)".
+  ...([21, 22] as const).map(
+    (wave): NylocasCall => ({
+      ...bash(wave, 'south', 1, 9),
+      special: { why: 'bad transition', when: isBadTransition, least: 4, energy: 50 },
+    }),
+  ),
+  {
+    // "to fix bad room if bigs didn't die". 24 W alone is no bad room: "Scythe the west 24 big if it lived".
+    ...bash(25, 'west', 2, 8),
+    special: {
+      why: "bigs didn't die",
+      when: ({ up }) =>
+        up.some(
+          ({ wave, lane, size, styles }) =>
+            size === 2 && wave >= 20 && wave < 25 && !(wave === 24 && lane === 'west') && styles.at(-1) === 'melee',
+        ),
+      least: 4,
+      energy: 50,
+    },
+  },
+  {
+    // "force 1-2 stall 29 for better cleanup", "Even if it will only kill 3 splits": the big and three.
+    ...bash(26, 'south', 2, 10),
+    special: { why: 'fewer 29 stalls', when: () => true, least: 4, energy: 50 },
+  },
+  {
+    // "Wave 29 Dinhs (252 dim only)"
+    ...bash(29, 'south', 2, 0),
+    // A 252 is on while nothing up to 29 has stalled. The check for 30 mostly has by the time the big is in.
+    special: { why: '252 pace', when: ({ stalls }) => stalls.every((wave) => wave > 29), least: 4, energy: 50 },
+  },
+];
+
+function bash(wave: number, lane: NylocasLane, size: 1 | 2, from: number): NylocasCall {
+  return { wave, lane, size, weapon: 'bulwark', from, hits: 1 };
 }
 
 const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W: 'west' };
 
 /**
  * `wave lane size weapon`, in the order the method gives them, then `@n` for a least age, `xn` for a most number of
- * attacks, `<n` for a room with fewer than n alive, `~n` to count wave n's splits, `+n` for a special that takes in n, `!` for a prefire and `gn` to stand n tiles in from the gate. Between two that are ready at once, the earlier line wins.
+ * attacks, `<n` for a room with fewer than n alive, `~n` to count wave n's splits, `!` for a prefire and `gn` to stand
+ * n tiles in from the gate. Between two that are ready at once, the earlier line wins.
  */
 function parseCalls(lines: string): readonly NylocasCall[] {
   return lines
@@ -40,7 +151,6 @@ function parseCalls(lines: string): readonly NylocasCall[] {
       const hits = limits.find((limit) => limit.startsWith('x'));
       const gate = limits.find((limit) => limit.startsWith('g'));
       const under = limits.find((limit) => limit.startsWith('<'));
-      const crowd = limits.find((limit) => limit.startsWith('+'));
       const beside = limits.find((limit) => limit.startsWith('~'));
       return {
         wave: Number(wave),
@@ -50,7 +160,6 @@ function parseCalls(lines: string): readonly NylocasCall[] {
         from: Number(limits.find((limit) => limit.startsWith('@'))?.slice(1) ?? 0),
         ...(hits ? { hits: Number(hits.slice(1)) } : {}),
         ...(under ? { under: Number(under.slice(1)) } : {}),
-        ...(crowd ? { crowd: Number(crowd.slice(1)) } : {}),
         ...(beside ? { beside: Number(beside.slice(1)) } : {}),
         ...(limits.includes('!') ? { prefire: true as const } : {}),
         ...(gate ? { gate: Number(gate.slice(1)) } : {}),
@@ -59,7 +168,9 @@ function parseCalls(lines: string): readonly NylocasCall[] {
 }
 
 export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>> = {
-  melee: parseCalls(`
+  melee: [
+    ...DINHS_CALLS,
+    ...parseCalls(`
     1 S small ayak, 1 E small sulphur x1
     4 S big ayak ! g0
     5 W big bow x1 ! g0, 2 S small sulphur x1, 5 S small sulphur
@@ -80,9 +191,10 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     24 E big scythe !
     24 W big scythe
     25 W big scythe
-    26 S big bulwark x1 +4, 26 S big scythe @10
-    29 S big bulwark x1 +4, 29 S big scythe !, 29 E small sulphur
+    26 S big scythe @10
+    29 S big scythe !, 29 E small sulphur
     30 S small sulphur`),
+  ],
   range: parseCalls(`
     1 W small bow
     2 E small bow

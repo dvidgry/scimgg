@@ -35,6 +35,8 @@ export interface NylocasNextCall {
   readonly targets: number;
   /** One of the method's calls, rather than fill. */
   readonly called: boolean;
+  /** What in the room calls for the special. */
+  readonly why?: string;
   /** Where to be for it. */
   readonly stand: Coordinate;
 }

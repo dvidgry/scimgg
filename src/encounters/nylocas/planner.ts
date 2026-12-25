@@ -271,6 +271,8 @@ export interface PlanRoom {
   readonly taken: ReadonlySet<string>;
   /** The last wave spawned. */
   readonly wave: number;
+  /** The waves held up so far, once for each stall. */
+  readonly stalls: readonly number[];
 }
 
 /** Whether it goes on its own soon enough that hitting it is wasted. */
@@ -328,10 +330,11 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
       for (const nylo of alive) if (matches(call, nylo) && nylo.age < MATE_CALL_AGE) called.add(nylo.id);
     }
   }
-  const upNow = alive.filter(({ age }) => age >= 0).length;
+  const up = alive.filter(({ age }) => age >= 0);
   for (const call of NYLOCAS_CALLS[agent.role]) {
-    if (call.under !== undefined && upNow >= call.under) continue;
-    if (agent.specialEnergy < (NYLOCAS_WEAPONS[call.weapon].specialEnergy ?? 0)) continue;
+    if (call.under !== undefined && up.length >= call.under) continue;
+    const { special } = call;
+    if (special && (agent.specialEnergy < special.energy || !special.when({ ...room, up }))) continue;
     const beside = call.beside;
     const most =
       beside === undefined ? call.hits : hitsBeside(alive.filter(({ split, wave }) => split && wave === beside).length);
@@ -339,11 +342,16 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
       // The special goes in place of the call it stands before.
-      if (calls.some((one) => one.call?.crowd !== undefined && one.targetId === nylo.id)) continue;
+      if (calls.some((one) => one.call?.special && one.targetId === nylo.id)) continue;
       if (most !== undefined && (agent.spent.get(nylo.id) ?? 0) >= most) continue;
       const earliest = Math.max(agent.cooldown, call.from - nylo.age);
-      const takenIn = (reach: Reach) => hit(nylo, call.weapon, reach, call).npcIds.length;
-      const crowd = call.crowd === undefined ? undefined : { least: call.crowd, takenIn };
+      const takenIn = (reach: Reach) => {
+        const ids = hit(nylo, call.weapon, reach, call).npcIds;
+        const isSpared = ({ id, split, wave, lane, size }: PlannedNylo) =>
+          size === 2 && !split && wave === special?.spares?.wave && lane === special.spares.lane && ids.includes(id);
+        return alive.some(isSpared) ? 0 : ids.length;
+      };
+      const crowd = special && { least: special.least, takenIn };
       const reach = firstReach(nylo, call.weapon, floor, earliest, call.gate, crowd);
       if (!reach) continue;
       if (!best || reach.inTicks < best.inTicks) best = hit(nylo, call.weapon, reach, call);

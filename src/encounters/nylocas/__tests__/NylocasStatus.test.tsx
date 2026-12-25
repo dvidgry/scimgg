@@ -41,6 +41,11 @@ function show(state: NylocasPublicState, showGuide = true) {
 }
 
 describe("the Nylocas' call panel", () => {
+  it("gives the reason for Dinh's special", () => {
+    show({ ...room, now: { ...call, weapon: 'bulwark', lane: 'south', size: 2, targets: 4, why: 'behind, 4 melees' } });
+    expect(screen.getByText("DINH'S SPEC 12 south big x4 (behind, 4 melees) NOW")).toBeTruthy();
+  });
+
   it('says the room, the hit now and the one after it', () => {
     show(room);
     expect(screen.getByText('Wave 12 · 12/12 up · next in 3 · 1 stall').className).toContain('--full');

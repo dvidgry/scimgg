@@ -65,27 +65,27 @@ Under 7%, so not certain: 9 W big, 10 S and 12 W doubles, 14 E big killed too ea
 ## After wave 20: what loses the 255
 
 Stalls at waves 29 and 30 are normal, and both example videos have them. What counts is when wave 31 comes in. Over 2160
-auto mode rooms, 720 a role, with Dinh's special:
+auto mode rooms, 720 a role, with Dinh's special by the guide's conditions:
 
 | Wave 31 in on tick | Stalls so far | Rooms with the boss at 2:55.2 |
 | --- | --- | --- |
-| 244 or sooner | 2 or fewer | 97% |
-| 248 | 3 | 85% |
-| 252 | 4 | 66% |
-| 256 | 5 | 32% |
+| 244 or sooner | 2 or fewer | 98% |
+| 248 | 3 | 90% |
+| 252 | 4 | 72% |
+| 256 | 5 | 33% |
 | 260 or later | 6 or more | None |
 
-**One stall by wave 28 nearly always loses the 255.** 189 of the 2160 rooms had one, and 11 of them still made it, each on the
+**One stall by wave 28 nearly always loses the 255.** 152 of the 2160 rooms had one, and 3 of them still made it, each on the
 last tick that counts. The reason is the wave 28 smalls: they go by themselves 52 ticks after they spawn, which is in time only
 if 28 was not late. Menace gives the same: "1 stall precap = 257 boss spawn at best". The rooms that missed:
 
 | | Melee | Ranger | Mage |
 | --- | --- | --- | --- |
-| Rooms that missed 2:55.2, of 720 | 124 | 75 | 120 |
-| A stall by wave 20 | 40% | 60% | 47% |
-| A first stall at 21-28 | 10% | 7% | 9% |
-| Wave 31 in on 256 or later, no stall before 29 | 9% | 1% | 8% |
-| Wave 31 in on time, then a slow cleanup | 42% | 32% | 36% |
+| Rooms that missed 2:55.2, of 720 | 110 | 69 | 116 |
+| A stall by wave 20 | 38% | 54% | 37% |
+| A first stall at 21-28 | 13% | 4% | 9% |
+| Wave 31 in on 256 or later, no stall before 29 | 13% | 10% | 22% |
+| Wave 31 in on time, then a slow cleanup | 36% | 32% | 33% |
 
 So with the special clearing waves 26-29, what is left to work on is a clean room up to wave 20, then the cleanup.
 
@@ -93,7 +93,7 @@ So with the special clearing waves 26-29, what is left to work on is a clean roo
 4-5 from the 26 and 27 bigs, 3-4 numbered 28, and 4-6 from the bigs that just died. The splits are the part a team can change.
 
 Bots again, 540 rooms a line, one mistake each, on the earlier planner without Dinh's special. With none, **73%** made 2:55.2
-(93% now), so it is the order of the lines that counts. Between about 68% and 78% was luck.
+(90% now), so it is the order of the lines that counts. Between about 68% and 78% was luck.
 
 | Role | Mistake | Rooms at 2:55.2 |
 | --- | --- | --- |

@@ -134,6 +134,7 @@ function describeHit(planned: Plan['first'], nylos: readonly PlannedNylo[]): Nyl
     flicker: new Set(styles).size > 1,
     targets: planned.npcIds.length,
     called: planned.call !== null,
+    ...(planned.call?.special ? { why: planned.call.special.why } : {}),
     stand: planned.tile,
   };
 }
@@ -548,7 +549,7 @@ export class NylocasEncounter implements Encounter {
           keep: state.goal?.targetId ?? null,
           specialEnergy: state.specialAttack.energy,
         },
-        { nylos, taken, wave: this.clock.wave },
+        { nylos, taken, wave: this.clock.wave, stalls: this.clock.stalls.map(({ wave }) => wave) },
       );
       state.specialAttack = tickSpecialAttack(state.specialAttack);
       state.goal = first;
@@ -700,6 +701,7 @@ export class NylocasEncounter implements Encounter {
         nylos,
         taken: new Set(this.bots(ctx).flatMap((bot) => bot.state.goal?.npcIds ?? [])),
         wave: this.clock.wave,
+        stalls: this.clock.stalls.map(({ wave }) => wave),
       },
     );
   }
@@ -749,7 +751,8 @@ export class NylocasEncounter implements Encounter {
     if (nylo.state.split) return null;
     return (
       NYLOCAS_CALLS[this.role].find(
-        (call) => call.wave === nylo.state.wave && call.lane === nylo.state.lane && call.size === nylo.size,
+        (call) =>
+          !call.special && call.wave === nylo.state.wave && call.lane === nylo.state.lane && call.size === nylo.size,
       ) ?? null
     );
   }

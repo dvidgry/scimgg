@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { NylocasStyle } from '../../../npcs/nylocas/constants';
+import type { NylocasLane, NylocasStyle } from '../../../npcs/nylocas/constants';
 import type { Coordinate } from '../../../types/simulation';
 import { NYLOCAS_WEAPONS } from '../arsenal';
 import { NYLOCAS_CALLS } from '../calls';
 import { NYLOCAS_ROLES, type NylocasRole } from '../controls';
-import { areaTargets, comingWave, type PlannedNylo, planHits, willExpire } from '../planner';
+import { areaTargets, comingWave, footprintDistance, type PlannedNylo, planHits, willExpire } from '../planner';
 import { NYLOCAS_WAVES } from '../waves';
 
 const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<PlannedNylo> = {}): PlannedNylo => ({
@@ -31,6 +31,7 @@ const plan = (
     tile?: Coordinate;
     spent?: ReadonlyMap<string, number>;
     specialEnergy?: number;
+    stalls?: readonly number[];
   } = {},
 ) =>
   planHits(
@@ -43,7 +44,7 @@ const plan = (
       keep: null,
       specialEnergy: rest.specialEnergy ?? 0,
     },
-    { nylos, taken: new Set(rest.taken), wave: rest.wave ?? 10 },
+    { nylos, taken: new Set(rest.taken), wave: rest.wave ?? 10, stalls: rest.stalls ?? [] },
   );
 
 describe("the method's calls", () => {
@@ -147,6 +148,89 @@ describe('the plan', () => {
     });
     expect(first([...near(2, ['melee']), ...near(4, ['mage'])], 50)).toMatchObject({ weapon: 'scythe' });
     expect(first(near(3, ['melee']), 49)).toMatchObject({ weapon: 'scythe' });
+  });
+
+  describe("Dinh's special, by the rooms the guide has it for", () => {
+    const some = (count: number, style: NylocasStyle, rest: Partial<PlannedNylo> = {}) =>
+      Array.from({ length: count }, (_, at) => nylo(`${style}${at}`, [style], { position: [30 + at, 23], ...rest }));
+    const bigOf = (wave: number, lane: NylocasLane, position: Coordinate, age = 11, rest: Partial<PlannedNylo> = {}) =>
+      nylo(`${wave}`, ['melee'], { wave, lane, size: 2, split: false, hp: 16, position, age, ...rest });
+    const hitIn = (nylos: readonly PlannedNylo[], wave: number, rest: Parameters<typeof plan>[2] = {}) =>
+      plan(nylos, 'melee', { wave, specialEnergy: 100, tile: [30, 23], ...rest }).first;
+
+    describe('12 S big during wave 13', () => {
+      // As in the guide's picture: 12 S big on the south-west pillar, 13 E big just in at the east gate.
+      const twelve = bigOf(12, 'south', [28, 19], 18);
+      const thirteen = bigOf(13, 'east', [36, 24], 10);
+      const full = [twelve, thirteen, ...some(3, 'melee', { wave: 13 }), ...some(2, 'mage', { wave: 13 })];
+
+      it('takes four melees in a full room, and stands where 13 E big is out of it', () => {
+        const hit = hitIn(full, 13);
+        expect(hit).toMatchObject({ targetId: '12', weapon: 'bulwark' });
+        expect(hit?.npcIds).toEqual(['12', 'melee0', 'melee1', 'melee2']);
+        expect(footprintDistance(thirteen, hit!.tile)).toBeGreaterThan(5);
+      });
+
+      it('is not made where it would pop 13 E big too, on less than full energy, or before 13 is in', () => {
+        const beside = full.map((one) => (one === thirteen ? { ...one, position: [31, 21] as Coordinate } : one));
+        expect(hitIn(beside, 13)?.weapon).not.toBe('bulwark');
+        expect(hitIn(full, 13, { specialEnergy: 99 })?.weapon).not.toBe('bulwark');
+        expect(hitIn(full, 12)?.weapon).not.toBe('bulwark');
+      });
+
+      it('leaves the scythe an emptier room, and a full one with too few melees', () => {
+        const emptier = [twelve, thirteen, ...some(3, 'melee', { wave: 13 }), ...some(1, 'mage', { wave: 13 })];
+        expect(hitIn(emptier, 13)).toMatchObject({ targetId: '12', weapon: 'scythe' });
+        const few = [twelve, thirteen, ...some(2, 'melee', { wave: 13 }), ...some(5, 'mage', { wave: 13 })];
+        expect(hitIn(few, 13)?.weapon).not.toBe('bulwark');
+      });
+    });
+
+    it('goes on 13 E big during wave 15 only with both splits of 12 S big melee', () => {
+      const thirteen = bigOf(13, 'east', [32, 23], 24);
+      const split = (id: string, style: NylocasStyle) =>
+        nylo(id, [style], { wave: 14, lane: 'south', position: [31, 22] });
+      expect(hitIn([thirteen, split('a', 'melee'), split('b', 'melee')], 15)).toMatchObject({
+        targetId: '13',
+        weapon: 'bulwark',
+      });
+      expect(hitIn([thirteen, split('a', 'melee'), split('b', 'mage'), ...some(2, 'melee')], 15)).toMatchObject({
+        targetId: '13',
+        weapon: 'scythe',
+      });
+    });
+
+    it('goes on the 21 S doubles, a tick after they enter, only after a bad transition', () => {
+      const doubles = [31, 32].map((x) =>
+        nylo(`21-${x}`, ['melee'], { wave: 21, lane: 'south', split: false, position: [x, 18], age: 8 }),
+      );
+      const old = (count: number) => [...some(2, 'melee', { wave: 19 }), ...some(count - 2, 'mage', { wave: 20 })];
+      const hit = hitIn([...doubles, ...old(9)], 21, { cooldown: 1 });
+      expect(hit).toMatchObject({ weapon: 'bulwark', inTicks: 1 });
+      expect(hitIn([...doubles, ...old(8)], 21, { cooldown: 1 })?.weapon).not.toBe('bulwark');
+      const leftBig = nylo('left', ['range'], { wave: 18, size: 2, split: false, position: [28, 27], age: 45 });
+      expect(hitIn([...doubles, ...old(4), leftBig], 21, { cooldown: 1 })?.weapon).toBe('bulwark');
+    });
+
+    it("goes on 25 W big if a melee big before it did not die, which 24 W's own scythe does not count as", () => {
+      const nylos = [bigOf(25, 'west', [29, 24]), ...some(3, 'melee')];
+      const left = (wave: number, lane: NylocasLane) => bigOf(wave, lane, [34, 28], 20);
+      expect(hitIn([...nylos, left(22, 'east')], 25)).toMatchObject({ targetId: '25', weapon: 'bulwark' });
+      expect(hitIn([...nylos, left(24, 'west')], 25)?.weapon).not.toBe('bulwark');
+      expect(hitIn(nylos, 25)?.weapon).not.toBe('bulwark');
+    });
+
+    it('waits for 26 S big to be 10 ticks old, so the 25 splits fill the time', () => {
+      const nylos = [bigOf(26, 'south', [31, 22], 6), ...some(3, 'melee', { wave: 26 })];
+      const { first, next } = plan(nylos, 'melee', { wave: 26, specialEnergy: 100, tile: [30, 23] });
+      expect([first, next].find((hit) => hit?.weapon === 'bulwark')).toMatchObject({ targetId: '26', inTicks: 4 });
+    });
+
+    it('goes on 29 S big on the pace of a 252 only: with nothing up to 29 stalled', () => {
+      const nylos = [bigOf(29, 'south', [31, 22]), ...some(3, 'melee', { wave: 29 })];
+      expect(hitIn(nylos, 29, { stalls: [30, 30] })).toMatchObject({ targetId: '29', weapon: 'bulwark' });
+      expect(hitIn(nylos, 29, { stalls: [29] })).toMatchObject({ targetId: '29', weapon: 'scythe' });
+    });
   });
 
   it('has the ranger clean the room before 11 W big', () => {

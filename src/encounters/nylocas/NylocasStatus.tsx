@@ -9,10 +9,10 @@ import { roomTime } from './waves';
 import './NylocasStatus.css';
 
 /** "SCYTHE 12 east big", with what is particular about it. */
-export function describeCall({ weapon, wave, lane, size, split, flicker, targets }: NylocasNextCall): string {
+export function describeCall({ weapon, wave, lane, size, split, flicker, targets, why }: NylocasNextCall): string {
   const where = split ? `${wave} split` : `${wave} ${lane} ${size === 2 ? 'big' : 'small'}`;
   const kind = [flicker ? 'flicker' : '', targets > 1 ? (targets === 2 ? 'double' : `x${targets}`) : ''];
-  return [NYLOCAS_WEAPONS[weapon].label, where, ...kind].filter(Boolean).join(' ');
+  return [NYLOCAS_WEAPONS[weapon].label, where, ...kind, why ? `(${why})` : ''].filter(Boolean).join(' ');
 }
 
 /** "CAST Spellbook Swap to Arceuus". */

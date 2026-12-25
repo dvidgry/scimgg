@@ -40,18 +40,33 @@ are lanes. "Claws" is a dragon claw scratch.
 | 23 | Ayak E mage big the tick it spawns, then wave 23-24 splits: melee in the north, ranged, mage |
 | 24 | **Scythe E melee big** (2 late at most) |
 | 25 | Hit a wave 23-25 split on the way west; **scythe 24 W** if it lived, then **25 W melee big** (2 late at most) |
-| 26 | Fill 6-8 ticks, *then* **Dinh's special on S melee big** with a crowd of melee splits around it, or scythe it: killed sooner, its splits stall wave 28. Wait for the west splits |
-| 29 | **Dinh's special on S melee big**, or scythe it as it enters. Then E small if it lived |
+| 26 | Fill 6-8 ticks, *then* **Dinh's special on S melee big** if it takes in 3 more melees, or scythe it: killed sooner, its splits stall wave 28. Wait for the west splits |
+| 29 | **Scythe S melee big** as it enters (Dinh's special only on the pace of a 252). Then E small if it lived |
 | 30 | Kill S smalls that lived through the chins. The 29 small and both 30s must never change style |
 | Cleanup | South to north. No melee left: lone mage, then lone ranged |
 
 Usual split order is melee, mage, ranged.
 
-**Dinh's bulwark.** Shield Bash hits up to ten within five tiles, the target twice, for 50% energy. The document's main use is
-waves 25-26: "Even if it will only kill 3 splits", it makes wave 29 stall once or twice instead of three or four times.
-Wave 29 is its other late use, for a 252. Before the cap it is for a room that is behind: the 12 big during wave 13, the 13 big during
-wave 15, and waves 21-22 after a bad transition. Those cost nothing, as the energy is back for the boss; popping the 12 and
-13 bigs on one tick stalls 14-16. A late one costs energy at the boss, and is "worth saving cycles".
+**Dinh's bulwark.** Shield Bash hits up to ten within five tiles, the target twice, for 50% energy. Which big it goes on depends
+on the room. These are the document's uses, in order, with the condition the planner reads each by. The panel names the reason
+with the call.
+
+| Use | The guide's words | The planner calls it when |
+| --- | --- | --- |
+| 12 S big, during 13 | "if behind and 4 melees in room"; on "the wave 12 big, not the wave 13 big" | 13 is in, 7 or more are up, it hits 4 melees, energy is full, and 13 E big is out of its area |
+| 13 E big, during 15 | "if behind and 12 splits melee/melee" | 15 is in, both 12 S splits are melee and still up, it hits 3, and energy is full |
+| 21 or 22 S small | "1 tick after they enter the room", after a bad transition, "VERY RARE" | More than 8 from before wave 20 are up, or a 19 big is, and it hits 4 |
+| 25 W big | "to fix bad room if bigs didn't die" | A melee big of waves 20-24 is still up (24 W aside: that one gets the scythe), and it hits 4 |
+| 26 S big | "force 1-2 stall 29 for better cleanup", "even if it will only kill 3 splits" | It hits the big and 3 more, once the big is 10 ticks old |
+| 29 S big | "252 dim only" | No wave up to 29 has stalled, and it hits 4 |
+
+- **Never pop the 12 and 13 bigs together:** it "can cause wave 14-16 stalls". Stand on the far side of 12 S big from 13 E.
+- Before the cap it costs nothing: the energy is back for the boss. That is why it waits for full energy there, so there is one only.
+- After the cap it costs energy at the boss, but is "worth saving cycles". There is energy for two at most.
+- If one of the 12 doubles lived, sulphur it before deciding on 12 S big.
+
+The numbers in the last column that the guide does not give (7 up for "behind", what counts as a bad transition or a bad room,
+10 ticks) are this simulator's reading of it.
 
 Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pillar. They expire.
 
@@ -164,8 +179,8 @@ was tried: it took 2:55.2 from 65% of rooms to 51%.
 
 Damage dealers are on Lunar, the mage on Ancient. Vengeance on cooldown, then Vengeance Other for a teammate without it.
 Spellbook Swap to Arceuus for the thrall on entering, and again after the 13 E scythe for Death Charge. The guide swaps as
-you scythe 6 E big because it has used Dinh's bulwark by then; no call here uses it that early, so the swap waits until it
-delays no attack. A thrall is not renewed under 45 prayer points: the loadouts carry no restores.
+you scythe 6 E big; here the swap waits until it delays no attack. Death Charge after 13 E is what the guide has you cast
+if you used Dinh's before it. A thrall is not renewed under 45 prayer points: the loadouts carry no restores.
 
 ## Switches
 
@@ -196,8 +211,7 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 - 14 E big is left until age 15, and the 18 bigs until 14 (Blert's tick for 18 W).
 - 12 S big is the melee's or the mage's only with fewer than 7 up.
 - The mage's "15 S big" Ayak is left out: killing it stalls rooms.
-- Dinh's special goes on 26 S and 29 S bigs, in place of the scythe, on the first tick it would hit four melees or more, with 50%
-  energy. Its uses before that are not called.
+- Dinh's special goes by the table under "Melee", in place of the scythe on the same big, on the first tick that enough are in reach.
 - The melee's hits on 11 W big follow the count of wave 10 splits. The ranger leaves it with 9 or more up ("prioritize cleaning
   up the room").
 - The ranger chins 9 W big once and then bows it, whether or not the 8 is dead.
@@ -211,22 +225,24 @@ other two:
 
 | Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
 | --- | --- | --- | --- |
-| Melee (void) | 83% | 97% | 6.9% |
-| Ranger | 90% | 97% | 6.7% |
-| Mage | 83% | 95% | 8.1% |
+| Melee (void) | 85% | 96% | 5.8% |
+| Ranger | 90% | 98% | 5.1% |
+| Mage | 84% | 96% | 6.1% |
 
-Melee in Torva made it in 86% of 360 rooms. The mage died in 3 of its 720 rooms and the melee in 1, all in wave 31.
+The mage died in 3 of its 720 rooms. In the melee's 720, Dinh's special went on 26 S big in 628, 29 S in 259, 25 W in 247,
+12 S in 108, 13 E in 1 and 21-22 in none. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
 
-What the last changes gave, in rooms with bots in all three roles (540 a line, so 3 points either way is luck):
+What Dinh's special gives, in rooms with bots in all three roles (1620 a line, so about 2 points either way is luck):
 
-| Change | 2:55.2 |
-| --- | --- |
-| No special | 84% |
-| Dinh's special on 29 S only | 87% |
-| On 26 S only | 89% |
-| On 25 W only | 89% |
-| **On 26 S and 29 S** | **93%** |
-| On 25 W, 26 S and 29 S, as energy allows | 93% |
+| Dinh's special | 2:52.8 | 2:55.2 |
+| --- | --- | --- |
+| Never | 1% | 83% |
+| By the guide's conditions (what is played) | 8% | 90% |
+| On 26 S and 29 S whenever it hits 4 | 10% | 91% |
+| By the guide's conditions, and on 29 S whenever it hits 4 | 8% | 91% |
+
+So the conditions make rooms no faster than using it on every 26 and 29. They are the procedure, and they keep the energy for
+the boss when a 252 is off. Using it before the cap moved the result by no more than luck.
 
 The guides' own words for the ranger's and mage's calls (limits on the bow and Ayak hits, the backups on 19 W, 20 S and 22 E) were
 measured against freer ones and came out level: 85% against 84%.
