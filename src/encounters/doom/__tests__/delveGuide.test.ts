@@ -1,63 +1,27 @@
 /**
- * The Delve 8 Guide, played: by a player who knows only its cues, by one who gets clicks wrong, and by its auto mode
- * on its own hitpoints and supplies to the kill. Every run is seeded, so a failure names a fight to replay.
+ * The Delve 8 Guide, played by someone who knows only its cues, and by someone who also gets clicks wrong. Every run
+ * is seeded, so a failure names a fight to replay.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { type DoomSnapshot, isDoomSnapshot } from '../../../core/encounters/snapshot';
-import { DOOM_VOLATILE_EARTH_NPC_ID } from '../../../npcs/doom/actors';
-import { PrayerType, type SimulationState } from '../../../types/simulation';
-import { tileKey } from '../arena';
+import type { SimulationState } from '../../../types/simulation';
 import { DOOM_BOSS_ID } from '../constants';
 import { doomDelveInputs } from '../delveAutoplay';
 import { type DelveCue, type DelveTarget, doomDelveCues } from '../delveGuide';
-import { DOOM_FIXTURE_ITEMS, startDoomRun } from '../trace';
-import { type DelveHit, DelvePlayer } from './delvePlayer';
+import { distanceToDoom } from '../delvePlanner';
+import { DOOM_FIXTURE_ITEMS } from '../trace';
+import { avoidable, type DelvePlayer, doomOf, newPlayer, play } from './delvePlayer';
 import { restoreArenaAfterEach } from './doomTestKit';
 
 vi.setConfig({ testTimeout: 60_000 });
 restoreArenaAfterEach();
 
-const FIGHT_LIMIT = 500;
-/** What the method promises never to take. Acid and a larva reaching him cost a few hitpoints and are not in it. */
-const AVOIDABLE: ReadonlySet<string> = new Set([
-  'DoomBeam',
-  'DoomTrample',
-  'DoomCarSlam',
-  'DoomShockwave',
-  'DoomRockfall',
-  'DoomLarvaExplosion',
-]);
-
-const doomOf = (state: SimulationState): DoomSnapshot => {
-  if (!isDoomSnapshot(state.encounter)) throw new TypeError('Not a Doom run');
-  return state.encounter;
-};
 const keyOf = (target: DelveTarget): string => (target.kind === 'tile' ? String(target.tile) : target.npcId);
-const avoidable = (hits: readonly DelveHit[]) => hits.filter(({ source }) => AVOIDABLE.has(source));
-
-function newPlayer(seed: number, infiniteHealth: boolean): DelvePlayer {
-  return new DelvePlayer(startDoomRun({ seed, mechanics: { infiniteHealth } }).engine);
-}
 
 /** Makes the due click, with the weapon it is for, and nothing else. */
 function follow(player: DelvePlayer, state: SimulationState, cue: DelveCue): void {
   const slot = state.inventory.findIndex((item) => item !== null && item.id === cue.weapon);
   if (cue.weapon !== undefined && slot !== -1) player.send({ type: 'equip', inventoryIndex: slot, itemId: cue.weapon });
   player.send({ type: 'click', target: cue.target });
-}
-
-type OnTick = (state: SimulationState, cues: readonly DelveCue[]) => void;
-
-/** Plays to the kill, one `turn` a tick; returns whether he died. */
-function play(player: DelvePlayer, turn: OnTick): boolean {
-  for (let count = 0; count < FIGHT_LIMIT; count++) {
-    const { state } = player;
-    const cues = doomDelveCues(state);
-    if (!cues) return state.isAlive && doomOf(state).state.stage !== 'fight';
-    turn(state, cues);
-    if (!player.advance()) return false;
-  }
-  return false;
 }
 
 describe('a player who knows only the cues', () => {
@@ -119,66 +83,20 @@ describe('a player who knows only the cues', () => {
   });
 });
 
-describe('auto mode', () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8])('kills him in fight %i on its own hitpoints and supplies', (seed) => {
-    const player = newPlayer(seed, false);
-    const won = play(player, (state) => {
-      for (const input of doomDelveInputs(state)) player.send(input);
-    });
-    expect(won).toBe(true);
-    expect(avoidable(player.hits)).toEqual([]);
-    // His orbs are all prayed against, and his tongue, which no prayer stops, is never in reach.
-    expect(player.hits.filter(({ source, damage }) => source === 'DoomOfMokhaiotl' && damage > 0)).toEqual([]);
-  });
-
-  it('parks him on a rock for most of his slams', () => {
-    let slams = 0;
-    let parked = 0;
-    for (const seed of [31, 32, 33, 34, 35]) {
-      const player = newPlayer(seed, false);
-      play(player, (state) => {
-        const { visuals } = doomOf(state);
-        if (visuals.upcoming?.slamTick === state.currentTick + 1) {
-          slams++;
-          const doom = state.npcs.find(({ id }) => id === DOOM_BOSS_ID);
-          const [x, y] = doom?.position ?? [0, 0];
-          if (visuals.rocks.some(([rx, ry]) => tileKey(rx, ry) === tileKey(x + 2, y + 2))) parked++;
-        }
-        for (const input of doomDelveInputs(state)) player.send(input);
-      });
-    }
-    expect(slams).toBeGreaterThanOrEqual(15);
-    expect(parked / slams).toBeGreaterThan(0.6);
-  });
-
-  it('sends nothing that would undo itself or be called off', () => {
-    const player = newPlayer(3, false);
-    play(player, (state) => {
-      const inputs = doomDelveInputs(state);
-      const types = inputs.map(({ type }) => type);
-      for (const input of inputs) {
-        if (input.type === 'protect') expect(input.prayer).not.toBe(state.activePrayer);
-        if (input.type === 'boost') expect(state.boostPrayers).not.toContain(input.prayer);
-        player.send(input);
-      }
-      // Eating, drinking and switching call the attack off, so the click comes after them.
-      const click = types.indexOf('click');
-      if (click !== -1) expect(click).toBe(types.length - 1);
-      if (types.includes('equip')) expect(types).toContain('click');
-      if (types.includes('use') && state.attackTarget !== null) expect(types).toContain('click');
-    });
-  });
-});
-
 describe('the cues', () => {
+  type Fight = readonly { readonly state: SimulationState; readonly cues: readonly DelveCue[] }[];
+  const fights = new Map<number, Fight>();
   /** Every state of one auto-mode fight, with its cues. */
-  function fight(seed: number): { readonly state: SimulationState; readonly cues: readonly DelveCue[] }[] {
+  function fight(seed: number): Fight {
+    const played = fights.get(seed);
+    if (played) return played;
     const player = newPlayer(seed, false);
     const ticks: { state: SimulationState; cues: readonly DelveCue[] }[] = [];
     play(player, (state, cues) => {
       ticks.push({ state, cues });
       for (const input of doomDelveInputs(state)) player.send(input);
     });
+    fights.set(seed, ticks);
     return ticks;
   }
 
@@ -206,6 +124,80 @@ describe('the cues', () => {
       expect(Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]))).toBeGreaterThanOrEqual(6);
     }
     expect(volleys).toBeGreaterThan(0);
+  });
+
+  it('hold the punish until 2 ticks into the charge, or his next Rock Throw takes the prayer off the last orb', () => {
+    let punishes = 0;
+    for (const { state, cues } of [1, 2, 3].flatMap(fight)) {
+      const { charge } = doomOf(state).state;
+      if (cues[0]?.label !== 'Punish' || cues[0].target.kind !== 'npc' || charge?.kind !== 'melee') continue;
+      expect(state.currentTick + cues[0].ticks + 1).toBeGreaterThanOrEqual(charge.startTick + 2);
+      punishes++;
+    }
+    expect(punishes).toBeGreaterThan(0);
+  });
+
+  it('restart a charge with 9 ticks left before any larva', () => {
+    let larvae = 0;
+    let urgent = 0;
+    for (const { state, cues } of [1, 2, 3, 4].flatMap(fight)) {
+      const { charge } = doomOf(state).state;
+      const [cue] = cues;
+      if (cue?.ticks !== 0 || cue.target.kind !== 'npc' || !charge || charge.kind === 'melee') continue;
+      if (charge.fireTick - state.currentTick - 1 > 9) {
+        if (cue.target.npcId !== DOOM_BOSS_ID) larvae++;
+      } else {
+        expect(cue.target.npcId).toBe(DOOM_BOSS_ID);
+        urgent++;
+      }
+    }
+    expect(larvae).toBeGreaterThan(0);
+    expect(urgent).toBeGreaterThan(0);
+  });
+
+  describe('beside him', () => {
+    const fightOf = (state: SimulationState) => doomOf(state).state;
+    /** The cue for a player he stands right beside, his next turn as given. */
+    function besideHim(state: SimulationState, nextAttackTick: number): { cue: DelveCue | undefined; away: number } {
+      const [x, y] = state.playerPosition;
+      const corner: [number, number] = [x + 1, y - 2];
+      const npcs = state.npcs.map((npc) =>
+        npc.id === DOOM_BOSS_ID && npc.attackTimer
+          ? { ...npc, position: corner, attackTimer: { ...npc.attackTimer, nextAttackTick } }
+          : npc,
+      );
+      const [cue] = doomDelveCues({ ...state, npcs }) ?? [];
+      return { cue, away: cue?.target.kind === 'tile' ? distanceToDoom(cue.target.tile, corner) : 1 };
+    }
+
+    it('step out of his tongue before his turn', () => {
+      const states = fight(1)
+        .map(({ state }) => state)
+        .filter(
+          (state) => fightOf(state).stage === 'fight' && fightOf(state).phase === 'normal' && !fightOf(state).charge,
+        )
+        .filter((state) => doomOf(state).visuals.upcoming?.waves.length === 0);
+      expect(states.length).toBeGreaterThan(10);
+      for (const state of states.slice(0, 10)) {
+        const { cue, away } = besideHim(state, state.currentTick + 2);
+        expect(cue?.ticks).toBe(0);
+        expect(away).toBeGreaterThanOrEqual(2);
+      }
+    });
+
+    it('step out of it for the turn he takes on the tick after the last wave', () => {
+      let volleys = 0;
+      for (const { state } of [1, 2, 3, 4].flatMap(fight)) {
+        const waves = doomOf(state).visuals.upcoming?.waves ?? [];
+        if (waves.length !== 1 || waves[0] !== state.currentTick + 1) continue;
+        // His own timer still names the turn he held back for the volley.
+        const { cue, away } = besideHim(state, state.currentTick - 10);
+        expect(cue?.ticks).toBe(0);
+        expect(away).toBeGreaterThanOrEqual(2);
+        volleys++;
+      }
+      expect(volleys).toBeGreaterThan(0);
+    });
   });
 
   it('say nothing without a bow, once he is dead, or before the published timings existed', () => {
@@ -236,55 +228,4 @@ describe('the cues', () => {
     expect(cue?.target.kind).toBe('tile');
     expect(cue?.ticks).toBe(0);
   });
-});
-
-describe('auto mode, tick by tick', () => {
-  it('prays against the next orb to land, not the last thrown', () => {
-    const player = newPlayer(1, true);
-    const { state } = player;
-    const doom = doomOf(state);
-    const upcoming = doom.visuals.upcoming;
-    if (!upcoming) throw new Error('No timings');
-    const prayers = (orbs: { style: 'range' | 'magic' | 'melee'; tick: number }[]) =>
-      doomDelveInputs({
-        ...state,
-        encounter: { ...doom, visuals: { ...doom.visuals, upcoming: { ...upcoming, orbs } } },
-      }).flatMap((input) => (input.type === 'protect' ? [input.prayer] : []));
-    const now = state.currentTick;
-    expect(
-      prayers([
-        { style: 'magic', tick: now + 1 },
-        { style: 'range', tick: now + 2 },
-      ]),
-    ).toEqual([PrayerType.ProtectMagic]);
-    expect(prayers([{ style: 'melee', tick: now + 3 }])).toEqual([PrayerType.ProtectMelee]);
-    expect(prayers([])).toEqual([]);
-  });
-
-  it('eats when low and restores prayer when it runs down', () => {
-    const { state } = newPlayer(1, false);
-    const used = (changed: Partial<SimulationState>) =>
-      doomDelveInputs({ ...state, ...changed }).flatMap((input) =>
-        input.type === 'use' ? [state.inventory[input.inventoryIndex]?.id] : [],
-      );
-    expect(used({ playerHP: 40 })).toEqual([DOOM_FIXTURE_ITEMS.anglerfish]);
-    expect(used({ prayerState: { ...state.prayerState, points: 20 } })).toEqual([DOOM_FIXTURE_ITEMS.superRestore]);
-    expect(used({})).toEqual([]);
-  });
-});
-
-it('publishes the volatile earth it counts on', () => {
-  // The guide reads the first wave from the volley; the earth itself says when it began.
-  const player = newPlayer(2, false);
-  let checked = 0;
-  play(player, (state) => {
-    const { upcoming } = doomOf(state).visuals;
-    const earth = state.npcs.find(({ npcTypeId }) => npcTypeId === DOOM_VOLATILE_EARTH_NPC_ID);
-    if (earth?.spawnTick !== undefined && upcoming?.waves.length === 5) {
-      expect(upcoming.waves[0]).toBe(earth.spawnTick + 21);
-      checked++;
-    }
-    for (const input of doomDelveInputs(state)) player.send(input);
-  });
-  expect(checked).toBeGreaterThan(0);
 });

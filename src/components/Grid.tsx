@@ -810,6 +810,7 @@ export interface GridProps {
   /** Attack Timer Metronome's cooldown number; null when hidden. */
   attackCooldownTicks?: OverheadNumberPlacement | null;
   showNpcAttackTimerMetronome?: boolean;
+  showDoomDelveGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** The Animation Smoothing plugin is on. */
@@ -1605,6 +1606,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     showAttackTimerMetronome,
     attackCooldownTicks = null,
     showNpcAttackTimerMetronome,
+    showDoomDelveGuide,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
     animationSmoothing = false,
@@ -3384,6 +3386,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showDoomDelveGuide={showDoomDelveGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
                         topChromeRects={topChromeRects}
@@ -3467,6 +3470,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         playerOverheadNumbers={playerOverheadNumbers}
                         showAttackTimerMetronome={showAttackTimerMetronome}
                         showNpcAttackTimerMetronome={showNpcAttackTimerMetronome}
+                        showDoomDelveGuide={showDoomDelveGuide}
                         showYamaGodflyGuide={showYamaGodflyGuide}
                         showYamaMeleeCounter={showYamaMeleeCounter}
                         topChromeRects={topChromeRects}

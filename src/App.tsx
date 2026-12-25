@@ -102,6 +102,7 @@ import { useAutoOverlayScales } from './hooks/useAutoOverlayScale';
 import { useBossHealthBarSettings } from './hooks/useBossHealthBarSettings';
 import { useCacheBootstrap } from './hooks/useCacheBootstrap';
 import { useDevicePixelRatio } from './hooks/useDevicePixelRatio';
+import { useDoomDelveAutoplay } from './hooks/useDoomDelveAutoplay';
 import { useEncounterEquipment } from './hooks/useEncounterEquipment';
 import { type EncounterManagerBindings, tutorialSetup, useEncounterManager } from './hooks/useEncounterManager';
 import { ESC_PRIORITY, useEscapeLayer } from './hooks/useEscapeLayer';
@@ -404,6 +405,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     prayerFlickOrbEnabled,
     prayerFlickAlwaysOn,
     prayerFlickEnabled,
+    doomDelveGuideEnabled,
+    doomDelveGuideAuto,
     yamaGodflyGuideEnabled,
     yamaGodflyGuideAuto,
     yamaGodflyGuideGlyphic,
@@ -1979,26 +1982,31 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     yamaGodflyGuideEnabled &&
     isEncounterPluginShown('yamaGodflyGuide', settledEncounterKind) &&
     (yamaGodflyGuideGlyphic || settledEncounterKind !== 'yama_p3_glyphic');
+  const showDoomDelveGuide = doomDelveGuideEnabled && isEncounterPluginShown('doomDelveGuide', settledEncounterKind);
+  const autoplay = {
+    // Stepping by hand, a click is also the step, so one would set off the next.
+    allowed: clockAutoAdvances && !replay.replayMode && !tutorialMode && !training.active,
+    inputs: {
+      engineRef,
+      runAttempt,
+      simulationState,
+      onTileClick: handleTileClick,
+      onEquipFromInventory: handleEquipFromInventory,
+      onUseItem: handleUseItem,
+      onPrayerChange: handlePrayerChange,
+      onBoostPrayerChange: handleBoostPrayerChange,
+    },
+  };
   useYamaGodflyAutoplay({
-    enabled:
-      showYamaGodflyGuide &&
-      yamaGodflyGuideAuto &&
-      // Stepping by hand, a click is also the step, so one would set off the next.
-      clockAutoAdvances &&
-      !replay.replayMode &&
-      !tutorialMode &&
-      !training.active,
-    engineRef,
-    runAttempt,
-    simulationState,
-    onTileClick: handleTileClick,
-    onEquipFromInventory: handleEquipFromInventory,
-    onUseItem: handleUseItem,
+    ...autoplay.inputs,
+    enabled: showYamaGodflyGuide && yamaGodflyGuideAuto && autoplay.allowed,
     onAttackStyleChange: handleAttackStyleChange,
     onSpecialAttackToggle: handleSpecialAttackToggle,
-    onPrayerChange: handlePrayerChange,
-    onBoostPrayerChange: handleBoostPrayerChange,
     onMarkOfDarknessCast: handleMarkOfDarknessCast,
+  });
+  useDoomDelveAutoplay({
+    ...autoplay.inputs,
+    enabled: showDoomDelveGuide && doomDelveGuideAuto && autoplay.allowed,
   });
   const simulationStateRef = useRef(simulationState);
   simulationStateRef.current = simulationState;
@@ -3623,6 +3631,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             entityHider={entityHiderEnabled ? entityHider : null}
                             tzhaarHpTracker={activeTzhaarHpTracker}
                             overheadTextPlugins={overheadTextPlugins ?? undefined}
+                            showDoomDelveGuide={showDoomDelveGuide}
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
                               yamaMeleeCounterEnabled &&
@@ -4008,6 +4017,10 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onTickAudioMetronomeTockToggle={() => updateSetting('tickAudioMetronomeTock', !tickAudioMetronomeTock)}
             tickAudioMetronomeVolume={tickAudioMetronomeVolume}
             onTickAudioMetronomeVolumeChange={(volume) => updateSetting('tickAudioMetronomeVolume', volume)}
+            doomDelveGuideEnabled={doomDelveGuideEnabled}
+            onDoomDelveGuideToggle={() => updateSetting('doomDelveGuideEnabled', !doomDelveGuideEnabled)}
+            doomDelveGuideAuto={doomDelveGuideAuto}
+            onDoomDelveGuideAutoToggle={() => updateSetting('doomDelveGuideAuto', !doomDelveGuideAuto)}
             yamaGodflyGuideEnabled={yamaGodflyGuideEnabled}
             onYamaGodflyGuideToggle={() => updateSetting('yamaGodflyGuideEnabled', !yamaGodflyGuideEnabled)}
             yamaGodflyGuideAuto={yamaGodflyGuideAuto}

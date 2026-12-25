@@ -222,6 +222,10 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   entityHider: PERSISTED_SETTINGS_DEFAULTS.entityHider,
   onEntityHiderOptionToggle: noop,
   tzhaarHpTrackerEnabled: PERSISTED_SETTINGS_DEFAULTS.tzhaarHpTrackerEnabled,
+  doomDelveGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideEnabled,
+  onDoomDelveGuideToggle: noop,
+  doomDelveGuideAuto: PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideAuto,
+  onDoomDelveGuideAutoToggle: noop,
   yamaGodflyGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle: noop,
   yamaGodflyGuideAuto: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto,
@@ -1773,6 +1777,23 @@ describe('PluginsPanel groups', () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
+  it('shows the Doom guide and its auto mode at the Doom and nowhere else, both off by default', () => {
+    const toggles = { onDoomDelveGuideToggle: vi.fn(), onDoomDelveGuideAutoToggle: vi.fn() };
+    const view = render(<PluginsPanel {...baseProps} encounterKind="doom" {...toggles} />);
+    expect(outline(view.container).slice(0, 3)).toEqual(['# Doom of Mokhaiotl', 'Doom Delve 8 Guide', '# General']);
+    const toggle = screen.getByRole('switch', { name: 'Doom Delve 8 Guide' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggles.onDoomDelveGuideToggle).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: /Doom Delve 8 Guide/ }));
+    const auto = screen.getByRole('checkbox', { name: 'Auto mode' });
+    expect(auto.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(auto);
+    expect(toggles.onDoomDelveGuideAutoToggle).toHaveBeenCalledOnce();
+    view.rerender(<PluginsPanel {...baseProps} encounterKind="yama_p3" />);
+    expect(screen.queryByRole('switch', { name: 'Doom Delve 8 Guide' })).toBeNull();
+  });
+
   const setTimer = { enabled: false, onToggle: noop };
 
   it('leads the Inferno with its plugins under its name, each saying where it acts, then the general list', () => {
@@ -1827,6 +1848,7 @@ describe('PluginsPanel groups', () => {
     expect(items.some((item) => item.startsWith('# '))).toBe(false);
     for (const name of [
       'Colosseum Additions',
+      'Doom Delve 8 Guide',
       'Inferno Additions',
       'Leviathan Additions',
       'TzHaar HP Tracker',
@@ -2125,6 +2147,7 @@ describe('PluginsPanel settings-search anchors', () => {
       ).container,
     );
     collect(render(<PluginsPanel {...baseProps} encounterKind="sol_heredit" fixedLayout />).container);
+    collect(render(<PluginsPanel {...baseProps} encounterKind="doom" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="leviathan" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="vardorvis" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="verzik" />).container);

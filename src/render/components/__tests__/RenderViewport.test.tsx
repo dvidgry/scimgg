@@ -1403,6 +1403,7 @@ function createState(): SimulationState {
 
 type ViewportOptionProps = {
   showNpcAttackTimerMetronome?: boolean;
+  showDoomDelveGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   topChromeRects?: RenderContext['options']['topChromeRects'];
@@ -1630,15 +1631,17 @@ describe.each(VIEWPORT_HARNESSES)('$label Yama plugin options', ({ renderViewpor
   });
 
   it.each([
-    { prop: undefined, forwarded: false },
-    { prop: true, forwarded: true },
-  ])('forwards showYamaGodflyGuide=$prop to the scene as $forwarded', ({ prop, forwarded }) => {
+    { guide: 'showYamaGodflyGuide', prop: undefined, forwarded: false },
+    { guide: 'showYamaGodflyGuide', prop: true, forwarded: true },
+    { guide: 'showDoomDelveGuide', prop: undefined, forwarded: false },
+    { guide: 'showDoomDelveGuide', prop: true, forwarded: true },
+  ])('forwards $guide=$prop to the scene as $forwarded', ({ guide, prop, forwarded }) => {
     const build = vi.fn((_context: RenderContext) => createQueue());
 
-    renderViewport(build, { showYamaGodflyGuide: prop });
+    renderViewport(build, { [guide]: prop });
     advanceFrame();
 
-    expect(build.mock.lastCall?.[0].options).toMatchObject({ showYamaGodflyGuide: forwarded });
+    expect(build.mock.lastCall?.[0].options).toMatchObject({ [guide]: forwarded });
   });
 
   it('draws a bold number in the bold font, and the next one without it in the small', () => {

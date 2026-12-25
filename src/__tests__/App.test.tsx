@@ -64,6 +64,8 @@ vi.mock('../components/CollapsibleSection', async (importOriginal) => {
 });
 const godflyAutoplay = vi.hoisted(() => vi.fn());
 vi.mock('../hooks/useYamaGodflyAutoplay', () => ({ useYamaGodflyAutoplay: godflyAutoplay }));
+const delveAutoplay = vi.hoisted(() => vi.fn());
+vi.mock('../hooks/useDoomDelveAutoplay', () => ({ useDoomDelveAutoplay: delveAutoplay }));
 
 vi.mock('../hooks/useAutoOverlayScale', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../hooks/useAutoOverlayScale')>();
@@ -1672,6 +1674,31 @@ describe('App Yama plugins', () => {
     );
     await enter('/awakened-vardorvis/');
     expect(playing()).toBe(false);
+  }, 30000);
+
+  it("guides the Doom, and plays its clicks only with auto mode on too, never another boss's", async () => {
+    const playing = () => delveAutoplay.mock.lastCall?.[0].enabled;
+    const guiding = () => arenaProps.current?.grid?.showDoomDelveGuide;
+    await enter('/doom');
+    expect([guiding(), playing()]).toEqual([false, false]);
+    fireEvent.click(screen.getByTitle('Open Plugins'));
+    const row = within(
+      document.querySelector<HTMLElement>('[data-search-id="plugins.doomDelveGuide"]') ?? expect.fail('Missing row'),
+    );
+    fireEvent.click(row.getAllByRole('switch')[0]);
+    expect([guiding(), playing()]).toEqual([true, false]);
+    fireEvent.click(row.getByRole('button', { name: /Doom Delve 8 Guide/ }));
+    fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
+    expect([guiding(), playing()]).toEqual([true, true]);
+    expect(godflyAutoplay.mock.lastCall?.[0].enabled).toBe(false);
+    expect(JSON.parse(localStorage.getItem('osrs-yama-settings') ?? '{}')).toMatchObject({
+      doomDelveGuideEnabled: true,
+      doomDelveGuideAuto: true,
+    });
+
+    cleanup();
+    await enter('/yama');
+    expect([guiding(), playing()]).toEqual([false, false]);
   }, 30000);
 
   it('guides and plays Glyphic Attenuation only with its option on', async () => {

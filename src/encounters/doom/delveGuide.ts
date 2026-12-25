@@ -609,7 +609,6 @@ function moveProblem(situation: Situation, from = situation.tile, tick = situati
       )
     )
       total += COST.blast;
-    if (away === 0 && !(burrow?.run && next >= burrow.run.startTick)) total += COST.under;
     if (burrowed && burrow) {
       if (trampled(tile, next)) total += COST.trample;
       if (burrow.run?.slamTick === next && slammed(tile)) total += COST.slam;
@@ -617,8 +616,10 @@ function moveProblem(situation: Situation, from = situation.tile, tick = situati
       // The bow has to reach him wherever the run leaves him, to restart his charge.
       const [endX, endY] = burrow.run?.path.centre ?? centreOf(corner);
       const reach = distanceToDoom(tile, onTick < (burrow.run?.startTick ?? 0) ? corner : [endX - 2, endY - 2]);
+      if (reach === 0) total += COST.under;
       return total + Math.max(0, reach - BOW_REACH) * COST.outOfRange;
     }
+    if (away === 0) total += COST.under;
     if (punishing !== null) return total + Math.max(0, away - punishing) * COST.punishReach;
     if (volley?.station && volley.shield.size === 0) {
       const off = Math.max(0, tileDistance(tile, volley.station) - 1);
@@ -732,7 +733,11 @@ function walkCue(
   let last = first;
   while (last + 1 < tiles.length && !sameTile(tiles[last + 1], tiles[last])) last++;
   const start = tiles[first - 1];
+  // His run breaks rocks as it goes, which would turn a walk under way through the gap, and under him.
+  const run = situation.burrow?.run;
+  const running = run && tick < run.startTick + runTicks(run.path) ? run.startTick : Number.POSITIVE_INFINITY;
   for (let end = last; end > first; end--) {
+    if (tick + end >= running) continue;
     const walked = walkTiles(start, tiles[end], stepsPerTick);
     if (walked.length !== end - first + 1) continue;
     const planned = tiles.slice(first, end + 1);

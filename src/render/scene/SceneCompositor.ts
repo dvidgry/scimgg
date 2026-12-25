@@ -3521,8 +3521,8 @@ export class SceneCompositor {
 
   /**
    * The clicks the encounter's plugin asks for ({@link clickCues}). One still to come is outlined with the
-   * ticks left on it; the one due now is filled in, an NPC over its model, with no number. With none in the
-   * ticks ahead, the player's own tile says to wait.
+   * ticks left on it; the one due now is filled in, an NPC over its model, with no number. The first also says
+   * what it is for, where the plugin gives a reason. With none in the ticks ahead, the player's own tile says to wait.
    */
   private buildClickCues(
     queue: RenderQueue,
@@ -3555,7 +3555,7 @@ export class SceneCompositor {
       label([playerPosition[0] + 0.5, playerPosition[1] + 0.5], 'Wait', color, CLICK_CUE_WAIT_FONT_SIZE);
       return;
     }
-    for (const { target, ticks } of cues) {
+    for (const [index, { target, ticks, label: reason }] of cues.entries()) {
       const due = ticks === 0;
       const color = due ? CLICK_CUE_COLORS.due : CLICK_CUE_COLORS.next;
       let center: readonly [number, number];
@@ -3571,7 +3571,9 @@ export class SceneCompositor {
         this.drawNpcHighlights(queue, projection, draws, is2D);
         center = [npc.position[0] + npc.size / 2, npc.position[1] + npc.size / 2];
       }
-      if (!due) label(center, String(ticks), color, CLICK_CUE_FONT_SIZE);
+      if (index === 0 && reason) {
+        label(center, due ? reason : `${reason} ${ticks}`, color, CLICK_CUE_WAIT_FONT_SIZE);
+      } else if (!due) label(center, String(ticks), color, CLICK_CUE_FONT_SIZE);
     }
   }
 

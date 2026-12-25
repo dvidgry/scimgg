@@ -375,6 +375,10 @@ interface PluginsPanelProps {
   entityHider: EntityHiderOptions;
   onEntityHiderOptionToggle: (option: keyof EntityHiderOptions) => void;
   tzhaarHpTrackerEnabled: boolean;
+  doomDelveGuideEnabled: boolean;
+  onDoomDelveGuideToggle: () => void;
+  doomDelveGuideAuto: boolean;
+  onDoomDelveGuideAutoToggle: () => void;
   yamaGodflyGuideEnabled: boolean;
   onYamaGodflyGuideToggle: () => void;
   yamaGodflyGuideAuto: boolean;
@@ -1300,6 +1304,10 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   entityHider,
   onEntityHiderOptionToggle,
   tzhaarHpTrackerEnabled,
+  doomDelveGuideEnabled,
+  onDoomDelveGuideToggle,
+  doomDelveGuideAuto,
+  onDoomDelveGuideAutoToggle,
   yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle,
   yamaGodflyGuideAuto,
@@ -1375,6 +1383,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showLeviathanAdditions = isEncounterPluginShown('leviathanAdditions', encounterKind);
   const showVardorvisAdditions = isEncounterPluginShown('vardorvisAdditions', encounterKind);
   const showTobMistakes = isEncounterPluginShown('tobMistakes', encounterKind);
+  const showDoomDelveGuide = isEncounterPluginShown('doomDelveGuide', encounterKind);
   const showYamaGodflyGuide = isEncounterPluginShown('yamaGodflyGuide', encounterKind);
   const showYamaMeleeCounter = isEncounterPluginShown('yamaMeleeCounter', encounterKind);
   const hasEncounterPlugins =
@@ -1385,6 +1394,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showLeviathanAdditions ||
     showVardorvisAdditions ||
     showTobMistakes ||
+    showDoomDelveGuide ||
     showYamaGodflyGuide ||
     showYamaMeleeCounter;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
@@ -1500,6 +1510,29 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   options={colosseumAdditions}
                   onChange={onColosseumAdditionsChange}
                 />
+              </PluginRow>
+            )}
+
+            {showDoomDelveGuide && (
+              <PluginRow
+                label="Doom Delve 8 Guide"
+                pluginKey="doomDelveGuide"
+                scope={ENCOUNTER_PLUGINS.doomDelveGuide.label}
+                isOn={doomDelveGuideEnabled}
+                onToggle={onDoomDelveGuideToggle}
+                expanded={expandedPlugins.doomDelveGuide}
+                onToggleExpand={() => toggleExpand('doomDelveGuide')}
+              >
+                <SettingRow
+                  isModified={doomDelveGuideAuto}
+                  onReset={onDoomDelveGuideAutoToggle}
+                  searchId={pluginSearchId('doomDelveGuide', 'Auto mode')}
+                >
+                  <OsrsCheckbox label="Auto mode" checked={doomDelveGuideAuto} onChange={onDoomDelveGuideAutoToggle} />
+                </SettingRow>
+                <p className="tick-metronome-hint">
+                  Plays the delve for you. Practice one part at a time with the phase choices.
+                </p>
               </PluginRow>
             )}
 

@@ -113,6 +113,10 @@ const IN_COLOSSEUM = {
   whenUnavailable: { reason: 'Available in the Colosseum.' },
   availability: 'In the Colosseum',
 } as const;
+const AT_DOOM = {
+  whenUnavailable: { reason: 'Available at the Doom of Mokhaiotl.' },
+  availability: 'At the Doom of Mokhaiotl',
+} as const;
 const AT_LEVIATHAN = {
   whenUnavailable: { reason: 'Available at the Leviathan.' },
   availability: 'At the Leviathan',
@@ -695,6 +699,15 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
     scope: IN_COLOSSEUM,
     pillars: "the Colosseum's four pillars",
     keywords: ['colosseum', 'colosseum pillars', 'sol heredit', 'fortis'],
+  }),
+  plugin('doomDelveGuide', 'Doom Delve 8 Guide', {
+    ...AT_DOOM,
+    keywords: ['doom', 'mokhaiotl', 'delve', 'delve 8', 'rockblock', 'where to click', 'tile guide', 'highlights'],
+  }),
+  pluginOption('doomDelveGuide', 'Doom Delve 8 Guide', 'Auto mode', {
+    ...AT_DOOM,
+    description: 'Plays delve 8 for you: clicks, prayers, gear switches, food and potions.',
+    keywords: ['auto click', 'autoplay', 'auto play', 'demo', 'watch the route', 'bot'],
   }),
   ...pillarAdditionsEntries('infernoAdditions', 'Inferno Additions', {
     scope: IN_INFERNO,

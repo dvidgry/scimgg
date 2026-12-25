@@ -2,9 +2,13 @@
  * A player at the keyboard for the Delve 8 Guide's suites: it sends inputs to the engine as the app's handlers do
  * (a click on a tile drops the attack, a walk ends where it was clicked), and keeps the damage taken by its source.
  */
+import { type DoomSnapshot, isDoomSnapshot } from '../../../core/encounters/snapshot';
 import type { SimulationEngine } from '../../../core/SimulationEngine';
 import type { Coordinate, SimulationState } from '../../../types/simulation';
+import { DOOM_STARTING_ACID_DEFAULT, DOOM_STARTING_ACID_KEY } from '../controls';
 import type { DelveInput } from '../delveAutoplay';
+import { type DelveCue, doomDelveCues } from '../delveGuide';
+import { startDoomRun } from '../trace';
 
 export interface DelveHit {
   readonly tick: number;
@@ -79,4 +83,45 @@ export class DelvePlayer {
     }
     return true;
   }
+}
+
+const FIGHT_LIMIT = 500;
+
+/** What the method promises never to take. Acid and a larva reaching him cost a few hitpoints and are not in it. */
+const AVOIDABLE: ReadonlySet<string> = new Set([
+  'DoomBeam',
+  'DoomTrample',
+  'DoomCarSlam',
+  'DoomShockwave',
+  'DoomRockfall',
+  'DoomLarvaExplosion',
+]);
+
+export const doomOf = (state: SimulationState): DoomSnapshot => {
+  if (!isDoomSnapshot(state.encounter)) throw new TypeError('Not a Doom run');
+  return state.encounter;
+};
+export const avoidable = (hits: readonly DelveHit[]) => hits.filter(({ source }) => AVOIDABLE.has(source));
+
+export function newPlayer(
+  seed: number,
+  infiniteHealth: boolean,
+  startingAcid = DOOM_STARTING_ACID_DEFAULT,
+): DelvePlayer {
+  const mechanics = { infiniteHealth, [DOOM_STARTING_ACID_KEY]: startingAcid };
+  return new DelvePlayer(startDoomRun({ seed, mechanics }).engine);
+}
+
+type OnTick = (state: SimulationState, cues: readonly DelveCue[]) => void;
+
+/** Plays to the kill, one `turn` a tick; returns whether the player saw him die. */
+export function play(player: DelvePlayer, turn: OnTick): boolean {
+  for (let count = 0; count < FIGHT_LIMIT; count++) {
+    const { state } = player;
+    const cues = doomDelveCues(state);
+    if (!cues) return state.isAlive && doomOf(state).state.stage !== 'fight';
+    turn(state, cues);
+    if (!player.advance()) return false;
+  }
+  return false;
 }

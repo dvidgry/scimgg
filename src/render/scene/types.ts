@@ -54,6 +54,8 @@ export interface SceneOptions {
   playerOverheadNumbers?: PlayerOverheadNumbers;
   showAttackTimerMetronome?: boolean;
   showNpcAttackTimerMetronome?: boolean;
+  /** The Doom Delve 8 Guide plugin, on in a Doom fight. */
+  showDoomDelveGuide?: boolean;
   /** The Yama Godfly Guide plugin, on in a Yama fight. */
   showYamaGodflyGuide?: boolean;
   /** The Yama Melee Counter plugin, on in a Yama fight. */
@@ -86,6 +88,8 @@ export interface ClickCue {
     | { readonly kind: 'tile'; readonly tile: Coordinate }
     | { readonly kind: 'npc'; readonly npcId: string };
   readonly ticks: number;
+  /** What the click is for, in a word or three. Written on the first cue only: neighbouring ones would overlap. */
+  readonly label?: string;
 }
 
 export interface InteractionState {
