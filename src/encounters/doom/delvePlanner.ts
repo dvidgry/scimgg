@@ -120,6 +120,9 @@ export interface Lure {
   readonly tile: Coordinate;
   /** The run ends with his centre on a rock, which stops its slam. */
   readonly parks: boolean;
+  /** On Jamzful's circuit: the name the Deep Delve tiles give the lure, and all the tiles that carry it. */
+  readonly mark?: string;
+  readonly marked?: readonly Coordinate[];
 }
 
 interface LureSearch {
@@ -231,6 +234,66 @@ function bestLure(search: LureSearch): { readonly lure: Lure; readonly value: nu
       best = { lure: { tile, parks: rocks.has(KEYS[indexOf(run.centre)]) }, value: total };
   }
   return best;
+}
+
+// --- Jamzful's circuit -----------------------------------------------------------------------------------
+
+/**
+ * The circuit of Jamzful's Doom guide, on the tiles of the Deep Delve pack: his two boulders are taken on B and B1;
+ * from the middle D1 draws him north, where B1 is the cover; D2 draws him onto B; D3 or the tiles short of it bring
+ * him back. Sources and what was read off the clips: docs/encounters/doom-delve-8-method.md.
+ */
+export const DELVE_B: Coordinate = [22, 47];
+export const DELVE_B1: Coordinate = [28, 47];
+const BEHIND_B1: Coordinate = [27, 47];
+const D1: readonly Coordinate[] = [29, 30, 31, 32, 33].map((x) => [x, 43]);
+const D2: readonly Coordinate[] = [45, 46, 47, 48, 49].map((y) => [26, y]);
+const D3: readonly Coordinate[] = [19, 20, 21, 22, 23, 24, 25].map((x) => [x, 38]);
+const TO_MIDDLE: readonly Coordinate[] = [
+  [25, 40],
+  [25, 41],
+  [25, 42],
+  [26, 43],
+  [27, 43],
+];
+
+/** Whether a run from here to D1 starts the circuit. */
+export function startsCircuit(corner: Readonly<Coordinate>): boolean {
+  const { centre } = runDrawnBy(corner, D1[2]);
+  return corner[1] + HALF < D1[2][1] && centre[1] === DELVE_B[1] && centre[0] > DELVE_B1[0] + HALF - 1;
+}
+
+/** The circuit's tile for this run, or null where he or the rocks are not where it needs them. */
+export function circuitLure({ corner, from, rocks, avoid, ticks, runsLeft }: LureSearch): Lure | null {
+  const b = tileKey(DELVE_B[0], DELVE_B[1]);
+  const b1 = tileKey(DELVE_B1[0], DELVE_B1[1]);
+  const pick = (tiles: readonly Coordinate[], mark: string, fits: (run: DoomRun, tile: Coordinate) => boolean) => {
+    const costOf = (tile: Coordinate) => tileDistance(tile, from) + (avoid.has(tileKey(tile[0], tile[1])) ? 3 : 0);
+    const marked = tiles.filter((at) => fits(runDrawnBy(corner, at), at));
+    if (marked.length === 0) return null;
+    const { centre } = runDrawnBy(corner, marked[0]);
+    // Too late for the marked tiles, another that draws the same run keeps the circuit going.
+    const same = groupsFrom(corner).find(({ run }) => sameTile(run.centre, centre))?.tiles ?? [];
+    for (const choice of [marked, same]) {
+      const [tile] = choice
+        .filter((at) => !rocks.has(tileKey(at[0], at[1])) && tileDistance(at, from) <= ticks * 2)
+        .sort((one, other) => costOf(one) - costOf(other));
+      if (tile) return { tile, mark, marked, parks: rocks.has(KEYS[indexOf(centre)]) };
+    }
+    return null;
+  };
+  if (runsLeft === 3) {
+    if (!startsCircuit(corner)) return null;
+    return pick(D1, 'D1', (run) => {
+      const left = rocksAfterRun(run, rocks);
+      return left.has(b) && left.has(b1) && isCoveredByRock([...run.centre], BEHIND_B1, left);
+    });
+  }
+  if (runsLeft === 2) return pick(D2, 'D2', (run) => rocks.has(b) && sameTile(run.centre, DELVE_B));
+  if (!sameTile([corner[0] + HALF, corner[1] + HALF], DELVE_B)) return null;
+  const safe = (run: DoomRun, tile: Coordinate) =>
+    rocks.has(KEYS[indexOf(run.centre)]) || coverNear(tile, run, rocksAfterRun(run, rocks));
+  return pick(D3, 'D3', safe) ?? pick(TO_MIDDLE, 'Middle', safe);
 }
 
 function coverNear(from: Readonly<Coordinate>, run: DoomRun, rocks: ReadonlySet<string>): boolean {

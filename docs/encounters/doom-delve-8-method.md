@@ -5,12 +5,16 @@ rules are in [doom-facts-spec.md](doom-facts-spec.md) and [doom-policy.md](doom-
 
 ## Sources, and what is the simulator's own
 
+- **Jamzful's Doom guide**, the `#doom-guide` channel of his Discord, read on 25 December 2026 with its clips. The
+  boulder tiles and the circuit of three runs are his. The channel's tile file is the Deep Delve pack, tile for tile
+  (108 of 108). His text says when to click B1; which tile each run is drawn from, and where it ends, was read off
+  still frames of his clips against those tiles, not stepped tick by tick.
 - Wiki: <https://oldschool.runescape.wiki/w/Doom_of_Mokhaiotl/Strategies?oldid=15434940>. It states what to do:
   luring his runs onto rocks (Rockblock, Double Rockblock), praying again once the second rock has shattered, killing
   larvae near him in his shield, any hit restarting the burrow's charge, attacking the far volatile earth first and
   the near one second, a halberd or scythe for the punish, and not standing beside him.
-- It gives no tiles and no ticks. Every tile and tick below was worked out on this simulator's engine and is **the
-  simulator's own route**, not a community one.
+- Neither gives ticks. Every tick below, and every tile the circuit does not name, was worked out on this simulator's
+  engine and is **the simulator's own**.
 - Tile packs by [Real Mango](https://www.youtube.com/watch?v=ULu5XC2weus) and
   [DefBigbeast](https://www.youtube.com/watch?v=J20rJ0w37tg) are in the app already. The videos were not read frame
   by frame, so nothing here is checked against them.
@@ -20,10 +24,42 @@ rules are in [doom-facts-spec.md](doom-facts-spec.md) and [doom-policy.md](doom-
 A click made while tick n shows acts on n + 1. Each of his hazards is judged on the tile the player ended the tick
 before on, so to be clear of something on tick n, stand clear as n - 1 ends.
 
-There is no fixed route: he, the rocks and the acid are somewhere else every fight. The guide plans the next 14
-ticks afresh each tick, from the published state, and these are the rules it plans by.
+The guide plans the next 14 ticks afresh each tick, from the published state: Jamzful's circuit where he and the rocks
+are where it needs them, and otherwise the general rules in the table further down.
 
-## The method
+## Jamzful's circuit
+
+It starts with him in the middle, where he appears. Labels are the Deep Delve tiles'.
+
+| Step | Player | What it does | On the engine |
+| --- | --- | --- | --- |
+| 1st boulder | On **B** (22, 47) as it shatters | Leaves a rock on B | The rock lands on the tile the player is on at T+6 |
+| 2nd boulder | Clicks **B1** (28, 47) as the first shatters | Leaves a rock on B1 | Six tiles, so there on T+8; it shatters on T+9 |
+| Punish | From B1, after both | Ends the melee charge | A halberd reaches him from there before the beam on T+16 |
+| 1st dash | On **D1** (29 to 33, 43), then behind B1 on (27, 47) | He stops on (31, 47). B1 covers the player and the B rock | All five D1 tiles draw the same run |
+| 2nd dash | On **D2** (26, 45 to 49), then toward D3 | He stops on the B rock, so the slam hits nobody | All five D2 tiles draw the same run |
+| 3rd dash | On **D3** (19 to 25, 38), then behind any rock | He comes up in the side box, centred on (22, 34) | Or from (25, 40 to 42), (26, 43) and (27, 43) back toward the middle |
+
+- (27, 47) draws the first run too. The guide still asks for D1, as he does, and uses the other tiles that draw the same
+  run only when D1 is out of reach.
+- From the side box B is out of a bow's range, so no boulder is taken there. If its rocks happen to stand, a run to D1
+  still ends on the circuit; otherwise the general rules take over. So do they from the Burrow phase choice, which
+  starts with no boulders thrown.
+- The east side has a B and a D2 as well, but no B1. The clips use the west, and so does the guide.
+
+### When to hit the second tree
+
+His four patterns are four ways to see about the same moment. In his clips it comes roughly 13 to 16 ticks after the
+trees appear; the guide attacks on S+16, for all four, and counts down to it.
+
+| Attacks before the boulders | He says to hit the second tree |
+| --- | --- |
+| None | After dealing with all the prayers |
+| One | When the boulders come out |
+| Two | As the boulders explode |
+| Three | As his shield opens before the slam, standing next to the tree |
+
+## The general rules
 
 | Part | Counted from | Player does | Boss does, and why | Room for error |
 | --- | --- | --- | --- | --- |
@@ -65,6 +101,8 @@ the player's own tile means hold still. The reasons:
 | Punish | Swing the halberd (scythe or Emberlight without one) before the beam |
 | Range, Magic, Melee | Kill that larva with that style: Scorching bow, Purging staff, Emberlight |
 | Break shield | Demonbane on him |
+| B: boulder here, B1: boulder here | Be on this tile as the boulder shatters |
+| D1, D2, D3, Middle: lure | Jamzful's tile for this run |
 | Lure on rock, Lure | Stand here for the eye; the first ends his run on a rock |
 | Out of his way, Behind rock | Clear of the run, covered from the slam |
 | 1st earth, 2nd earth, To 2nd earth, Under shield | The shockwaves, in order |
@@ -82,14 +120,17 @@ protection prayer for the next orb to land, the offensive prayer for the weapon,
 brews at 60 hitpoints, restores at 35 prayer, ranging potions and anti-venom. It does nothing in a replay, a lesson or
 manual stepping.
 
-Measured to the kill on its own hitpoints and supplies, on seeds not used to work the rules out:
+Measured to the kill on its own hitpoints and supplies. Half of the loadout fights are on seeds not used to work the
+rules out; the rest include one that showed a fault, since fixed:
 
 | Setup | Fights | Won | Avoidable hits |
 | --- | --- | --- | --- |
-| Max loadout (Twisted bow) | 56 | 56, in 167 ticks on average | None |
-| Budget loadout (Scorching bow) | 56 | 56, in 206 ticks on average | None |
-| Test loadout, from each phase choice, delve 8's acid or none | 72 | 72 | None |
-| The same with the deepest starting acid | 72 | 72 | 1: a slam, 30, with no covered tile in reach |
+| Max loadout (Twisted bow) | 112 | 112, in 168 ticks on average | None |
+| Budget loadout (Scorching bow) | 112 | 112, in 222 ticks on average | None |
+| Test loadout, from each phase choice, with no, delve 8's and the deepest starting acid | 144 | 144 | None |
+
+The first three runs were Jamzful's circuit in 221 of the 224 loadout fights. Before it, on the same first 112 fights, the
+guide chose its own tiles and took 167 and 206 ticks: the circuit costs the Max loadout 4 ticks and the Budget one 19.
 
 "Avoidable" is a beam, trample, slam, shockwave, falling rock or larva blast. Acid and larvae reaching him took 1 to 7
 at a time. A player who follows only the clicks and never prays takes none of the avoidable hits either.
@@ -99,4 +140,5 @@ at a time. A player who follows only the clicks and never prays takes none of th
 - Other delves, and the special attacks and thralls a loadout may bring.
 - Melee larvae in the burrow are left alone: going to one costs the time a run needs, and its heal is small.
 - Acid is crossed when the way round costs more, for 3 to 7 a tick. A larva that reaches him costs 1 to 6.
-- Whether players of the real fight stand on these tiles. The videos above would settle it.
+- Killing him as the burrow ends, or as the second tree is hit, for the orbs; the melee punish through acid; the 3-tick
+  Twisted bow on larvae. Jamzful's guide has clips of each.
