@@ -1,15 +1,17 @@
 import { obligatorMotion } from '../../core/combat/player/obligator';
 import type { YamaSnapshot } from '../../core/encounters/snapshot';
 import { isYamaSnapshot } from '../../core/encounters/snapshot';
+import { canUseAction } from '../../core/itemActions';
 import { getAttackKindForStyle } from '../../npcs/yama/timing';
 import { getWeaponCategory } from '../../types/attackStyles';
-import { PrayerType, type SimulationState } from '../../types/simulation';
-import { type GodflyCue, type GodflyTarget, hasObligator, yamaGodflyCues } from './godflyGuide';
+import { isPrayerUnlocked, PrayerType, type SimulationState } from '../../types/simulation';
+import { type GodflyTarget, hasObligator, yamaGodflyCues } from './godflyGuide';
 
 /** One input of the guide's auto mode, as the player would make it. */
 export type GodflyInput =
   | { readonly type: 'castMarkOfDarkness' }
   | { readonly type: 'protect'; readonly prayer: PrayerType }
+  | { readonly type: 'boost'; readonly prayer: PrayerType }
   | { readonly type: 'attackStyle'; readonly index: number }
   | { readonly type: 'use'; readonly inventoryIndex: number }
   | { readonly type: 'equip'; readonly inventoryIndex: number; readonly itemId: number }
@@ -26,18 +28,26 @@ const OBLIGATOR_GEAR: readonly number[] = [34715, 22981, 29804];
 /** Cast again before the plan ahead runs past the end of the last one. */
 const MARK_RECAST_TICKS = 15;
 
-/** The potions of the contract's Melee loadout, every dose. */
+/** The potions of the contract's loadouts, every dose. */
+const DIVINE_SUPER_COMBAT: readonly number[] = [23685, 23688, 23691, 23694];
+const SUPER_COMBAT: readonly number[] = [12695, 12697, 12699, 12701];
+const GUTHIX_REST: readonly number[] = [4417, 4419, 4421, 4423];
 const SARADOMIN_BREW: readonly number[] = [6685, 6687, 6689, 6691];
 const SANFEW_SERUM: readonly number[] = [10925, 10927, 10929, 10931];
+/** Ticks between two potions. */
+const POTION_DELAY = 3;
+/** A brew takes the boost to 105, and three natural drains to this. */
+const BOOST_AT_ATTACK = 115;
 /** Low, as a brew also drains the levels the player hits with. */
-const BREW_AT_HP = 45;
+const BREW_AT_HP = 55;
+const REST_AT_HP = 90;
 const RESTORE_AT_PRAYER = 60;
 
 /**
  * What the Yama Godfly Guide's auto mode does while this tick shows, in order: the guide's own due
  * click, and what the guide leaves to the player (Mark of Darkness, the protection prayer against the
- * shot in the air, the Obligator's 5-tick Thrust, the switch for flares, and potions under the contract). Empty whenever the
- * guide is not guiding.
+ * shot in the air, the Obligator's 5-tick Thrust, the switch for flares, and under the contract potions and
+ * the offensive prayer). Empty whenever the guide is not guiding.
  */
 export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[] {
   const cues = yamaGodflyCues(state);
@@ -58,7 +68,11 @@ export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[]
 
   // Before the click, which a switch or a sip made after it would cancel.
   if (state.encounter.kind === 'yama_p3_glyphic') {
-    const inventoryIndex = potionToDrink(state, cues);
+    const offensive = isPrayerUnlocked(PrayerType.Zeal, state.mechanicsConfig) ? PrayerType.Zeal : PrayerType.Piety;
+    if (state.prayerState.points > 0 && !state.boostPrayers.includes(offensive)) {
+      inputs.push({ type: 'boost', prayer: offensive });
+    }
+    const inventoryIndex = potionToDrink(state);
     if (inventoryIndex !== -1) inputs.push({ type: 'use', inventoryIndex });
   }
   const npcId = cues[0]?.target.kind === 'npc' ? cues[0].target.npcId : null;
@@ -71,7 +85,12 @@ export function yamaGodflyInputs(state: SimulationState): readonly GodflyInput[]
     });
   }
 
-  if (cues[0]?.ticks === 0) inputs.push({ type: 'click', target: cues[0].target });
+  if (cues[0]?.ticks === 0) {
+    inputs.push({ type: 'click', target: cues[0].target });
+  } else if (state.attackTarget !== null && inputs.at(-1)?.type === 'use') {
+    // The sip called off the attack under way. After a switch it stays off: that gear is for the next target.
+    inputs.push({ type: 'click', target: { kind: 'npc', npcId: state.attackTarget } });
+  }
   return inputs;
 }
 
@@ -84,16 +103,30 @@ function protectionAgainst({ state: { lastAttackKind } }: YamaSnapshot): PrayerT
 
 /**
  * The slot of the potion to drink now, or -1. The contract's fight is too long to win on the player's
- * own hitpoints and prayer, which also drains faster.
+ * own hitpoints and prayer, which also drains faster. No potion delays an attack, but a brew lowers the
+ * levels it is made with: it goes in just after one, leaving time for a super combat before the next.
  */
-function potionToDrink(state: SimulationState, cues: readonly GodflyCue[]): number {
-  // It would call off an attack under way that no click is about to renew.
-  if (state.attackTarget !== null && cues[0]?.ticks !== 0) return -1;
+function potionToDrink(state: SimulationState): number {
+  if (!canUseAction(state.cooldownTracks, 'potion', state.currentTick + 1)) return -1;
+  const { playerHP, stats } = state;
   const slotOf = (doses: readonly number[]) => state.inventory.findIndex((item) => item && doses.includes(item.id));
+  const firstOf = (...slots: readonly number[]) => slots.find((slot) => slot !== -1) ?? -1;
 
-  if (state.playerHP <= BREW_AT_HP) return slotOf(SARADOMIN_BREW);
+  if (stats.attack.current <= BOOST_AT_ATTACK) {
+    const superCombat = slotOf(SUPER_COMBAT);
+    // It costs 10 hitpoints, so one holds the levels for five minutes and super combats raise them again.
+    const divine = playerHP > BREW_AT_HP ? slotOf(DIVINE_SUPER_COMBAT) : -1;
+    const held = state.combatTimers.statDecayLocks.attack !== undefined;
+    const boost = held ? firstOf(superCombat, divine) : firstOf(divine, superCombat);
+    if (boost !== -1) return boost;
+  }
+
+  if (playerHP <= BREW_AT_HP && state.playerNextAttackTick - state.currentTick > POTION_DELAY) {
+    return slotOf(SARADOMIN_BREW);
+  }
   // Two brews in a row leave too little Magic to cast on the flares.
-  const { magic } = state.stats;
-  if (state.prayerState.points <= RESTORE_AT_PRAYER || magic.current < magic.max) return slotOf(SANFEW_SERUM);
-  return -1;
+  if (state.prayerState.points <= RESTORE_AT_PRAYER || stats.magic.current < stats.magic.max) {
+    return slotOf(SANFEW_SERUM);
+  }
+  return playerHP <= REST_AT_HP ? slotOf(GUTHIX_REST) : -1;
 }

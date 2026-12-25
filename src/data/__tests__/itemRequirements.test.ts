@@ -77,13 +77,13 @@ describe('EQUIPMENT_PRESETS derived requirements', () => {
     });
   });
 
-  it('gates Glyphic Melee prayer on the Bonecrusher necklace (70, not 60)', () => {
+  it('gates Glyphic Melee hitpoints on the Amulet of rancour (90)', () => {
     expect(EQUIPMENT_PRESETS.yama_p3_glyphic.melee.requirements).toEqual({
+      hitpoints: 90,
       attack: 80,
       strength: 75,
       defence: 80,
       magic: 77,
-      prayer: 70,
     });
   });
 

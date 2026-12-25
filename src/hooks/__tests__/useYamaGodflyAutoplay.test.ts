@@ -11,6 +11,7 @@ vi.mock('../../encounters/yamaP3/godflyAutoplay', () => ({ yamaGodflyInputs: vi.
 const ALL_INPUTS: GodflyInput[] = [
   { type: 'castMarkOfDarkness' },
   { type: 'protect', prayer: PrayerType.ProtectMagic },
+  { type: 'boost', prayer: PrayerType.Zeal },
   { type: 'attackStyle', index: 1 },
   { type: 'use', inventoryIndex: 7 },
   { type: 'equip', inventoryIndex: 4, itemId: 29589 },
@@ -51,6 +52,7 @@ describe('useYamaGodflyAutoplay', () => {
         onUseItem: send('use'),
         onAttackStyleChange: send('style'),
         onPrayerChange: send('pray'),
+        onBoostPrayerChange: send('boost'),
         onMarkOfDarknessCast: send('mark'),
       };
     };
@@ -63,6 +65,7 @@ describe('useYamaGodflyAutoplay', () => {
     expect(sent).toEqual([
       ['mark'],
       ['pray', PrayerType.ProtectMagic],
+      ['boost', PrayerType.Zeal],
       ['style', 1],
       ['use', 7],
       ['equip', 4],
@@ -79,11 +82,11 @@ describe('useYamaGodflyAutoplay', () => {
   it('plays a tick once however often it is published, and again after a restart onto it', () => {
     const show = setup();
     show({ tick: 0 });
-    expect(sent).toHaveLength(6);
+    expect(sent).toHaveLength(7);
     show({ tick: 1 });
-    expect(sent).toHaveLength(12);
+    expect(sent).toHaveLength(14);
     show({ tick: 1, runAttempt: 2 });
-    expect(sent).toHaveLength(18);
+    expect(sent).toHaveLength(21);
   });
 
   it('waits while off, through the intro, and while the screen is behind the fight', () => {
@@ -92,6 +95,6 @@ describe('useYamaGodflyAutoplay', () => {
     show({ tick: 2, shown: 1 });
     expect(sent).toEqual([]);
     show({ tick: 2 });
-    expect(sent).toHaveLength(6);
+    expect(sent).toHaveLength(7);
   });
 });

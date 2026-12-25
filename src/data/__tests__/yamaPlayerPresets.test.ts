@@ -180,10 +180,13 @@ describe('Yama loadouts', () => {
       magicLevel: 99,
     };
     expect(canCastSpell('Dark Demonbane', ctx)).toBe(true);
-    // Ammo only where a bow is carried, and then ammo the bow fires.
+    // Ammo only where a bow is carried, and then ammo the bow fires. Glyphic's prayer bonus adds damage, so
+    // its slot holds a blessing.
     const bow = preset.inventory.find((item) => item?.id === 29591);
     if (bow) {
       expect(isAmmoCompatible(29591, preset.supplies?.equippedAmmo?.id ?? -1)).toBe(true);
+    } else if (entry.encounter === 'yama_p3_glyphic') {
+      expect(itemName(preset.supplies?.equippedAmmo?.id ?? -1)).toBe("Rada's blessing 4");
     } else {
       expect(preset.supplies?.equippedAmmo).toBeNull();
     }
@@ -332,11 +335,17 @@ describe('Yama loadouts', () => {
       expect(preset.inventory.indexOf(null)).toBe(ZIG_ZAG[1]);
     });
 
-    it('Glyphic Attenuation has the mace set with the Obligator in place of the mace and defender', () => {
+    it('Glyphic Attenuation boosts with a divine and a super combat, and carries Guthix rests for chip damage', () => {
+      const entry = find('yama_p3_glyphic', 'melee');
+      expect(names(entry, [2, 5])).toEqual(['Divine super combat potion(4)', 'Super combat potion(4)']);
+      expect(names(entry, [20, 21])).toEqual(['Guthix rest(4)', 'Guthix rest(4)']);
+    });
+
+    it('Glyphic Attenuation has the mace set with the Obligator and its cape in place of the mace and defender', () => {
       const mace = presetOf(find('yama_p3_glyphic', 'melee'));
       const obligator = presetOf(find('yama_p3_glyphic', 'obligator'));
       expect(itemName(obligator.equipment.weapon!)).toBe('Obligator');
-      expect(obligator.equipment).toEqual({ ...mace.equipment, weapon: 34715, shield: undefined });
+      expect(obligator.equipment).toEqual({ ...mace.equipment, weapon: 34715, cape: 21295, shield: undefined });
       // An anglerfish in the defender's free slot.
       expect(obligator.inventory).toEqual(mace.inventory.map((item) => item ?? expect.objectContaining({ id: 13441 })));
       expect(obligator.supplies).toEqual(mace.supplies);
