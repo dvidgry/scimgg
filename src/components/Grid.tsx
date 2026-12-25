@@ -199,6 +199,11 @@ import { Minimap as MinimapBase, type MinimapHandle } from './Minimap';
 import { MobileLayoutEditBar } from './MobileLayoutEditBar';
 import { MobileToolWindow } from './MobileToolWindow';
 import {
+  NYLOCAS_STALL_TRACKER_MAX_HEIGHT,
+  NYLOCAS_STALL_TRACKER_WIDTH,
+  NylocasStallTrackerOverlay,
+} from './NylocasStallTrackerOverlay';
+import {
   hasNpcClickAction,
   type NpcClickAction,
   type NpcOwnOption,
@@ -824,6 +829,10 @@ export interface GridProps {
   doomDrill?: DelveDrill | null;
   showOlmGuide?: boolean;
   showNylocasGuide?: boolean;
+  showNylocasStallTracker?: boolean;
+  /** Persisted position of the stall tracker; null = its default slot. */
+  nylocasStallTrackerPosition?: UIPosition | null;
+  onNylocasStallTrackerPositionChange?: (position: UIPosition) => void;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** The Animation Smoothing plugin is on. */
@@ -1625,6 +1634,9 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     doomDrill = null,
     showOlmGuide,
     showNylocasGuide,
+    showNylocasStallTracker = false,
+    nylocasStallTrackerPosition,
+    onNylocasStallTrackerPositionChange,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
     animationSmoothing = false,
@@ -2024,6 +2036,15 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
         size: { width: width * effectiveOverlayScale, height: height * effectiveOverlayScale },
       });
     }
+    if (showNylocasStallTracker) {
+      aids.push({
+        id: 'nylocasStallTracker',
+        size: {
+          width: NYLOCAS_STALL_TRACKER_WIDTH * effectiveOverlayScale,
+          height: NYLOCAS_STALL_TRACKER_MAX_HEIGHT * effectiveOverlayScale,
+        },
+      });
+    }
     const tools = toolsInWindow
       ? mobileToolsRects.map((rect) => windowToFrame(rect, framePlacement))
       : mobileToolsRects;
@@ -2075,6 +2096,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     prayerFlickEnabled,
     zukSetTimer?.timer,
     visualTicks,
+    showNylocasStallTracker,
     effectiveOverlayScale,
     mobileToolsRects,
     toolsInWindow,
@@ -4196,6 +4218,22 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
                         }
                         position={zukSetTimerPosition ?? mobileHud?.aid('zukSetTimer')}
                         onPositionChange={mobileHud && !mobileLayoutEditing ? undefined : onZukSetTimerPositionChange}
+                        locked={mobileHud !== null && !mobileLayoutEditing}
+                        editDrag={mobileLayoutEditing}
+                        viewportWidth={size.width}
+                        viewportHeight={size.height}
+                        exclusionRects={mobileHud?.aidExclusions ?? allExclusionRects}
+                      />
+                    )}
+                    {viewportMeasured && (
+                      <NylocasStallTrackerOverlay
+                        overlayScale={effectiveOverlayScale}
+                        enabled={showNylocasStallTracker}
+                        encounter={simulationState.encounter}
+                        position={nylocasStallTrackerPosition ?? mobileHud?.aid('nylocasStallTracker')}
+                        onPositionChange={
+                          mobileHud && !mobileLayoutEditing ? undefined : onNylocasStallTrackerPositionChange
+                        }
                         locked={mobileHud !== null && !mobileLayoutEditing}
                         editDrag={mobileLayoutEditing}
                         viewportWidth={size.width}

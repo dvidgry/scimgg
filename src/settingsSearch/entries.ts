@@ -911,6 +911,11 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
     description: 'Plays your role for you by the calls: clicks, weapons, prayers and food.',
     keywords: ['auto click', 'autoplay', 'auto play', 'demo', 'bot'],
   }),
+  plugin('nylocasStallTracker', 'Nylocas Stall Tracker', {
+    availability: 'At the Nylocas',
+    whenUnavailable: { reason: 'Available at the Nylocas.' },
+    keywords: ['nyloer', 'nylo', 'nylos', 'tob', 'theatre of blood', 'stalls', 'cap', 'alive', 'wave'],
+  }),
   plugin('yamaGodflyGuide', 'Yama Godfly Guide', {
     availability: 'At Yama, without a contract or with Glyphic Attenuation',
     whenUnavailable: { reason: 'Available at Yama.' },

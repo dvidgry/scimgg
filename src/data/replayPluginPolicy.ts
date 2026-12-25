@@ -28,6 +28,8 @@ export const REPLAY_PLUGIN_POLICY = {
   // Planned from each recorded tick; whether to show it is the viewer's.
   olmGuide: 'viewer',
   nylocasGuide: 'viewer',
+  // Any recorded room can be counted; whether to show it is the viewer's.
+  nylocasStallTracker: 'viewer',
   yamaGodflyGuide: 'viewer',
   // Any recorded Yama fight can be counted; whether to show it is the viewer's.
   yamaMeleeCounter: 'viewer',

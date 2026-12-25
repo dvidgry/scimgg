@@ -240,6 +240,8 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onNylocasGuideToggle: noop,
   nylocasGuideAuto: PERSISTED_SETTINGS_DEFAULTS.nylocasGuideAuto,
   onNylocasGuideAutoToggle: noop,
+  nylocasStallTrackerEnabled: PERSISTED_SETTINGS_DEFAULTS.nylocasStallTrackerEnabled,
+  onNylocasStallTrackerToggle: noop,
   yamaGodflyGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle: noop,
   yamaGodflyGuideAuto: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto,
@@ -1781,7 +1783,12 @@ describe('PluginsPanel groups', () => {
   it('shows the Nylocas Guide at the Nylocas, on by default without its auto mode', () => {
     const toggles = { onNylocasGuideToggle: vi.fn(), onNylocasGuideAutoToggle: vi.fn() };
     const view = render(<PluginsPanel {...baseProps} encounterKind="nylocas" {...toggles} />);
-    expect(outline(view.container).slice(0, 3)).toEqual(['# The Nylocas', 'Nylocas Guide', '# General']);
+    expect(outline(view.container).slice(0, 4)).toEqual([
+      '# The Nylocas',
+      'Nylocas Guide',
+      'Nylocas Stall Tracker',
+      '# General',
+    ]);
     const toggle = screen.getByRole('switch', { name: 'Nylocas Guide' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(toggle);
@@ -1791,6 +1798,17 @@ describe('PluginsPanel groups', () => {
     expect(auto.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(auto);
     expect(toggles.onNylocasGuideAutoToggle).toHaveBeenCalledOnce();
+  });
+
+  it('shows the Nylocas Stall Tracker at the Nylocas, on by default', () => {
+    const onNylocasStallTrackerToggle = vi.fn();
+    render(
+      <PluginsPanel {...baseProps} encounterKind="nylocas" onNylocasStallTrackerToggle={onNylocasStallTrackerToggle} />,
+    );
+    const toggle = screen.getByRole('switch', { name: 'Nylocas Stall Tracker' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    expect(onNylocasStallTrackerToggle).toHaveBeenCalledOnce();
   });
 
   it('shows the Olm Guide at the Great Olm, off by default with its auto mode', () => {

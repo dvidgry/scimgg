@@ -13,6 +13,9 @@ nothing better, as a team does. These are the simulator's rooms, not recorded ra
 counts: a small for 2 ticks, a big for 6 or 7, and then the big's two splits count. So a big killed at the wrong time
 costs more than a big left alone.
 
+**Wave numbers.** This page names a stall by the wave held up. The Nylocas Stall Tracker plugin names the last wave in, one
+lower, as RuneLite's Nyloer does: "stalls at 20" here is wave 19 there.
+
 ## Everyone: the three timings that matter most
 
 | Mistake | Rooms stalled | What you see | Do instead |

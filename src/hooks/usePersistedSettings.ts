@@ -544,6 +544,9 @@ export interface PersistedSettings {
   nylocasGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
   nylocasGuideAuto: boolean;
+  nylocasStallTrackerEnabled: boolean;
+  /** `null` = never dragged: its default slot. */
+  nylocasStallTrackerPosition: UIPosition | null;
   yamaGodflyGuideEnabled: boolean;
   /** The guide makes its own clicks. Acts only while the guide is on. */
   yamaGodflyGuideAuto: boolean;
@@ -689,6 +692,7 @@ export interface MobileLayoutPlacement {
   readonly prayerFlick?: UIPosition;
   readonly zukSetTimer?: UIPosition;
   readonly visualTicks?: UIPosition;
+  readonly nylocasStallTracker?: UIPosition;
 }
 
 /** Each stored position that reads from {@link PersistedSettings.mobileLayoutPlacement} in Mobile. */
@@ -697,6 +701,7 @@ const MOBILE_LAYOUT_PLACEMENT_KEYS = {
   prayerFlickPosition: 'prayerFlick',
   zukSetTimerPosition: 'zukSetTimer',
   visualTicksPosition: 'visualTicks',
+  nylocasStallTrackerPosition: 'nylocasStallTracker',
 } as const satisfies Partial<Record<keyof PersistedSettings, keyof MobileLayoutPlacement>>;
 
 type MobileLayoutPlacementKey = keyof typeof MOBILE_LAYOUT_PLACEMENT_KEYS;
@@ -734,6 +739,7 @@ function applyLayoutPlacement(settings: PersistedSettings): PersistedSettings {
     prayerFlickPosition: bucket.prayerFlick ?? null,
     zukSetTimerPosition: bucket.zukSetTimer ?? null,
     visualTicksPosition: bucket.visualTicks ?? null,
+    nylocasStallTrackerPosition: bucket.nylocasStallTracker ?? null,
   };
 }
 
@@ -890,6 +896,8 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   // The room is for practicing its calls.
   nylocasGuideEnabled: true,
   nylocasGuideAuto: false,
+  nylocasStallTrackerEnabled: true,
+  nylocasStallTrackerPosition: null,
   yamaGodflyGuideEnabled: false,
   yamaGodflyGuideAuto: false,
   yamaGodflyGuideGlyphic: false,
@@ -1438,6 +1446,8 @@ const PersistedSettingsShape = {
   olmGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto),
   nylocasGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.nylocasGuideEnabled),
   nylocasGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.nylocasGuideAuto),
+  nylocasStallTrackerEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.nylocasStallTrackerEnabled),
+  nylocasStallTrackerPosition: z.unknown().transform(parseStoredPosition),
   yamaGodflyGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled),
   yamaGodflyGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto),
   yamaGodflyGuideGlyphic: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideGlyphic),

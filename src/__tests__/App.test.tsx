@@ -1735,6 +1735,20 @@ describe('App Yama plugins', () => {
     expect(playing?.inputsFor).toBe(nylocasGuideInputs);
   }, 30000);
 
+  it.each([
+    ['/nylocas', true, true],
+    ['/nylocas', false, false],
+    ['/olm', true, false],
+  ])(
+    'at %s with the Nylocas Stall Tracker on: %s, draws it: %s',
+    async (path, nylocasStallTrackerEnabled, drawn) => {
+      localStorage.setItem('osrs-yama-settings', JSON.stringify({ nylocasStallTrackerEnabled }));
+      await enter(path);
+      expect(arenaProps.current?.grid?.showNylocasStallTracker).toBe(drawn);
+    },
+    30000,
+  );
+
   it('guides and plays Glyphic Attenuation only with its option on', async () => {
     const guide = { yamaGodflyGuideEnabled: true, yamaGodflyGuideAuto: true };
     const playing = () => guideAutoplay.mock.lastCall?.[0].enabled;

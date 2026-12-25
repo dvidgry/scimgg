@@ -394,6 +394,8 @@ interface PluginsPanelProps {
   onNylocasGuideToggle: () => void;
   nylocasGuideAuto: boolean;
   onNylocasGuideAutoToggle: () => void;
+  nylocasStallTrackerEnabled: boolean;
+  onNylocasStallTrackerToggle: () => void;
   yamaGodflyGuideEnabled: boolean;
   onYamaGodflyGuideToggle: () => void;
   yamaGodflyGuideAuto: boolean;
@@ -1337,6 +1339,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onNylocasGuideToggle,
   nylocasGuideAuto,
   onNylocasGuideAutoToggle,
+  nylocasStallTrackerEnabled,
+  onNylocasStallTrackerToggle,
   yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle,
   yamaGodflyGuideAuto,
@@ -1415,6 +1419,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showDoomDelveGuide = isEncounterPluginShown('doomDelveGuide', encounterKind);
   const showOlmGuide = isEncounterPluginShown('olmGuide', encounterKind);
   const showNylocasGuide = isEncounterPluginShown('nylocasGuide', encounterKind);
+  const showNylocasStallTracker = isEncounterPluginShown('nylocasStallTracker', encounterKind);
   const showYamaGodflyGuide = isEncounterPluginShown('yamaGodflyGuide', encounterKind);
   const showYamaMeleeCounter = isEncounterPluginShown('yamaMeleeCounter', encounterKind);
   const hasEncounterPlugins =
@@ -1428,6 +1433,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showDoomDelveGuide ||
     showOlmGuide ||
     showNylocasGuide ||
+    showNylocasStallTracker ||
     showYamaGodflyGuide ||
     showYamaMeleeCounter;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
@@ -1866,6 +1872,22 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   <OsrsCheckbox label="Auto mode" checked={nylocasGuideAuto} onChange={onNylocasGuideAutoToggle} />
                 </SettingRow>
                 <p className="tick-metronome-hint">Plays your role for you. Use the loadout for that role.</p>
+              </PluginRow>
+            )}
+
+            {showNylocasStallTracker && (
+              <PluginRow
+                label="Nylocas Stall Tracker"
+                pluginKey="nylocasStallTracker"
+                scope={ENCOUNTER_PLUGINS.nylocasStallTracker.label}
+                isOn={nylocasStallTrackerEnabled}
+                onToggle={onNylocasStallTrackerToggle}
+                expanded={expandedPlugins.nylocasStallTracker}
+                onToggleExpand={() => toggleExpand('nylocasStallTracker')}
+              >
+                <p className="tick-metronome-hint">
+                  Wave is the last one in when the next was held up, as in Nyloer. The count turns red at the cap.
+                </p>
               </PluginRow>
             )}
 

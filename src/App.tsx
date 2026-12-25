@@ -430,6 +430,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     olmGuideAuto,
     nylocasGuideEnabled,
     nylocasGuideAuto,
+    nylocasStallTrackerEnabled,
+    nylocasStallTrackerPosition,
     yamaGodflyGuideEnabled,
     yamaGodflyGuideAuto,
     yamaGodflyGuideGlyphic,
@@ -3726,6 +3728,14 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             doomDrill={doomDrill.drill}
                             showOlmGuide={showOlmGuide}
                             showNylocasGuide={showNylocasGuide}
+                            showNylocasStallTracker={
+                              nylocasStallTrackerEnabled &&
+                              isEncounterPluginShown('nylocasStallTracker', settledEncounterKind)
+                            }
+                            nylocasStallTrackerPosition={nylocasStallTrackerPosition}
+                            onNylocasStallTrackerPositionChange={(position) =>
+                              updateSetting('nylocasStallTrackerPosition', position)
+                            }
                             showYamaGodflyGuide={showYamaGodflyGuide}
                             showYamaMeleeCounter={
                               yamaMeleeCounterEnabled &&
@@ -4132,6 +4142,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             onNylocasGuideToggle={() => updateSetting('nylocasGuideEnabled', !nylocasGuideEnabled)}
             nylocasGuideAuto={nylocasGuideAuto}
             onNylocasGuideAutoToggle={() => updateSetting('nylocasGuideAuto', !nylocasGuideAuto)}
+            nylocasStallTrackerEnabled={nylocasStallTrackerEnabled}
+            onNylocasStallTrackerToggle={() => updateSetting('nylocasStallTrackerEnabled', !nylocasStallTrackerEnabled)}
             yamaGodflyGuideEnabled={yamaGodflyGuideEnabled}
             onYamaGodflyGuideToggle={() => updateSetting('yamaGodflyGuideEnabled', !yamaGodflyGuideEnabled)}
             yamaGodflyGuideAuto={yamaGodflyGuideAuto}

@@ -26,6 +26,7 @@ export const ENCOUNTER_PLUGINS = {
   olmGuide: { encounters: ['great_olm'], label: 'Great Olm' },
   // The trio's calls, planned by the encounter for its bots too (encounters/nylocas/planner.ts).
   nylocasGuide: { encounters: ['nylocas'], label: 'The Nylocas' },
+  nylocasStallTracker: { encounters: ['nylocas'], label: 'The Nylocas' },
   // The Godfly melee method, planned from his fight's own state (encounters/yamaP3/godflyGuide.ts).
   yamaGodflyGuide: { encounters: ['yama_p3'], label: 'Yama, no contract or Glyphic Attenuation' },
   // Counts from the attack pattern only Yama's snapshot publishes (encounters/yamaP3/meleeCounter.ts).

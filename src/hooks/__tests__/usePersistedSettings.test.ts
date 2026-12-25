@@ -278,6 +278,8 @@ const MALFORMED_SETTINGS = {
   olmGuideAuto: 'true',
   nylocasGuideEnabled: 'false',
   nylocasGuideAuto: 'true',
+  nylocasStallTrackerEnabled: 'false',
+  nylocasStallTrackerPosition: { x: 'left', y: 0 },
   yamaGodflyGuideEnabled: 'true',
   yamaGodflyGuideAuto: 'true',
   yamaGodflyGuideGlyphic: 'true',
