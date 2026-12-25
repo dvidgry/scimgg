@@ -58,9 +58,21 @@ A special does not lose the loop by itself. If he faces the same way as the loop
 - `cyclePlanner.ts` solves the best way on from every state on the column: row, facing, his next step, what he
   owes, the weapon's cooldown. The guide replans each tick, so a slip needs no script.
 - While something is on the floor, a short search finds the way through it to the solved cycle.
-- The words on screen say what the player sees, what to do and when they are back. In the loop there are none.
+- The words on screen say where he is, what to do and why, and out of the loop when the player is back: see
+  the note, below.
 - It does not guide the scythe without one, with a Melee Hand that is not up, in the Head Phase, or in phases 1
   and 2 while the Mage Hand is alive, as the Melee Hand can clench until then.
+
+### The note
+
+While a method is being taught, the note at the scene's left says where he is, on the scythe and the shadow:
+
+- the phase, its element, and which way he faces;
+- **A N A S** with the step to come marked, what comes on it, and in how many ticks;
+- how that shows: what he did last, counted in steps from his S (or his rise), as an attack he skipped or
+  owes leaves no other count to go by;
+- what to do about it, and why it works;
+- out of the loop, any special to answer first, and the ticks until the player is back.
 
 ## Measured in the simulator
 

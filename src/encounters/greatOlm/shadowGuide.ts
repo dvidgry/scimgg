@@ -148,5 +148,5 @@ export function olmShadowGuide(state: SimulationState): OlmGuidePlan | null {
 }
 
 function getReady(seen: string, now: string): OlmGuidePlan {
-  return { cues: [], fix: { seen: [seen], now, back: 0 } };
+  return { cues: [], cycle: null, fix: { seen: [seen], now, back: 0 } };
 }
