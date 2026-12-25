@@ -711,8 +711,13 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
   }),
   pluginOption('doomDelveGuide', 'Doom Delve 8 Guide', 'Learn mode', {
     ...AT_DOOM,
-    description: 'Teaches the count of each part of delve 8, and shows less as you get it right.',
+    description: 'Teaches each part of delve 8 as a call, a word a tick, and shows less as you get it right.',
     keywords: ['learn', 'rhythm', 'memorize', 'practice', 'unaided', 'timing', 'teach'],
+  }),
+  pluginOption('doomDelveGuide', 'Doom Delve 8 Guide', 'Call beat', {
+    ...AT_DOOM,
+    description: 'A beat on every tick of the call, higher on a click and doubled where two are due.',
+    keywords: ['metronome', 'beat', 'call', 'rhythm', 'double click'],
   }),
   ...pillarAdditionsEntries('infernoAdditions', 'Inferno Additions', {
     scope: IN_INFERNO,

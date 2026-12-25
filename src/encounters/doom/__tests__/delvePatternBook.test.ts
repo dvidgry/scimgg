@@ -77,7 +77,7 @@ describe('the Doom pattern book', () => {
         } else expect(prayed ?? praying, `${id} ${index}`).toBe(answer.style);
       }
     }
-    expect(page('boulders').asks).toHaveLength(10);
+    expect(page('boulders').asks).toHaveLength(9);
   });
 
   it('takes any far tree as the first, and none so near that the shield comes too soon', () => {

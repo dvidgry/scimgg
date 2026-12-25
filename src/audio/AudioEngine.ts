@@ -391,10 +391,12 @@ export class AudioEngine {
    * but not the sound-effect channel. A beat lasts ~120 ms, so it is not tracked
    * for pause/resume and never evicts a game sound from the voice cap.
    *
+   * `isWhilePaused` is for a beat that is not the fight's own, so that pausing the fight leaves it be.
+   *
    * Best-effort: it runs inside the simulation's tick dispatch, so it never throws.
    */
-  playMetronomeBeat(beat: MetronomeBeat): void {
-    if (this.disposed || this.playbackPaused || this.focusSuspended) return;
+  playMetronomeBeat(beat: MetronomeBeat, { isWhilePaused = false } = {}): void {
+    if (this.disposed || (this.playbackPaused && !isWhilePaused) || this.focusSuspended) return;
     if (this.masterVolume <= 0 || this.metronomeVolumeValue <= 0) return;
     if (typeof AudioContext === 'undefined') return;
 
@@ -404,12 +406,17 @@ export class AudioEngine {
       // A suspended context would queue the beat and play it late, whenever audio next unlocks.
       if (context.state !== 'running' || !metronomeGain) return;
       // Tutorial fast-forward publishes many ticks in one frame; one beat is enough.
-      if (context.currentTime - this.lastMetronomeBeatTime < MIN_METRONOME_BEAT_GAP_S) return;
-      this.lastMetronomeBeatTime = context.currentTime;
+      // A beat to click on is heard over the plain one of the metronome plugin.
+      if (beat === 'tick' || beat === 'tock') {
+        if (context.currentTime - this.lastMetronomeBeatTime < MIN_METRONOME_BEAT_GAP_S) return;
+        this.lastMetronomeBeatTime = context.currentTime;
+      }
 
       this.metronomeBuffers ??= {
         tick: createMonoBuffer(context, synthesizeMetronomeBeat('tick', context.sampleRate)),
         tock: createMonoBuffer(context, synthesizeMetronomeBeat('tock', context.sampleRate)),
+        click: createMonoBuffer(context, synthesizeMetronomeBeat('click', context.sampleRate)),
+        double: createMonoBuffer(context, synthesizeMetronomeBeat('double', context.sampleRate)),
       };
       const source = context.createBufferSource();
       source.buffer = this.metronomeBuffers[beat];

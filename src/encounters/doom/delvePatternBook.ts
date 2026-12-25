@@ -1,7 +1,10 @@
 import type { Coordinate } from '../../types/simulation';
 import { DOOM_SIZE } from './constants';
+import { callSheet, clickSteps, type DelveCall, dodgeSteps, prayerSteps } from './delveCall';
 import {
+  ATTACKS,
   BOULDERS,
+  type DelveBeat,
   PATTERN_NAMES,
   PUNISH,
   type Rhythm,
@@ -32,14 +35,6 @@ export const RECORDED_FROM: Readonly<Record<DelveLessonId, { seed: number; from:
   trees: { seed: 11, from: 145, until: 175 },
 };
 
-const ATTACKS: Rhythm = {
-  cue: 'He attacks',
-  beats: [
-    { at: 3, click: 'Pray against the first orb' },
-    { at: 7, click: 'Pray against the second' },
-    { at: 11, click: 'Pray against the third' },
-  ],
-};
 const SHIELD: Rhythm = {
   cue: 'His shield is up',
   beats: [],
@@ -56,30 +51,31 @@ interface LessonText {
 }
 
 const ROCK_PRAYERS =
-  'Both shatters switch prayers off. From 9, click one a tick: the style he threw, the other, his, his, the other, his.';
+  'Both shatters switch prayers off. From the second: his, other, his, wait, other, his. His is the style he threw. On wait the right one is up already: a click would switch it off.';
 
 const TEXT: Readonly<Record<DelveLessonId, LessonText>> = {
   attacks: {
     name: 'His attacks',
     see: 'He attacks every 4 ticks. Each orb lands 5 ticks after he attacks.',
     stand: '2 to 7 tiles from him. Right beside him, his tongue hits through prayer.',
-    wait: 'An orb shows about 2 ticks after he attacks. You then have 3 ticks to read it and pray.',
-    pray: 'Match each orb: melee, magic or ranged, in no set order.',
+    wait: 'Attack, 2, 3, pray. The orb shows just before 3: read it, then click.',
+    pray: 'Match each orb: melee, magic or ranged, in no set order. If its prayer is up already, leave it.',
     rhythms: [ATTACKS],
   },
   boulders: {
     name: PATTERN_NAMES.boulders,
     see: 'One throw brings two rocks. The first shatters after 6 ticks and the second after 9.',
     stand: 'A rock lands and stays where you stand as each one shatters. Put them on B and B1: his burrow needs both.',
-    wait: 'Once on B, wait for 5. On B1, wait for 8.',
+    wait: 'B, 2, 3, 4, 5, B1, 2, 3, dodge, then straight into the prayers. You reach B by 5, and B1 by dodge.',
     pray: ROCK_PRAYERS,
     rhythms: [BOULDERS],
   },
   punish: {
     name: PATTERN_NAMES.punish,
     see: 'The same throw, with your rocks already up. In about 3 throws of 5 he also charges a beam: a bar over him.',
-    stand: 'Two tiles from him, where a halberd reaches. Leave your tile on 6 and on 9, as each rock shatters.',
-    wait: 'If he charges, hit him from 3, not sooner: his next throw could switch your prayers off under the last orb.',
+    stand:
+      'Two tiles from him, where a halberd reaches. Leave your tile as each rock shatters. The second dodge is on the first prayer: two clicks.',
+    wait: 'If he charges: throw, 2, 3, hit. Not sooner, or his next throw could switch your prayers off under the last orb.',
     pray: ROCK_PRAYERS,
     rhythms: [PUNISH],
   },
@@ -88,7 +84,7 @@ const TEXT: Readonly<Record<DelveLessonId, LessonText>> = {
     see: 'It comes at 75% health, and again after the waves. A bar fills for 17 ticks, then he fires a beam.',
     stand:
       'Close to him, between him and the larvae. One that dies within 3 tiles of his middle takes 100 off the shield.',
-    wait: 'Any demonbane hit on him starts the 17 ticks again. Kill larvae in between, each with its own style.',
+    wait: 'No set call, as larvae drop at random. Any demonbane hit on him starts the 17 ticks again: hit him before 17, larvae in between.',
     pray: 'He throws nothing while it is up. Save your prayer points.',
     rhythms: [SHIELD],
   },
@@ -96,16 +92,16 @@ const TEXT: Readonly<Record<DelveLessonId, LessonText>> = {
     name: PATTERN_NAMES.runs,
     see: 'He runs three times, at where you stood: 4 tiles past you, or to the wall. He slams 7 ticks after he stops.',
     stand: 'D1, D2 and D3 draw him where a rock covers you, or onto a rock, which stops his slam.',
-    wait: 'He picks each run by your tile on 7 after he burrows, and on 3 after a slam. Be there by then, then leave.',
+    wait: 'D1, 2 to 7, hide. After each slam: D2 or D3, 2, 3, hide. Sooner, and he aims his run at where you hide.',
     pray: 'He throws an orb every second tick as he runs, in any style. Each lands 3 ticks later: read it and pray.',
     rhythms: [runRhythm(true, 'D1'), runRhythm(false, 'D2'), runRhythm(false, 'D3')],
   },
   trees: {
     name: PATTERN_NAMES.trees,
-    see: 'Trees come 6 ticks after he is up. The first of five waves lands on 21, then one every 2 ticks.',
+    see: 'Trees come 6 ticks after he is up. The first of five waves lands 2 ticks after your shield click, then one every 2.',
     stand: 'Under the shield. It rises at your second tree and walks to your first, a tile a tick: walk with it.',
-    wait: 'Hit the second tree on 15, not sooner, or the shield is gone before the last wave.',
-    pray: 'He attacks until 11, often with a rock: the same six prayers from its second shatter. None come with the waves.',
+    wait: 'The second tree is 15 ticks after the first, and the shield 4 after that. Here the tree falls on the wait. Any sooner, and the shield is gone before the last wave.',
+    pray: 'He may throw a rock first: dodge both shatters, into the same prayers. None come with the waves.',
     rhythms: [TREES],
   },
 };
@@ -138,6 +134,8 @@ export interface DelvePage extends LessonText {
   readonly frames: readonly DelveFrame[];
   /** The rhythm each frame is counted in. */
   readonly rhythmOf: (index: number) => Rhythm;
+  /** What is said on each frame. */
+  readonly calls: readonly DelveCall[];
   readonly asks: readonly DelveAsk[];
 }
 
@@ -187,7 +185,25 @@ const TILE_ASKS: Readonly<Record<DelveLessonId, readonly TileAsk[]>> = {
   ],
 };
 
-const THROWN: Partial<Record<DelveLessonId, RockStyle>> = { boulders: 'magic', punish: 'magic' };
+/** The throw recorded in a part, and its tick. */
+const THROWN: Partial<Record<DelveLessonId, { readonly at: number; readonly style: RockStyle }>> = {
+  boulders: { at: 0, style: 'magic' },
+  punish: { at: 0, style: 'magic' },
+  trees: { at: 3, style: 'magic' },
+};
+
+/** The shield's calls are its recording's own, by the guide's name for each click: no two are alike. */
+const SHIELD_WORD: Readonly<Record<string, string>> = {
+  'Break shield': 'hit',
+  Melee: 'larva',
+  Magic: 'larva',
+  Range: 'larva',
+  Step: 'dodge',
+};
+const recordedSteps = (frames: readonly DelveFrame[]): readonly DelveBeat[] =>
+  frames.flatMap(({ click }, at) =>
+    click && SHIELD_WORD[click.label] ? [{ at, word: SHIELD_WORD[click.label], click: click.label }] : [],
+  );
 
 function pageOf(id: DelveLessonId): DelvePage {
   const text = TEXT[id];
@@ -204,14 +220,25 @@ function pageOf(id: DelveLessonId): DelvePage {
     };
   });
   const thrown = THROWN[id];
-  for (const { at, style } of thrown ? rockPrayers(thrown) : []) {
+  for (const { at, style, isHeld } of thrown?.at === 0 ? rockPrayers(thrown.style) : []) {
+    if (isHeld) continue;
     asks.push({ index: at, prompt: 'He threw a magic rock. Which prayer now?', answer: { kind: 'prayer', style } });
   }
+  const rhythmOf = (index: number) => text.rhythms[Math.min(rhythmAt(index), text.rhythms.length - 1)];
+  const calls = frames.map(({ count }, index) => {
+    const rhythm = id === 'shield' ? { ...SHIELD, beats: recordedSteps(frames) } : rhythmOf(index);
+    return callSheet([
+      ...(thrown ? prayerSteps(rockPrayers(thrown.style), thrown.at, 'show') : []),
+      ...clickSteps(rhythm, true, 'show'),
+      ...(id === 'trees' && thrown ? dodgeSteps(thrown.at, 'show') : []),
+    ])(count);
+  });
   return {
     ...text,
     id,
     frames,
-    rhythmOf: (index) => text.rhythms[Math.min(rhythmAt(index), text.rhythms.length - 1)],
+    rhythmOf,
+    calls,
     asks: asks.sort((a, b) => a.index - b.index),
   };
 }

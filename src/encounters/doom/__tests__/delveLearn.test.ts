@@ -73,10 +73,10 @@ describe('Learn mode', () => {
       fight(new DelveLearn(), seed, ({ view: { note }, cues: [cue] }) => {
         if (!note) return;
         // A burrow off the circuit names no tile, and its counts are not the pattern's.
-        const part = note.pattern === 'runs' ? note.beats[0].click : `${note.pattern}, ${note.cue}`;
+        const part = note.pattern === 'runs' ? note.rhythm.beats[0].click : `${note.pattern}, ${note.rhythm.cue}`;
         written.set(
           part,
-          note.beats.map(({ at }) => at),
+          note.rhythm.beats.map(({ at }) => at),
         );
         if (cue?.ticks !== 0) return;
         const key = `${part}: ${cue.label}`;
@@ -122,7 +122,7 @@ describe('Learn mode', () => {
     input.type === 'click' && cues[0]?.label.startsWith(label);
 
   it.each([
-    { pattern: 'boulders', label: 'B1', miss: /^\d tiles? from B1 on 8$/ },
+    { pattern: 'boulders', label: 'B1', miss: /^\d tiles? from B1: click it on its beat$/ },
     { pattern: 'punish', label: 'Punish', miss: /^Halberd late$/ },
     { pattern: 'runs', label: 'D1', miss: /^Not on D1 as he chose his run$/ },
     { pattern: 'trees', label: '2nd earth', miss: /^Second tree late$/ },
@@ -169,7 +169,9 @@ describe('Learn mode', () => {
     fight(new DelveLearn(), 1, ({ state, view: { prayers } }) => {
       if (prayers?.count !== 9) return;
       const orbs = doomOf(state).visuals.upcoming?.orbs.slice(0, 6);
-      expect(orbs?.map(({ tick, style }) => ({ at: tick - state.currentTick + 8, style }))).toEqual(prayers.beats);
+      expect(orbs?.map(({ tick, style }) => ({ at: tick - state.currentTick + 8, style }))).toEqual(
+        prayers.beats.map(({ at, style }) => ({ at, style })),
+      );
       thrown.add(prayers.beats[0].style);
     });
     expect([...thrown].sort()).toEqual(['magic', 'range']);
@@ -188,7 +190,7 @@ describe('Learn mode', () => {
       (input, { view: { prayers } }) => !missed && input.type === 'protect' && prayers?.count === 11,
     );
     expect(missed).toMatchObject({ count: 12, help: 'show' });
-    expect(missed?.miss).toMatch(/^(Ranged|Magic) orb hit: click its prayer on 11$/);
+    expect(missed?.miss).toMatch(/^(Ranged|Magic) orb hit: missed "(range|mage)"$/);
     expect(summary?.filter(({ miss }) => miss !== null).map(({ pattern }) => pattern)).toEqual(['prayers']);
   });
 

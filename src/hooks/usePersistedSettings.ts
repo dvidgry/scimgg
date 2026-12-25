@@ -535,6 +535,7 @@ export interface PersistedSettings {
   doomDelveGuideAuto: boolean;
   /** Learn mode: the guide's help fades as each part is got right. Acts only while the guide is on. */
   doomDelveGuideLearn: boolean;
+  doomDelveGuideBeat: boolean;
   doomDelveLearnProgress: DelveLearnProgress;
   /** Visual Ticks plugin (the plugin-hub one): a shape per tick of a cycle, the current one lit. */
   olmGuideEnabled: boolean;
@@ -879,6 +880,7 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   doomDelveGuideEnabled: false,
   doomDelveGuideAuto: false,
   doomDelveGuideLearn: false,
+  doomDelveGuideBeat: true,
   doomDelveLearnProgress: NEW_DELVE_LEARN_PROGRESS,
   olmGuideEnabled: false,
   olmGuideAuto: false,
@@ -1424,6 +1426,7 @@ const PersistedSettingsShape = {
   doomDelveGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideEnabled),
   doomDelveGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideAuto),
   doomDelveGuideLearn: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideLearn),
+  doomDelveGuideBeat: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.doomDelveGuideBeat),
   doomDelveLearnProgress: z.unknown().transform(parseDelveLearnProgress),
   olmGuideEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideEnabled),
   olmGuideAuto: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto),

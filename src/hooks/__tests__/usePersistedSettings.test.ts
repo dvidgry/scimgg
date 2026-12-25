@@ -272,6 +272,7 @@ const MALFORMED_SETTINGS = {
   doomDelveGuideEnabled: 'true',
   doomDelveGuideAuto: 'true',
   doomDelveGuideLearn: 'true',
+  doomDelveGuideBeat: 'false',
   doomDelveLearnProgress: { boulders: { help: 'most', streak: 1 }, runs: 'recall', trees: { help: 'show', streak: 9 } },
   olmGuideEnabled: 'true',
   olmGuideAuto: 'true',

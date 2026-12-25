@@ -1,6 +1,7 @@
 import { type DoomSnapshot, isDoomSnapshot } from '../../core/encounters/snapshot';
 import type { Coordinate, SimulationState } from '../../types/simulation';
 import { DOOM_SHOCKWAVE_AFTER_EARTH_TICKS } from './constants';
+import { callNow, type DelveCallStrip, PRAYER_CALL } from './delveCall';
 import { type DelveCue, doomDelvePlan } from './delveGuide';
 import {
   afterAttempt,
@@ -17,7 +18,8 @@ import type { DoomAttackStyle } from './snapshot';
 /**
  * Learn mode of the Delve 8 Guide: the clicks of the fight as five patterns, each counted from something the player
  * sees. It judges every pattern played and takes that pattern's help away as it is got right, until it is played
- * unaided. The counts are the ticks shown as the click is made (docs/encounters/doom-delve-8-method.md).
+ * unaided. A count is the tick shown as the click is
+ * made; the player hears it as a call, a word a tick (`delveCall.ts`, docs/encounters/doom-delve-8-method.md).
  */
 export const PATTERN_NAMES: Readonly<Record<DelvePattern, string>> = {
   boulders: 'Placing the rocks',
@@ -30,38 +32,52 @@ export const PATTERN_NAMES: Readonly<Record<DelvePattern, string>> = {
 /** One click of a pattern, by the count shown as it is made. */
 export interface DelveBeat {
   readonly at: number;
+  /** Its word in the call (`delveCall.ts`). */
+  readonly word: string;
   readonly click: string;
+  readonly isForCharge?: true;
 }
 
 /** What starts a count, and the clicks counted from it. */
 export interface Rhythm {
   readonly cue: string;
+  /** What he does that is counted from, where no click falls on it. */
+  readonly cues?: readonly { readonly at: number; readonly word: string }[];
   readonly beats: readonly DelveBeat[];
 }
 
+export const ATTACKS: Rhythm = {
+  cue: 'He attacks',
+  cues: [0, 4, 8, 12].map((at) => ({ at, word: 'attack' })),
+  beats: [
+    { at: 3, word: 'pray', click: 'Pray against the first orb' },
+    { at: 7, word: 'pray', click: 'Pray against the second' },
+    { at: 11, word: 'pray', click: 'Pray against the third' },
+  ],
+};
 export const BOULDERS: Rhythm = {
   cue: 'He throws a rock',
   beats: [
-    { at: 0, click: 'Click B' },
-    { at: 5, click: 'Click B1, as the first rock shatters' },
-    { at: 8, click: 'Step off B1: a rock lands there' },
-    { at: 10, click: 'If he is charging, hit him with the halberd' },
+    { at: 0, word: 'B', click: 'Click B' },
+    { at: 5, word: 'B1', click: 'Click B1, as the first rock shatters' },
+    { at: 8, word: 'dodge', click: 'Step off B1: a rock lands there' },
+    { at: 10, word: 'hit', click: 'If he is charging, hit him with the halberd', isForCharge: true },
   ],
 };
 export const PUNISH: Rhythm = {
   cue: 'He throws a rock',
   beats: [
-    { at: 3, click: 'If he charges, hit him with the halberd' },
-    { at: 6, click: 'Step off your tile: a rock lands there' },
-    { at: 9, click: 'Step off again for the second' },
+    { at: 3, word: 'hit', click: 'If he charges, hit him with the halberd', isForCharge: true },
+    { at: 6, word: 'dodge', click: 'Step off your tile: a rock lands there' },
+    { at: 9, word: 'dodge', click: 'Step off again for the second' },
   ],
 };
 export const TREES: Rhythm = {
   cue: 'The trees are up',
   beats: [
-    { at: 0, click: 'Hit a tree far from the one you will wait at' },
-    { at: 15, click: 'Hit the tree you wait at' },
-    { at: 19, click: 'Get under the shield, and walk with it' },
+    { at: 0, word: 'tree', click: 'Hit a tree far from the one you will wait at' },
+    { at: 15, word: 'tree', click: 'Hit the tree you wait at' },
+    { at: 19, word: 'shield', click: 'Get under the shield, and walk with it' },
   ],
 };
 const COVER: Readonly<Record<string, string>> = {
@@ -72,18 +88,25 @@ const COVER: Readonly<Record<string, string>> = {
 const LEAVE_AFTER_DIVE = 7;
 const LEAVE_AFTER_SLAM = 3;
 
+const MARK = /^D\d$/;
+
 export const runRhythm = (first: boolean, mark: string): Rhythm => ({
   cue: first ? 'He burrows' : 'He slams',
   beats: [
-    { at: 0, click: `Click ${mark}, and stand there` },
-    { at: first ? LEAVE_AFTER_DIVE : LEAVE_AFTER_SLAM, click: COVER[mark] ?? 'Get out of his way, behind a rock' },
+    { at: 0, word: MARK.test(mark) ? mark : 'lure', click: `Click ${mark}, and stand there` },
+    {
+      at: first ? LEAVE_AFTER_DIVE : LEAVE_AFTER_SLAM,
+      word: 'hide',
+      click: COVER[mark] ?? 'Get out of his way, behind a rock',
+    },
   ],
 });
 
 /**
  * A rock throw's six orbs, one a tick from the tick after the second rock shatters: the first, third, fourth and
  * sixth in the style of the rock thrown. Each is prayed against on the tick before it lands, and the shatter on 9
- * has switched prayers off, so the first is clicked whatever was up.
+ * has switched prayers off, so the first is clicked whatever was up. The fourth is the third's again: it is up
+ * already, and a click would switch it off.
  */
 const FIRST_ROCK_PRAYER = 9;
 const IS_THROWN_STYLE = [true, false, true, true, false, true];
@@ -92,12 +115,15 @@ export type RockStyle = Exclude<DoomAttackStyle, 'melee'>;
 export interface PrayerBeat {
   readonly at: number;
   readonly style: RockStyle;
+  /** Up already from the beat before, and to be left alone. */
+  readonly isHeld: boolean;
 }
 
 export const rockPrayers = (thrown: RockStyle): readonly PrayerBeat[] =>
   IS_THROWN_STYLE.map((isThrown, index) => ({
     at: FIRST_ROCK_PRAYER + index,
     style: isThrown ? thrown : thrown === 'range' ? 'magic' : 'range',
+    isHeld: isThrown === IS_THROWN_STYLE[index - 1],
   }));
 
 /** The guide's labels for clicks on an NPC that belong to a pattern. Its tiles all do. */
@@ -110,6 +136,8 @@ const SWING_LANDS_FROM = 5;
 const SECOND_TREE = { from: 15, until: 17 } as const;
 /** From a throw to its second rock landing. */
 const ROCKS_DOWN = 12;
+/** From one plain attack of his to the next. */
+const BAR_TICKS = 4;
 /** How long the outcome of a pattern stays up. */
 const RESULT_TICKS = 6;
 
@@ -122,9 +150,9 @@ export interface DelveAttempt {
 
 export interface DelveLearnNote {
   readonly pattern: DelvePattern;
-  readonly cue: string;
+  readonly rhythm: Rhythm;
+  readonly isCharged: boolean;
   readonly count: number;
-  readonly beats: readonly DelveBeat[];
   readonly help: DelveHelp;
   readonly miss: string | null;
 }
@@ -141,6 +169,8 @@ export interface DelveLearnView {
   /** The pattern under way, or null. */
   readonly note: DelveLearnNote | null;
   readonly prayers: DelvePrayerNote | null;
+  /** This tick's word and those after it. */
+  readonly call: DelveCallStrip | null;
   /** The patterns just finished, and what the help with each is from now on. */
   readonly results: readonly DelveResult[];
   /** Once the fight is over, every pattern judged in it. */
@@ -180,8 +210,11 @@ interface Attempt {
   } | null;
 }
 
-const EMPTY: DelveLearnView = { note: null, prayers: null, results: [], summary: null };
+const EMPTY: DelveLearnView = { note: null, prayers: null, call: null, results: [], summary: null };
 const ORB_NAME: Readonly<Record<RockStyle, string>> = { range: 'Ranged', magic: 'Magic' };
+const prayerMiss = ({ style, isHeld }: PrayerBeat) =>
+  `${ORB_NAME[style]} orb hit: ${isHeld ? 'leave your prayer alone on "wait"' : `missed "${PRAYER_CALL[style]}"`}`;
+const ticks = (count: number) => `${count} ${count === 1 ? 'tick' : 'ticks'}`;
 const tiles = (count: number) => `${count} ${count === 1 ? 'tile' : 'tiles'}`;
 
 const isRunOver = ({ isAlive, encounter }: SimulationState): boolean =>
@@ -285,12 +318,12 @@ export class DelveLearn {
     this.prayers ??= this.beginPrayers(state, encounter);
     this.lastPhase = encounter.state.phase;
     const { attempt, prayers } = this;
-    return {
+    const shown = {
       note: attempt && {
         pattern: attempt.pattern,
-        cue: attempt.rhythm.cue,
+        rhythm: attempt.rhythm,
+        isCharged: attempt.isCharged,
         count: currentTick - attempt.from,
-        beats: attempt.rhythm.beats,
         help: attempt.miss !== null || !attempt.isJudged ? 'show' : attempt.help,
         miss: attempt.miss,
       },
@@ -300,6 +333,17 @@ export class DelveLearn {
         help: prayers.miss !== null || !prayers.isJudged ? 'show' : prayers.help,
         miss: prayers.miss,
       },
+    };
+    const { stage, lastAttack } = encounter.state;
+    const since = lastAttack?.name === 'standard' ? currentTick - lastAttack.launchTick : BAR_TICKS;
+    return {
+      ...shown,
+      call: callNow({
+        ...shown,
+        attacks: ATTACKS,
+        sinceAttack: stage === 'fight' && since < BAR_TICKS ? since : null,
+        prayerHelp: this.isPlayer ? this.known.prayers.help : 'show',
+      }),
       results: this.results.filter(({ at }) => currentTick < at + RESULT_TICKS).map(({ shown }) => shown),
       summary: null,
     };
@@ -355,7 +399,7 @@ export class DelveLearn {
     // An orb is landing on this tick if it was to be prayed against on the last.
     const count = state.currentTick - prayers.startTick - 1;
     const beat = prayers.beats.find(({ at }) => at === count);
-    if (beat && isHitUnprayed(state)) prayers.miss ??= `${ORB_NAME[beat.style]} orb hit: click its prayer on ${count}`;
+    if (beat && isHitUnprayed(state)) prayers.miss ??= prayerMiss(beat);
     if (count < prayers.beats[prayers.beats.length - 1].at) return;
     this.finish(prayers, state.currentTick);
     this.prayers = null;
@@ -453,7 +497,8 @@ const JUDGES: Readonly<Record<Attempt['pattern'], Judge>> = {
     const swung = swing(attempt, state, snapshot);
     return {
       miss:
-        hitBy(state, ROCK_HITS) ?? (plan && away > 0 ? `${tiles(away)} from ${plan.mark} on ${plan.by}` : swung.miss),
+        hitBy(state, ROCK_HITS) ??
+        (plan && away > 0 ? `${tiles(away)} from ${plan.mark}: click it on its beat` : swung.miss),
       isDone: count >= ROCKS_DOWN && swung.isDone,
     };
   },
@@ -473,7 +518,8 @@ const JUDGES: Readonly<Record<Attempt['pattern'], Judge>> = {
   trees(_attempt, count, state, { visuals: { upcoming } }) {
     const attacked = upcoming?.earthAttacked.length ?? 0;
     let miss = hitBy(state, { DoomShockwave: 'A wave hit you outside the shield' });
-    if (miss === null && attacked > 1 && count < SECOND_TREE.from) miss = `Second tree hit on ${count - 1}, not 15`;
+    if (miss === null && attacked > 1 && count < SECOND_TREE.from)
+      miss = `Second tree ${ticks(SECOND_TREE.from + 1 - count)} early`;
     if (miss === null && attacked < 2 && count === SECOND_TREE.until + 1) miss = 'Second tree late';
     return { miss, isDone: (upcoming?.waves.length ?? 0) === 0 };
   },
