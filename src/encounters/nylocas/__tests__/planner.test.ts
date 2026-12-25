@@ -496,6 +496,11 @@ describe("an area weapon's targets", () => {
     });
   });
 
+  it.each([12, 15])('has the %i S big go to the south-west pillar', (wave) => {
+    const big = comingWave(wave, 0).filter(({ lane, size }) => lane === 'south' && size === 2);
+    expect(big.map(({ pillar }) => pillar)).toEqual(['southWest']);
+  });
+
   it('is reckoned where they will be: down the lane, then each to the pillar on its own side', () => {
     const coming = comingWave(22, 0).filter(({ lane }) => lane === 'south');
     const at = (ticks: number) => coming.map((one) => positionIn(one, ticks));

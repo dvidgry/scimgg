@@ -261,20 +261,20 @@ other two:
 
 | Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
 | --- | --- | --- | --- |
-| Melee (void) | 90% | 98% | 3.9% |
-| Ranger | 88% | 98% | 6.8% |
-| Mage | 89% | 98% | 5.7% |
+| Melee (void) | 88% | 97% | 5.3% |
+| Ranger | 90% | 97% | 6.5% |
+| Mage | 90% | 97% | 5.4% |
 
-The mage died in 0 of its 720 rooms and the melee in 1. In the melee's 720, Dinh's special went on 26 S big in 601, 29 S in 345,
-25 W in 134, 12 S in 92, 13 E in 3 and 21-22 in 0. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
+The mage died in 1 of its 720 rooms and the melee in 1. In the melee's 720, Dinh's special went on 26 S big in 613, 29 S in 334,
+25 W in 126, 12 S in 53, 13 E in 0 and 21-22 in 0. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
 
 What Dinh's special gives, in rooms with bots in all three roles (1620 a line, so about 2 points either way is luck):
 
 | Dinh's special | 2:52.8 | 2:55.2 |
 | --- | --- | --- |
-| Never | 1% | 85% |
-| By the guide's conditions (what is played) | 12% | 91% |
-| On 26 S and 29 S whenever it hits 4 | 13% | 92% |
+| Never | 1% | 86% |
+| By the guide's conditions (what is played) | 11% | 91% |
+| On 26 S and 29 S whenever it hits 4 | 12% | 91% |
 | By the guide's conditions, and on 29 S whenever it hits 4 | 12% | 92% |
 
 So the conditions make rooms no faster than using it on every 26 and 29. They are the procedure, and they keep the energy for
@@ -284,7 +284,7 @@ The guides' own words for the ranger's and mage's calls (limits on the bow and A
 measured against freer ones and came out level: 85% against 84%.
 
 The bots see each other's hits within a tick, which players cannot: some of a player's hits land on something a teammate is
-killing on the same tick. In auto mode the melee has 6 prayer points left in its worst room: the offensive prayer goes off for waits of 5
+killing on the same tick. In auto mode the melee has 4 prayer points left in its worst room: the offensive prayer goes off for waits of 5
 ticks or more.
 
 The default loadouts are Menace's trio sets from their #inventories channel. What differs from the pictures, and why, is
