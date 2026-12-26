@@ -3,6 +3,7 @@ import type { EncounterVictoryAccent, EncounterVictoryDescriptor } from '../core
 import type { DelveLesson } from '../encounters/doom/delveLearn';
 import type { PracticeSessionState } from '../types/practiceSession';
 import type { ReplayPracticeControls } from '../types/replayPractice';
+import type { SimulationState } from '../types/simulation';
 import { OutcomeLessons } from './OutcomeLessons';
 import { OutcomePracticeActions } from './ReplayPractice';
 import './VictoryModal.css';
@@ -20,7 +21,7 @@ export type VictoryModalProps = {
   readonly encounterSession?: PracticeSessionState | null;
   /** Static presentation copy + accent authored by the encounter descriptor. */
   readonly victory: EncounterVictoryDescriptor;
-  readonly simulationState: VictoryStatSource;
+  readonly simulationState: VictoryStatSource & Pick<SimulationState, 'encounter'>;
   readonly onRestart: () => void;
   readonly onEnterReplay: () => void;
   readonly onReturnToLobby?: () => void;
@@ -54,6 +55,7 @@ export function VictoryModal({
   const active = showing && stats !== null;
 
   if (!active || !stats) return null;
+  const highlight = victory.highlight?.(simulationState.encounter) ?? null;
 
   return createPortal(
     <div
@@ -76,6 +78,13 @@ export function VictoryModal({
         <p id="victory-modal-narrative" className="victory-modal-narrative">
           {victory.narrative}
         </p>
+        {highlight && (
+          <div className="victory-modal-highlight">
+            <p className="victory-modal-highlight-label">{highlight.label}</p>
+            <p className="victory-modal-highlight-value">{highlight.value}</p>
+            <p className="victory-modal-highlight-note">{highlight.note}</p>
+          </div>
+        )}
 
         <section className="victory-modal-record" aria-labelledby="victory-modal-record-heading">
           <h2 id="victory-modal-record-heading" className="victory-modal-record-heading">

@@ -4,13 +4,14 @@ import type { WorldState } from '../../../core/WorldState';
 import { EXPLOSION_AGE, NYLOCAS_STYLES, type NylocasLane } from '../../../npcs/nylocas/constants';
 import { createNylo, type NyloActor, nyloAge, nyloDefinition, nyloStyleAtAge } from '../../../npcs/nylocas/nylo';
 import type { MechanicsConfig } from '../../../types/simulation';
+import { encounterModuleForKind } from '../../modules';
 import { botDefinition, botId } from '../bots';
 import { isRoomFloor, NYLOCAS_KIND } from '../constants';
 import { NYLOCAS_BOTS_KEY, NYLOCAS_ROLE_KEY, NYLOCAS_START_WAVE_KEY } from '../controls';
 import { NylocasEncounter } from '../NylocasEncounter';
 import { comingWave, positionIn } from '../planner';
 import type { NylocasPublicState } from '../snapshot';
-import { FIRST_WAVE_TICK, LAST_WAVE, NYLOCAS_WAVES } from '../waves';
+import { FIRST_WAVE_TICK, LAST_WAVE, NYLOCAS_WAVES, roomTime } from '../waves';
 import { REPLAY_WALKS } from './replayWalks.fixture';
 
 function openRoom(mechanics: Partial<MechanicsConfig> = {}, seed = 1, everyRole = false) {
@@ -63,6 +64,10 @@ function besidePlayer(styles = [NYLOCAS_STYLES[0]], size: 1 | 2 = 1) {
   opened.world.registerNpc(nylo);
   return { ...opened, nylo };
 }
+
+/** What the victory screen shows large. */
+const victoryResult = ({ engine }: ReturnType<typeof openRoom>) =>
+  encounterModuleForKind(NYLOCAS_KIND)!.descriptor.victory!.highlight!(engine.getState().encounter);
 
 describe('the Nylocas room', () => {
   it('gives the bots the two roles the player did not pick, and none when they are off', () => {
@@ -169,6 +174,7 @@ describe('the Nylocas room', () => {
       opened.run(1);
     expect(opened.engine.getState().encounterOutcome.phase).not.toBe('active');
     expect(opened.room().bossTick).toBeNull();
+    expect(victoryResult(opened)).toBeNull();
   });
 
   it('stalls at the cap when nobody kills anything', () => {
@@ -246,10 +252,32 @@ describe('the Nylocas room', () => {
         opened.run(1);
       expect(opened.room().wave).toBe(31);
       expect(opened.engine.getState().encounterOutcome.phase).toBe('victory');
+      expect(victoryResult(opened)).toMatchObject({ label: 'Boss spawn', value: roomTime(opened.room().bossTick!) });
       early.push(opened.room().stalls.filter(({ wave }) => wave < 28).length);
     }
     expect(early.filter((stalls) => stalls === 0).length).toBeGreaterThanOrEqual(5);
   }, 60_000);
+
+  it('has the melee stay on 11 W big until it dies, with a teammate shooting it too', () => {
+    let shared = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { engine, run, room, nylos } = openRoom({}, seed, true);
+      let started = false;
+      while (engine.currentTick < 95) {
+        const big = nylos().find(
+          ({ state, size }) => state.wave === 11 && state.lane === 'west' && !state.split && size === 2,
+        );
+        run(1);
+        if (!big || big.vitals.hp <= 0) continue;
+        const attacked = (role: string) => room().bots.find((bot) => bot.role === role)!.attackedId;
+        const melee = attacked('melee');
+        if (started && melee) expect(melee, `room ${seed}, tick ${engine.currentTick}`).toBe(big.id);
+        started ||= melee === big.id;
+        if (started && attacked('range') === big.id) shared++;
+      }
+    }
+    expect(shared).toBeGreaterThan(0);
+  });
 
   it("has the melee use Dinh's special only on the energy it has", () => {
     let bashes = 0;

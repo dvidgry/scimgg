@@ -2,7 +2,7 @@ import type { MechanicsConfig } from '../../types/simulation';
 import type { EncounterCollisionSpec } from '../arena/collisionSpec';
 import type { EncounterMapSquareOffsets } from './mapFootprint';
 import type { EncounterSetupNoteRule } from './setupNotes';
-import type { Encounter, EncounterLocInteractionTarget, EncounterVariant } from './types';
+import type { Encounter, EncounterLocInteractionTarget, EncounterSnapshot, EncounterVariant } from './types';
 
 type EncounterFactory = (config?: Record<string, unknown>) => Encounter;
 
@@ -139,6 +139,15 @@ export type EncounterVictoryDescriptor = {
   readonly title: string;
   readonly narrative: string;
   readonly accent: EncounterVictoryAccent;
+  /** The one result the fight is practiced for, shown large above the record; null for a run without one. */
+  readonly highlight?: (encounter: EncounterSnapshot) => EncounterVictoryHighlight | null;
+};
+
+export type EncounterVictoryHighlight = {
+  readonly label: string;
+  readonly value: string;
+  /** How it stands against what the fight is practiced for. */
+  readonly note: string;
 };
 
 export class EncounterRegistry {

@@ -65,6 +65,7 @@ import { LobbyEncounter } from './lobby/LobbyEncounter';
 import { NYLOCAS_KIND, NYLOCAS_MAP_SQUARE, NYLOCAS_PLAYER_START } from './nylocas/constants';
 import { buildNylocasControls } from './nylocas/controls';
 import { NylocasEncounter } from './nylocas/NylocasEncounter';
+import { bossSpawnResult } from './nylocas/waves';
 import { LEGACY_SLUG_TO_KIND } from './slugs';
 import { SOL_MAP_SQUARE, SOL_PLAYER_START } from './solHeredit/constants';
 import {
@@ -595,6 +596,10 @@ export const ENCOUNTER_CORE_MODULES: readonly EncounterCoreModule[] = [
         title: 'VICTORY',
         narrative: 'WAVES CLEARED',
         accent: 'gold',
+        highlight: (encounter) =>
+          encounter.kind === NYLOCAS_KIND && encounter.state.bossTick !== null
+            ? bossSpawnResult(encounter.state.bossTick)
+            : null,
       },
     },
     controls: buildNylocasControls(),

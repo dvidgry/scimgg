@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceWaveClock,
+  bossSpawnResult,
   bossSpawnTick,
   capBeforeWave,
   NYLOCAS_WAVES,
@@ -60,6 +61,16 @@ describe('the Nylocas wave clock', () => {
     expect(held.clock.stalls.map(({ wave, alive }) => [wave, alive])).toEqual([
       [5, 12],
       [5, 12],
+    ]);
+  });
+
+  it('sets a boss spawn against the 2:52.8 target and the 2:55.2 goal', () => {
+    expect([284, 288, 292, 296, 300].map(bossSpawnResult).map(({ value, note }) => [value, note])).toEqual([
+      ['2:50.4', '2:52.8 target made'],
+      ['2:52.8', '2:52.8 target made'],
+      ['2:55.2', 'Goal made, 2.4s off the 2:52.8 target'],
+      ['2:57.6', '2:55.2 goal missed by 2.4s'],
+      ['3:00.0', '2:55.2 goal missed by 4.8s'],
     ]);
   });
 });
