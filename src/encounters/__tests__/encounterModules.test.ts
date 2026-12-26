@@ -25,20 +25,18 @@ import {
   REGISTERED_CATALOG_KINDS,
   RETIRED_ENCOUNTER_KINDS,
 } from '../catalog';
+import { DOOM_SHIELD_HP } from '../doom/constants';
+import { DOOM_PHASE_JUMPS } from '../doom/controls';
 import { LEVIATHAN_CENTER, START_TILE as LEVIATHAN_START_TILE } from '../leviathan/arena';
-import {
-  LOBBY_BOSS_NPCS,
-  LOBBY_CENTER,
-  LOBBY_NPC_ENCOUNTERS,
-  LOBBY_PORTALS,
-  LOBBY_STATUE_SIZE,
-} from '../lobby/metadata';
+import { LOBBY_ARRIVAL_TILE } from '../lobby/LobbyEncounter';
+import { LOBBY_BOSS_NPCS, LOBBY_NPC_ENCOUNTERS, LOBBY_PORTALS, LOBBY_STATUE_SIZE } from '../lobby/metadata';
 import {
   ENCOUNTER_CORE_MODULES,
   encounterControlsForKind,
   encounterEnablesIntro,
   encounterKindsOf,
   encounterModuleForKind,
+  encounterOpeningLabel,
   resolveEncounterEntry,
   resolveLegacySlugEntry,
 } from '../modules';
@@ -90,11 +88,13 @@ const BASE_KINDS = [
   'wardens',
   'doom',
   'nylocas',
+  'xarpus',
 ] as const;
 const BETA_ENCOUNTERS = [
-  { kind: 'sol_heredit', displayName: 'Fortis Colosseum', actorId: 'lobby-npc-2' },
   { kind: 'great_olm', displayName: 'Great Olm', actorId: 'lobby-npc-8' },
   { kind: 'verzik', displayName: 'Verzik Vitur', actorId: 'lobby-npc-9' },
+  { kind: 'wardens', displayName: "Tumeken's Warden", actorId: 'lobby-npc-10' },
+  { kind: 'doom', displayName: 'Doom of Mokhaiotl', actorId: 'lobby-npc-11' },
 ] as const;
 
 describe('encounter registration invariants', () => {
@@ -138,24 +138,12 @@ describe('encounter registration invariants', () => {
   });
 
   it('marks exactly the contributed and unfinished encounters with the Beta badge', () => {
-    // The Inferno and Yama (with every contract) are out of Beta; dropping or adding a badge is a
+    // Every other encounter, and every Yama contract, is out of Beta; dropping or adding a badge is a
     // product decision, so the whole set is pinned.
     const beta = ENCOUNTER_CORE_MODULES.flatMap((module) =>
       module.descriptor.isWorkInProgress ? [module.kind] : [],
     ).sort();
-    expect(beta).toEqual([
-      'bandos',
-      'doom',
-      'duke',
-      'great_olm',
-      'leviathan',
-      'nylocas',
-      'sol_heredit',
-      'vardorvis',
-      'verzik',
-      'wardens',
-      'zulrah',
-    ]);
+    expect(beta).toEqual(['doom', 'great_olm', 'leviathan', 'nylocas', 'verzik', 'wardens', 'xarpus', 'zulrah']);
     for (const variant of encounterRegistry.getDescriptor(YAMA_BASE_KIND)?.variants ?? []) {
       expect(variant.isWorkInProgress, variant.encounterKind).toBeUndefined();
     }
@@ -191,7 +179,7 @@ describe('encounter registration invariants', () => {
     }
   });
 
-  it('registers General Graardor as a listed beta encounter routed at /bandos, on plane 2 of its square', () => {
+  it('registers General Graardor as a released encounter routed at /bandos, on plane 2 of its square', () => {
     expect(ENCOUNTER_CATALOG.find((entry) => entry.kind === 'bandos')).toEqual({
       kind: 'bandos',
       variantKinds: [],
@@ -207,10 +195,10 @@ describe('encounter registration invariants', () => {
       mapLevel: 2,
       playerStart: [54, 42],
       loadsMapLocs: true,
-      isWorkInProgress: true,
       collision: { mode: 'auto', seed: [54, 46] },
       victory: { narrative: 'GENERAL GRAARDOR DEFEATED' },
     });
+    expect(encounterRegistry.getDescriptor('bandos')?.isWorkInProgress).toBeUndefined();
     // The renderer stands actors and flies projectiles on the same level as the collision bake.
     expect(getEncounterRenderConfig('bandos')?.arenaLevel).toBe(2);
     // "Built by Mango" under the title: the same display name and profile as the Great Olm credit.
@@ -234,8 +222,9 @@ describe('encounter registration invariants', () => {
       variantKinds: [],
       slug: 'doom',
       registered: true,
-      replayVersion: 1,
+      replayVersion: 2,
     });
+    // Listed in Beta: the picker, search and his lobby statue offer him with the Beta badge (`isWorkInProgress`).
     expect(isEncounterListed('doom')).toBe(true);
     expect(encounterRegistry.getDescriptor('doom')).toMatchObject({
       displayName: 'Doom of Mokhaiotl',
@@ -251,10 +240,11 @@ describe('encounter registration invariants', () => {
     expect(encounterRegistry.getDescriptor('doom')?.credits).toEqual({
       authors: [{ name: 'Mango', github: 'Mangodrink' }],
     });
-    // No delve to choose: the fight is delve 8, and a new attempt is the ordinary Restart fight. Its one setup
-    // choice is the acid the floor opens with, delve 8's by default.
+    // No delve to choose: the fight is delve 8, and a new attempt is the ordinary Restart fight. Its setup choices
+    // are the phase it starts at, the opening by default, and the acid the floor opens with, delve 8's by default.
     const controls = encounterControlsForKind('doom');
     expect(controls?.mechanicsToggles.map((toggle) => toggle.key)).toEqual([
+      'doomStartPhase',
       'doomStartingAcid',
       'doomAttacks',
       'doomLarvae',
@@ -262,14 +252,20 @@ describe('encounter registration invariants', () => {
       'infiniteHealth',
       'infinitePrayer',
       'infiniteSpecialAttack',
+      'infiniteStamina',
     ]);
     expect(controls?.mechanicsToggles.filter((toggle) => toggle.setup).map((toggle) => toggle.key)).toEqual([
+      'doomStartPhase',
       'doomStartingAcid',
     ]);
-    expect(controls?.mechanicsToggles[0]?.choices?.map((choice) => choice.value)).toEqual(['none', 'delve8', 'deep']);
+    const choicesOf = (key: string) =>
+      controls?.mechanicsToggles.find((toggle) => toggle.key === key)?.choices?.map((choice) => choice.value);
+    expect(choicesOf('doomStartPhase')).toEqual(controls?.bossHpPresets?.map((preset) => preset.phase));
+    expect(choicesOf('doomStartingAcid')).toEqual(['none', 'delve8', 'deep']);
     expect(controls?.defaultMechanicsConfig).toMatchObject({
       doomAttacks: true,
       doomLarvae: true,
+      doomStartPhase: 'opening',
       doomStartingAcid: 'delve8',
       doomShieldTrueTile: true,
     });
@@ -290,11 +286,7 @@ describe('encounter registration invariants', () => {
     expect(encounterRegistry.getDescriptor('doom')?.description).not.toMatch(
       /evidence|incomplete|capture|packet|provisional|bug/i,
     );
-    // Policy 1: it says this is a practice start, not a real run's; the acid is the player's own choice.
-    expect(encounterRegistry.getDescriptor('doom')?.description).toMatch(
-      /practice start.*no Demonic Charge.*real run/i,
-    );
-    expect(encounterRegistry.getDescriptor('doom')?.description).not.toMatch(/acid/i);
+    expect(encounterRegistry.getDescriptor('doom')?.description).toMatch(/\bdelve 8\b/);
   });
 
   it('declares the same usable objects on a descriptor as the live encounter answers with', () => {
@@ -363,21 +355,21 @@ describe('encounter registration invariants', () => {
     expect(SLUG_TO_KIND.get('verzik')).toBe('verzik');
   });
 
-  it("registers Tumeken's Warden at /wardens, unlisted, on level 1 of its square", () => {
+  it("registers Tumeken's Warden as a listed beta encounter routed at /wardens, on level 1 of its square", () => {
     expect(ENCOUNTER_CATALOG.find((entry) => entry.kind === 'wardens')).toEqual({
       kind: 'wardens',
       variantKinds: [],
       slug: 'wardens',
       registered: true,
-      unlisted: true,
-      replayVersion: 1,
+      replayVersion: 3,
     });
-    expect(isEncounterListed('wardens')).toBe(false);
+    expect(isEncounterListed('wardens')).toBe(true);
     expect(SLUG_TO_KIND.get('wardens')).toBe('wardens');
     expect(encounterRegistry.getDescriptor('wardens')).toMatchObject({
       displayName: "Tumeken's Warden",
       mapSquare: { x: 61, y: 80 },
       mapLevel: 1,
+      isWorkInProgress: true,
       playerStart: [32, 37],
       collision: { mode: 'custom' },
     });
@@ -407,16 +399,15 @@ describe('encounter registration invariants', () => {
 
   it.each(BETA_ENCOUNTERS)('keeps internal build-status prose out of every player-facing $displayName string', ({
     kind,
-    actorId,
   }) => {
     // The Beta badge carries maturity in product vocabulary. Evidence and capture talk is
-    // development provenance: it belongs in docs/, not in the picker, panel or lobby card.
+    // development provenance: it belongs in docs/, not in the picker or panel.
     const presentation = encounterPresentationModuleForKind(kind)?.presentation;
     const playerCopy = [
       encounterRegistry.getDescriptor(kind)?.description,
-      presentation?.blurb,
+      // Optional: the Doom has none.
+      ...(presentation?.blurb === undefined ? [] : [presentation.blurb]),
       presentation?.tagline,
-      LOBBY_NPC_ENCOUNTERS[actorId].description,
     ];
     for (const copy of playerCopy) {
       expect(copy, String(copy)).toBeTruthy();
@@ -448,10 +439,14 @@ describe('encounter registration invariants', () => {
     { kind: BANDOS_KIND, actorId: 'lobby-npc-7' },
     { kind: 'great_olm', actorId: 'lobby-npc-8' },
     { kind: 'verzik', actorId: 'lobby-npc-9' },
-  ])("words the $kind statue's one card as its encounter's descriptor", ({ kind, actorId }) => {
+    { kind: 'wardens', actorId: 'lobby-npc-10' },
+    { kind: 'doom', actorId: 'lobby-npc-11' },
+    { kind: 'sol_heredit', actorId: 'lobby-npc-2' },
+    { kind: 'zulrah', actorId: 'lobby-npc-3' },
+  ])("names the $kind statue's one card as its encounter's descriptor", ({ kind, actorId }) => {
     const descriptor = encounterRegistry.getDescriptor(kind);
     expect(Object.entries(LOBBY_NPC_ENCOUNTERS).filter(([, card]) => card.encounterKind === kind)).toEqual([
-      [actorId, { encounterKind: kind, displayName: descriptor?.displayName, description: descriptor?.description }],
+      [actorId, { encounterKind: kind, displayName: descriptor?.displayName }],
     ]);
     expect(LOBBY_BOSS_NPCS.find((npc) => npc.actorId === actorId)).toMatchObject({ available: true });
   });
@@ -597,7 +592,7 @@ describe('encounter registration invariants', () => {
     { width: 2560, height: 1080, minimap: true },
     { width: 1280, height: 720, minimap: true },
     { width: 844, height: 390, minimap: false },
-    { width: 512, height: 334, minimap: false },
+    { width: 512, height: 334, minimap: false, logicalHeight: 334 },
     // Fixed magnified keeps the camera distance of the 334 px client.
     { width: 1024, height: 668, minimap: false, logicalHeight: 334 },
     { width: 1536, height: 1002, minimap: false, logicalHeight: 334 },
@@ -605,7 +600,7 @@ describe('encounter registration invariants', () => {
     const { yaw, pitch, zoom } = encounterDefaultCamera('lobby', {}, undefined, scene);
     const projection = createProjection3D(
       { ...scene, dpr: 1 },
-      { yaw, pitch, fovScale: zoom, targetX: LOBBY_CENTER.x, targetY: LOBBY_CENTER.y },
+      { yaw, pitch, fovScale: zoom, targetX: LOBBY_ARRIVAL_TILE[0] + 0.5, targetY: LOBBY_ARRIVAL_TILE[1] + 0.5 },
     );
     for (const { actorId, position, drawnWidth } of LOBBY_BOSS_NPCS) {
       const [x, y] = [position[0] + LOBBY_STATUE_SIZE / 2, position[1] + LOBBY_STATUE_SIZE / 2];
@@ -615,33 +610,39 @@ describe('encounter registration invariants', () => {
       const head = projection.tileToScreen({ x, y, level: 4 })!;
       expect(west.x, actorId).toBeGreaterThan(0);
       expect(east.x, actorId).toBeLessThan(scene.width);
-      expect(head.y, actorId).toBeGreaterThan(36);
+      // The short touch layout has its buttons at the left edge only.
+      if (scene.height === 390 && head.x > 224) expect(head.y, actorId).toBeGreaterThan(0);
+      else expect(head.y, actorId).toBeGreaterThan(32);
       if (minimap) expect(east.x < scene.width - 204 || head.y > 222, actorId).toBe(true);
     }
   });
 
-  it('looks down more steeply only where the widest lens would cut the outer statues', () => {
+  it('keeps a level row across desktops and preserves each Fixed opening at every magnification', () => {
     const open = (width: number, height: number, logicalHeight?: number) =>
       encounterDefaultCamera('lobby', {}, undefined, { width, height, logicalHeight });
-    for (const [width, height, zoom] of [
-      [1440, 900, 156],
-      [1280, 720, OSRS_MIN_FOV_SCALE],
-      [1024, 768, OSRS_MIN_FOV_SCALE],
-      [844, 390, 150],
-      [FIXED_VIEWPORT.width, FIXED_VIEWPORT.height, OSRS_MIN_FOV_SCALE],
-      // No angle holds the gallery in a portrait phone.
-      [390, 844, OSRS_MIN_FOV_SCALE],
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 720],
+      [1920, 1080],
+      [3440, 1440],
+      [3840, 2160],
     ]) {
-      expect(open(width, height), `${width}x${height}`).toEqual({ yaw: 0, pitch: -42, zoom });
+      expect(open(width, height), `${width}x${height}`).toEqual({ yaw: 0, pitch: -47, zoom: 166 });
     }
-    // Fixed with its chat hidden, at every magnification. The posed statues are checked in lobbyExploreCamera.test.ts.
-    const { width, height } = FIXED_SCENE;
-    for (const scale of [1, 1.5, 2, 3]) {
-      expect(open(width * scale, height * scale, height), `x${scale}`).toEqual({
-        yaw: -2,
-        pitch: -60.5,
-        zoom: OSRS_MIN_FOV_SCALE,
-      });
+    expect(open(1024, 768)).toEqual({ yaw: 0, pitch: -50, zoom: OSRS_MIN_FOV_SCALE });
+    expect(open(844, 390)).toEqual({ yaw: -9.5, pitch: -52, zoom: OSRS_MIN_FOV_SCALE });
+    expect(open(390, 844)).toEqual({ yaw: 0, pitch: -31, zoom: OSRS_MIN_FOV_SCALE });
+    for (const [scene, pitch] of [
+      [FIXED_VIEWPORT, -42],
+      [FIXED_SCENE, -51],
+    ] as const) {
+      for (const scale of [1, 1.5, 2, 3]) {
+        expect(open(scene.width * scale, scene.height * scale, scene.height), `x${scale}`).toEqual({
+          yaw: 0,
+          pitch,
+          zoom: OSRS_MIN_FOV_SCALE,
+        });
+      }
     }
   });
 
@@ -661,7 +662,7 @@ describe('encounter registration invariants', () => {
 
   it("preserves each encounter's opening camera", () => {
     // Pinned so a manifest edit cannot silently reframe an encounter's entry shot.
-    expect(encounterDefaultCamera('lobby')).toEqual({ yaw: 0, pitch: -42, zoom: 156 });
+    expect(encounterDefaultCamera('lobby')).toEqual({ yaw: 0, pitch: -47, zoom: 166 });
     // The Inferno's ordinary waves open facing south, looking down at -50, somewhat zoomed out; wave 1 looks south from the
     // landing tile zoomed well out, wave 67 turns toward its Jad, wave 68 looks south further out over
     // all three, and wave 69 faces Zuk, north of its start tile, as TzKal-Zuk's own entry did.
@@ -924,6 +925,28 @@ function encounterCreditProblems(credits: EncounterCredits): string[] {
   return problems;
 }
 
+describe('phase chip openings', () => {
+  it('names each chip by its own label, though chips share an HP or a phase', () => {
+    const chips = REGISTERED_CATALOG_KINDS.flatMap((kind) =>
+      (encounterControlsForKind(kind)?.bossHpPresets ?? []).map(({ label, hp, phase }) => ({ kind, label, hp, phase })),
+    );
+    expect(chips.length).toBeGreaterThan(0);
+    for (const { kind, label, hp, phase } of chips) {
+      expect(encounterOpeningLabel(kind, { preset: { hp, phase } }), `${kind} ${label}`).toBe(label);
+      // Without a phase the HP is the only name it has.
+      if (phase === undefined) {
+        expect(encounterOpeningLabel(kind, { preset: { hp: hp - 1 } }), `${kind} ${label}`).toBeNull();
+      }
+    }
+    // Practice caps a chip's HP at the bar on screen: the Doom's shield holds 500.
+    for (const { label, phase } of DOOM_PHASE_JUMPS) {
+      expect(encounterOpeningLabel('doom', { preset: { hp: DOOM_SHIELD_HP, phase } })).toBe(label);
+    }
+    // An encounter without chips names none, and its own `openingLabel` is never asked.
+    expect(encounterOpeningLabel('verzik', { preset: { hp: 100 } })).toBeNull();
+  });
+});
+
 describe('encounter catalog invariants', () => {
   it('keeps catalog kinds unique across bases and variants', () => {
     const kinds = ENCOUNTER_CATALOG.flatMap((entry) => [entry.kind, ...entry.variantKinds]);
@@ -1007,6 +1030,7 @@ describe('encounter catalog invariants', () => {
         ['wardens', 'wardens'],
         ['doom', 'doom'],
         ['nylocas', 'nylocas'],
+        ['xarpus', 'xarpus'],
       ]),
     );
   });
@@ -1126,18 +1150,28 @@ describe('encounter catalog invariants', () => {
     expect(ENCOUNTER_RENDER_CONFIGS.get('great_olm')?.preloadNpcTypes?.map((npc) => npc.npcTypeId)).not.toContain(7520);
   });
 
-  it("draws each boss portrait from an npc and stand clip the encounter's render config keeps in the cache", () => {
+  it("draws the Warden's portrait from the standing figure of his statue", () => {
+    const statue = LOBBY_BOSS_NPCS.find((boss) => boss.actorId === 'lobby-npc-10');
+    const portrait = encounterPresentationModuleForKind('wardens')?.presentation?.portrait;
+    expect(portrait?.npcTypeId).toBe(11756);
+    expect(portrait?.npcTypeId).toBe(statue?.npcTypeId);
+    // The NPC's own idle, in the statue and here.
+    expect(portrait?.idleSeqId).toBeUndefined();
+  });
+
+  it('draws each boss portrait from an npc and stand clip the shipped cache keeps', () => {
     const declaredSeqIds = collectDeclaredNpcSeqIds();
+    const statueNpcIds = LOBBY_BOSS_NPCS.map((boss) => boss.npcTypeId);
     const portrayed: string[] = [];
     for (const module of ENCOUNTER_PRESENTATION_MODULES) {
       const portrait = module.presentation?.portrait;
       if (!portrait) continue;
       portrayed.push(module.kind);
       expect(Number.isInteger(portrait.npcTypeId) && portrait.npcTypeId >= 0, module.kind).toBe(true);
-      // Only the render config's npcs are trimmed into the shipped cache.
+      // The trim keeps the render config's npcs and the lobby statues' (scripts/cacheRoots.ts).
       const config = ENCOUNTER_RENDER_CONFIGS.get(module.kind);
       const loadedNpcIds = [config?.primaryNpc?.npcTypeId, ...(config?.preloadNpcTypes ?? []).map((n) => n.npcTypeId)];
-      expect(loadedNpcIds, module.kind).toContain(portrait.npcTypeId);
+      expect([...loadedNpcIds, ...statueNpcIds], module.kind).toContain(portrait.npcTypeId);
       if (portrait.idleSeqId !== undefined) expect(declaredSeqIds.has(portrait.idleSeqId), module.kind).toBe(true);
       const { yaw, pitch, focusHeight, span } = portrait.framing;
       expect([yaw, pitch, focusHeight, span].every(Number.isFinite), module.kind).toBe(true);
@@ -1155,6 +1189,8 @@ describe('encounter catalog invariants', () => {
       'sol_heredit',
       'vardorvis',
       'verzik',
+      'wardens',
+      'xarpus',
       'yama_p3',
       'zulrah',
     ]);
@@ -1244,6 +1280,7 @@ describe('infinite cheat aids', () => {
     label: 'Infinite Special Attack',
     group: 'aid',
   };
+  const INFINITE_RUN_ENERGY_TOGGLE = { key: 'infiniteStamina', label: 'Infinite Run Energy', group: 'aid' };
 
   it('gives every registered kind exactly one of each infinite cheat in the HUD list', () => {
     for (const kind of encounterRegistry.getRegisteredKinds()) {
@@ -1256,6 +1293,11 @@ describe('infinite cheat aids', () => {
         toggles.filter((toggle) => toggle.key === 'infiniteSpecialAttack'),
         `'${kind}' HUD toggle list`,
       ).toEqual([INFINITE_SPECIAL_ATTACK_TOGGLE]);
+      // Forfeit Breath included, whose rule is run energy: it has no second toggle of its own.
+      expect(
+        toggles.filter((toggle) => toggle.key === 'infiniteStamina'),
+        `'${kind}' HUD toggle list`,
+      ).toEqual([INFINITE_RUN_ENERGY_TOGGLE]);
     }
   });
 
@@ -1284,6 +1326,7 @@ describe('infinite cheat aids', () => {
       expect(setupKeys, `'${kind}' setup rail`).not.toContain('infiniteHealth');
       expect(setupKeys, `'${kind}' setup rail`).not.toContain('infiniteSpecialAttack');
       expect(setupKeys, `'${kind}' setup rail`).not.toContain('infinitePrayer');
+      expect(setupKeys, `'${kind}' setup rail`).not.toContain('infiniteStamina');
     }
   });
 
@@ -1294,6 +1337,7 @@ describe('infinite cheat aids', () => {
       expect(merged.infiniteHealth, `'${kind}' starts invulnerable`).toBe(false);
       expect(merged.infiniteSpecialAttack, `'${kind}' starts with infinite special attack`).toBe(false);
       expect(merged.infinitePrayer, `'${kind}' starts with infinite prayer`).toBe(false);
+      expect(merged.infiniteStamina, `'${kind}' starts with infinite run energy`).toBe(false);
     }
   });
 

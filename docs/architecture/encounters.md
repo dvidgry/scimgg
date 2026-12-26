@@ -150,6 +150,9 @@ name, not the combat options of the NPC that supplies the model.
 [`LOBBY_BOSS_NPCS`](../../src/encounters/lobby/metadata.ts) gives each statue its actor
 ID, footprint and facing. The [walkable floor](../../src/encounters/lobby/LobbyEncounter.ts),
 rendered NPCs and picking all use those same positions. A selection never moves a blocker.
+The player arrives level with the tips of the horseshoe, eleven tiles from the
+Leviathan and Zulrah. Six statues stand on each side of the open aisle north.
+From west to east the groups are Awakened, Raids, Waves and Bosses.
 Where two statues' click margins overlap, a face under the pointer wins over a margin
 alone. This preference is specific to the gallery and doesn't change combat targeting.
 
@@ -162,10 +165,10 @@ visible when looking south from the edge.
 live lobby, not another encounter. App routes encounter selection there in the playable
 lobby and uses the [dialog](./modal-family.md#encounter-selection) elsewhere. Grid hides
 the game controls and gives Explore the full frame, including in Fixed.
-The [gallery](../../src/components/lobbyExploreLayout.ts) keeps the same groups at every
-size. A swipe or wheel step from Awakened goes to Waves on a phone just as it does on
+The [gallery](../../src/components/lobbyExploreLayout.ts) keeps the same order at every
+size. A swipe or wheel step from Awakened goes to Raids on a phone just as it does on
 desktop. The section name opens the group; a mark beneath it picks a particular boss.
-A section with more than three encounters can span several views. Encounters
+All four Bosses share one view, with wrapped names on phones. Encounters
 without statues get their own views so their labels never point at the wrong figure.
 
 The [camera](../../src/render/scene/lobby/lobbyExploreCamera.ts) fits the figures' idle poses, not just
@@ -215,6 +218,8 @@ The gallery exposes the backs of models that normally sit against a wall.
 The [lobby's Duke loader](../../src/render/scene/lobby/lobbyDukeModel.ts) removes the ice
 alcove and closes the exposed rim with a rounded back that follows the idle animation.
 Picking uses that same geometry. The fight still loads the original model.
+Tumeken's Warden stands, here and in his setup portrait, as the whole figure of the raid's
+second phase (NPC 11756). The fight's own NPC (11762) is a legless torso.
 
 The 3D lobby treats camera travel, statue idles and ambient effects as game animation. They play even
 when the device requests reduced motion. This does not change how menus or panels animate.
@@ -275,8 +280,9 @@ square as mapSquare") and the registry test checks every descriptor.
 [`mapSquareBlock.ts`](../../src/rs/map/mapSquareBlock.ts) entries:
 
 - **Scene squares** (`sceneOffsets`), every declared square: the terrain mesh and locs (render
-  config `mapSquareOffsets`), `loadMapLocs`, the cache trim ([`cacheRoots.ts`](../../scripts/cacheRoots.ts))
-  and the collision bake (`CacheManager.buildArenaConfig`). A scene of several squares widens the
+  config `mapSquareOffsets`), `loadMapLocs`, the cache trim ([`cacheRoots.ts`](../../scripts/cacheRoots.ts),
+  which keeps only the terrain of the ring of squares around them) and the collision bake
+  (`CacheManager.buildArenaConfig`). A scene of several squares widens the
   loc filter's bounds to all of them; the origin alone keeps the encounter's own filter, or the
   default arena clip. The bake writes every square's static collision, and the descriptor's
   `dynamicLocs` (origin-local, so they may reach a neighbor), into one block map before it reads
@@ -489,10 +495,17 @@ Named practice entries skip the transitions before them, keep the playable prepa
 to practise, and then run the real cadence. The encounter owns the schedule each entry opens on, and
 a fresh start and its matching jump share it (Verzik's `phaseThreeOpeningDelay`: the captured +6 for
 P3, +5 for Enrage, +1 for Webs). There is no universal delay and no engine scheduler for this. A jump
-gets its lead-in from the fight-start countdown, as a fresh start does: an encounter module's
-`practiceJumpCountdown` names the commands that open a new fight, and the live wiring holds that
+gets its lead-in from the fight-start countdown, as a fresh start does: the live wiring holds the new
 fight on the jump's tick until GO, which runs the next tick. The hold is wall-clock only, so the
-recording and replay are the same as without it.
+recorded ticks and their reconstruction are the same as without it.
+
+- **Phase chips** (`EncounterControls.bossHpPresets`) all count down, on every encounter, with nothing
+  to opt in to. The hold is on the tick the chip was picked, where it applies at once; a chip the fight
+  refuses (`applyBossHpPreset` returns false) does not count, and the HP slider never does.
+- **Jump commands** count down where the module's `practiceJumpCountdown` names them (Verzik's
+  `jump-to-phase`), from the next tick, which runs them.
+- A jump made while a countdown already holds the fight keeps that count, and any start-tile walk, and
+  only changes the opening it names: the chip's own label, or the module's `openingLabel` for a command.
 
 ## Adding an encounter
 

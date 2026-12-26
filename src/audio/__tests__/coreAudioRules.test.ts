@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameEvent } from '../../core/events/types';
 import { BONE_DAGGER_IDS, DRAGON_DAGGER_IDS } from '../../data/daggers';
+import { BOLT_EFFECT_CUES } from '../../data/enchantedBolts';
 import { EQUIPMENT_COMBAT_FAMILIES } from '../../data/equipmentCombatFamilies';
 import { PrayerType } from '../../types/simulation';
 import type { AudioEngine } from '../AudioEngine';
@@ -23,6 +24,21 @@ describe('coreAudioRules', () => {
 
   function createPlayer(): EventAudioPlayer {
     return new EventAudioPlayer(mockAudioEngine as unknown as AudioEngine, coreAudioRules);
+  }
+
+  function entangleCast(distance: number, accurate: boolean): GameEvent {
+    return {
+      type: 'attack_started',
+      eventId: 90,
+      tick: 0,
+      sourceId: 'player',
+      targetId: 'target',
+      style: 'magic',
+      attackKind: 'magic_fire',
+      spellId: 'Entangle',
+      weaponId: 27275,
+      spellCast: { sourcePosition: [0, 0], targetPosition: [distance, 0], targetSize: 1, accurate },
+    };
   }
 
   it.each(EQUIPMENT_COMBAT_FAMILIES)('inherits ordinary and special sound resolution for family $baseId', ({
@@ -510,6 +526,30 @@ describe('coreAudioRules', () => {
     player.onEvents([event], [0, 0]);
 
     expect(mockAudioEngine.play.mock.calls).toEqual([[106, { channel: 'sfx', volume: 1 }, 'event:attack_started']]);
+  });
+
+  // Three landed casts (Scim recorder, 2026-12-26): 153 is a `sound_area` on the target at these delays.
+  it.each([
+    { distance: 1, cycles: 56 },
+    { distance: 3, cycles: 76 },
+    { distance: 10, cycles: 146 },
+  ])('plays Entangle’s impact $cycles cycles after a landed cast at $distance tiles', ({ distance, cycles }) => {
+    const player = createPlayer();
+
+    player.onEvents([entangleCast(distance, true)], [distance, 0]);
+
+    expect(mockAudioEngine.play.mock.calls).toEqual([
+      [151, { channel: 'sfx', volume: 1 }, 'event:attack_started'],
+      [153, { channel: 'area', volume: 1, delayMs: cycles * 20 }, 'event:attack_started'],
+    ]);
+  });
+
+  it('plays Entangle’s cast sound alone on a splash', () => {
+    const player = createPlayer();
+
+    player.onEvents([entangleCast(3, false)], [3, 0]);
+
+    expect(mockAudioEngine.play.mock.calls).toEqual([[151, { channel: 'sfx', volume: 1 }, 'event:attack_started']]);
   });
 
   it('attenuates the Ancient impact from its target emission tile with range 10', () => {
@@ -1972,6 +2012,101 @@ describe('coreAudioRules', () => {
     player.onEvents([event], [31, 37]);
 
     expect(mockAudioEngine.play.mock.calls.map(([id, options]) => [id, options.delayMs])).toEqual(expected);
+  });
+
+  // Ruby's is captured with both the ordinary 2695 and Evoke's 5306 (docs/research/enchanted-bolts.md).
+  it.each([
+    {
+      gem: 'ruby',
+      weaponId: 9185,
+      spec: false,
+      expected: [
+        [2695, undefined],
+        [2911, 40],
+      ],
+    },
+    {
+      gem: 'ruby',
+      weaponId: 26374,
+      spec: true,
+      expected: [
+        [5306, 400],
+        [2911, 40],
+      ],
+    },
+    {
+      gem: 'diamond',
+      weaponId: 34681,
+      spec: false,
+      expected: [
+        [12648, undefined],
+        [2913, 20],
+      ],
+    },
+    {
+      gem: 'sapphire',
+      weaponId: 9185,
+      spec: false,
+      expected: [
+        [2695, undefined],
+        [2912, undefined],
+      ],
+    },
+    {
+      gem: 'opal',
+      weaponId: 21012,
+      spec: false,
+      expected: [
+        [2695, undefined],
+        [2918, 40],
+      ],
+    },
+    { gem: undefined, weaponId: 9185, spec: false, expected: [[2695, undefined]] },
+  ] as const)('sounds the $gem bolt effect beside the shot of $weaponId (special $spec)', ({
+    gem,
+    weaponId,
+    spec,
+    expected,
+  }) => {
+    const event: GameEvent = {
+      type: 'attack_started',
+      eventId: 20,
+      tick: 0,
+      sourceId: 'player',
+      targetId: 'yama',
+      style: 'range',
+      attackKind: 'range_arrow',
+      weaponId,
+      usingSpecialAttack: spec,
+      ...(gem === undefined ? {} : { boltEffect: gem }),
+    };
+
+    createPlayer().onEvents([event], [31, 37]);
+
+    expect(mockAudioEngine.play.mock.calls.map(([id, options]) => [id, options.delayMs])).toEqual(expected);
+  });
+
+  // docs/research/enchanted-bolts.md § Graphics and sounds: sound, cycles from the shot.
+  it('gives every bolt effect its documented sound and delay', () => {
+    const sounds = Object.entries(BOLT_EFFECT_CUES).map(([gem, cue]) => [gem, [cue.soundId, cue.soundDelayCycles]]);
+    expect(Object.fromEntries(sounds)).toEqual({
+      opal: [2918, 2],
+      pearl: [2920, 2],
+      sapphire: [2912, 0],
+      emerald: [2919, 2],
+      ruby: [2911, 2],
+      diamond: [2913, 1],
+      dragonstone: [2915, 2],
+      onyx: [2917, 2],
+    });
+  });
+
+  it('preloads every bolt effect sound and keeps it in a trimmed cache', () => {
+    const preloaded = new Set(createPlayer().getAllSoundIds());
+    for (const [gem, { soundId }] of Object.entries(BOLT_EFFECT_CUES)) {
+      expect(preloaded.has(soundId), gem).toBe(true);
+      expect(ALL_SOUND_IDS, gem).toContain(soundId);
+    }
   });
 
   // A manual spell sounds as the spell, whatever weapon casts it.

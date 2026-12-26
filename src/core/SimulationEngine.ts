@@ -966,7 +966,7 @@ export class SimulationEngine {
   private processHookResult(result: HookResult): FailCondition | null {
     if (result === null || result === undefined) return null;
     if (typeof result === 'string') {
-      // Plain string fail condition — suppress stamina failures when infinite stamina is on.
+      // Plain string fail condition — suppress stamina failures when Infinite Run Energy is on.
       if (this.mechanicsConfig.infiniteStamina && result === 'StaminaDepleted') return null;
       return result;
     }
@@ -1325,8 +1325,13 @@ export class SimulationEngine {
     }
   }
 
-  /** The player's mechanics. A run override from `reset` stays on top of them until the next reset. */
-  public setMechanicsConfig(config: Partial<MechanicsConfig>): void {
+  /**
+   * The player's mechanics. A run override from `reset` stays on top of them until the next reset. True
+   * where a tick-zero edit of the run's setup replaced the opening's boss, and so any phase preset
+   * applied to him ({@link applyBossHpPreset}).
+   */
+  public setMechanicsConfig(config: Partial<MechanicsConfig>): boolean {
+    const bossBefore = this.practiceBoss();
     const setupKeys = this.encounter.runStartMechanicsKeys ?? [];
     const setupBefore = setupKeys.map((key) => this.mechanicsConfig[key]);
     const openingFacingBefore = this.openingFacing();
@@ -1354,6 +1359,7 @@ export class SimulationEngine {
     if (this.worldState.getPlayer() !== null) {
       this.removeBoostPrayers(this.worldState.tick, (prayer) => !isPrayerUnlocked(prayer, this.mechanicsConfig));
     }
+    return this.practiceBoss() !== bossBefore;
   }
 
   private setupIntro(): EncounterIntroConfig | null {
@@ -1838,17 +1844,19 @@ export class SimulationEngine {
 
     // Reads the steps just taken, so it closes the player band — as in rsmod,
     // which updates run energy post-tick.
-    const staminaActive = player.activeEffects.some((effect) => effect.type === 'stamina');
-    player.runEnergy = tickRunEnergy(player.runEnergy, {
-      isRunning: player.isRunning,
-      agility: player.stats.agility.current,
-      // ObjTypeLoader caches decoded items; derive from the live loadout so consumption,
-      // swaps, and every other inventory mutation are reflected without invalidation hooks.
-      weight: this.objTypeLoader ? computeTotalWeight(player.equipment, player.inventory, this.objTypeLoader) : 0,
-      gracefulBonusPercent: gracefulRegenBonusPercent(player.equipment),
-      staminaActive,
-      ringOfEnduranceEquipped: player.equipment.ring === RING_OF_ENDURANCE_ITEM_ID,
-    });
+    if (!this.mechanicsConfig.infiniteStamina) {
+      const staminaActive = player.activeEffects.some((effect) => effect.type === 'stamina');
+      player.runEnergy = tickRunEnergy(player.runEnergy, {
+        isRunning: player.isRunning,
+        agility: player.stats.agility.current,
+        // ObjTypeLoader caches decoded items; derive from the live loadout so consumption,
+        // swaps, and every other inventory mutation are reflected without invalidation hooks.
+        weight: this.objTypeLoader ? computeTotalWeight(player.equipment, player.inventory, this.objTypeLoader) : 0,
+        gracefulBonusPercent: gracefulRegenBonusPercent(player.equipment),
+        staminaActive,
+        ringOfEnduranceEquipped: player.equipment.ring === RING_OF_ENDURANCE_ITEM_ID,
+      });
+    }
 
     if (player.runEnergy.energy <= 0 && player.isRunEnabled) {
       player.isRunEnabled = false;
@@ -2371,6 +2379,12 @@ export class SimulationEngine {
       if (prayerResult.drained) {
         this.finalizePrayerDepletion(nextTick);
       }
+    }
+
+    if (this.mechanicsConfig.infiniteStamina) {
+      // Refilled before this tick's movement, so switching it on at 0 lets the player run at once. Nothing
+      // drains it afterwards: the movement drain in the tick loop and every hook's `runEnergyDelta` are skipped.
+      player.runEnergy = createDefaultRunEnergy();
     }
 
     // Re-read the ring every tick rather than on equip alone: a mid-fight inventory switch changes
@@ -4743,8 +4757,10 @@ export class SimulationEngine {
     runConfig?: EngineRunConfig,
     runMechanics: Readonly<Partial<MechanicsConfig>> = {},
   ): void {
-    // The thralls of the run that ends here go with it.
+    // The thralls of the run that ends here go with it, and so do events it had not published (a phase
+    // preset's, applied between ticks).
     this.thrallSystem.reset();
+    this.tickEvents.flush();
     const bootstrap = resolveRunBootstrap(runConfig ?? null);
     const combatSeed = bootstrap?.combatSeed ?? normalizeCombatSeed(undefined);
     if (runConfig?.encounter?.seeds) {
@@ -5017,6 +5033,12 @@ export class SimulationEngine {
     this.thrallSystem.forgetPlayerTargets();
   }
 
+  /** The NPC the practice HP controls act on. */
+  private practiceBoss(): NpcActor | undefined {
+    const npcs = this.worldState.getNpcs();
+    return npcs.find((npc) => npc.role === 'boss') ?? npcs[0];
+  }
+
   /**
    * Practice tool: directly set the current HP of the primary boss NPC.
    * Encounter-agnostic so Practice's boss HP control works for any boss. Returns the
@@ -5024,8 +5046,7 @@ export class SimulationEngine {
    */
   public setBossHp(hp: number): number {
     if (this.encounter.acceptsBossHpChange?.() === false) return 0;
-    const npcs = this.worldState.getNpcs();
-    const boss = npcs.find((npc) => npc.role === 'boss') ?? npcs[0];
+    const boss = this.practiceBoss();
     if (!boss) return 0;
     const wasAlive = boss.alive;
     if (!wasAlive && !this.pendingNpcDefeats.some((pending) => pending.actor === boss)) return boss.vitals.hp;
@@ -5052,11 +5073,12 @@ export class SimulationEngine {
    * health slider this is a PHASE jump — an encounter whose phases own actors (Zuk's
    * Jad and Jal-MejJak) rebuilds that phase, so the same chip always lands on the same
    * fight state. Encounters without `enterBossHpPhase` just get the HP set. `phase` names the
-   * phase when the HP cannot (`BossHpPreset.phase`).
+   * phase when the HP cannot (`BossHpPreset.phase`). False where it did nothing: no living boss, or
+   * one that takes no change now (`Encounter.acceptsBossHpChange`).
    */
-  public applyBossHpPreset(hp: number, phase?: string): void {
+  public applyBossHpPreset(hp: number, phase?: string): boolean {
     const applied = this.setBossHp(hp);
-    if (applied <= 0) return;
+    if (applied <= 0) return false;
     this.encounter.enterBossHpPhase?.(
       applied,
       {
@@ -5064,9 +5086,12 @@ export class SimulationEngine {
         world: this.worldState,
         spawnNpc: (actor) => this.spawnEncounterNpc(actor),
         despawnNpc: (npcId) => this.despawnEncounterNpc(npcId),
+        releasePlayerMovementBind: () => this.releasePlayerMovementBind(),
+        resetPlayerHostileTargets: () => this.resetPlayerHostileTargets(),
       },
       phase,
     );
+    return true;
   }
 
   public getEncounterKind(): string {

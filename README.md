@@ -13,15 +13,17 @@ Scim.GG runs locally in your browser. No account or backend is required.
 |---|---|
 | Yama | Phase 3, with or without any of the five supported contracts |
 | The Inferno | Start from any of the 69 waves, including TzKal-Zuk |
-| Fortis Colosseum (Beta) | Start from any of the 12 waves, choose modifiers, and fight Sol Heredit |
-| Duke Sucellus (Beta) | Awakened mode, from the opening or a later phase |
-| The Leviathan (Beta) | Awakened mode, from the opening or enrage |
-| Vardorvis (Beta) | Awakened mode, from the opening or a later phase |
+| Fortis Colosseum | Start from any of the 12 waves, choose modifiers, and fight Sol Heredit |
+| Duke Sucellus | Awakened mode, from the opening or a later phase |
+| The Leviathan (Beta) | Awakened mode, from the opening or a later phase |
+| Vardorvis | Awakened mode, from the opening or a later phase |
 | Zulrah (Beta) | All four rotations |
 | Great Olm (Beta) | All phases of the solo fight |
-| General Graardor (Beta) | Solo Graardor and his three sergeants |
+| General Graardor | Solo Graardor and his three sergeants |
 | Verzik Vitur (Beta) | Solo Normal Mode, from Phase 2, Phase 3, webs or enrage |
-| Doom of Mokhaiotl (Beta) | Delve 8, from its first tick with a full loadout |
+| Xarpus (Beta) | Solo Normal Mode, from the poison phase or enrage |
+| Tumeken's Warden (Beta) | Solo enrage with 1–9 rows left, at raid levels 0–600 |
+| Doom of Mokhaiotl (Beta) | Delve 8 |
 
 Beta encounters are still being developed. The [encounter notes](./docs/encounters/) document
 the evidence behind each fight, known limitations, and mechanics that still need verification.
@@ -30,7 +32,7 @@ the evidence behind each fight, known limitations, and mechanics that still need
 
 - **Loadouts:** Start with an encounter preset or customize your equipment and inventory.
 - **Practice settings:** Restart a fight, adjust encounter-specific mechanics, or enable
-  infinite health, prayer, and special attack.
+  infinite health, prayer, special attack, and run energy.
 - **Lessons:** Watch an example, follow guided instructions, or drill a mechanic at full speed.
 - **Replays:** Review a recording tick by tick and take over a compatible replay to try a
   different approach.

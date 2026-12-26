@@ -80,6 +80,8 @@ export interface PendingHit {
   /** Sample the HP cap on the impact tick. */
   readonly capAtImpact?: true;
   accuracySucceeded: boolean;
+  /** See `AttackResolution.dealsDamageOnMiss`. */
+  readonly dealsDamageOnMiss?: true;
   /**
    * Groups multiple hits from the same multi-hit spec (e.g., dragon claws 4-hit) for presentation
    * only. Each splat is its own entry, so ordering comes from {@link enqueueSequence}, never this.
@@ -104,8 +106,9 @@ export interface PendingHit {
   /** Presentation only: a failed roll on the player shows no splat (`AttackResolution.splashesOnMiss`). */
   readonly splashesOnMiss?: true;
   /**
-   * A recoil ring's reflection of a hit the player took, queued by `CombatSystem.queueRecoil`, not
-   * an attack: it lands on a living attacker only, never as a 0 on a dead one.
+   * A recoil ring's or Echo boots' reflection of a hit the player took, queued by
+   * `CombatSystem.queueRecoil`, not an attack: it lands on a living attacker only, never as a 0 on a
+   * dead one.
    */
   readonly recoil?: true;
   /**

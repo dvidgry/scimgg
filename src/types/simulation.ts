@@ -40,16 +40,16 @@ export interface MechanicsConfig {
   voidFlares?: boolean;
   /** Presentation only: the renderer reads it, the engine never does. */
   yamaStartGlyphs?: boolean;
+  /** Infinite Run Energy: full every tick, and a run-energy loss (Yama's Forfeit Breath) cannot happen. */
   infiniteStamina?: boolean;
   zukAttacks?: boolean;
   zukSets?: boolean;
-  zukJad?: boolean;
-  zukHealers?: boolean;
   zukSetTimer?: boolean;
   zukShieldSafeTiles?: boolean;
   solHereditAttacks?: boolean;
   zulrahAttacks?: boolean;
   zulrahClouds?: boolean;
+  xarpusBounces?: boolean;
   zulrahSnakelings?: boolean;
   zulrahVenom?: boolean;
   solHereditSand?: boolean;
@@ -86,8 +86,17 @@ export interface MechanicsConfig {
   wardensStart?: string;
   /** Tumeken's Warden: the raid level, a multiple of 25 from '0' to '600'. */
   wardensRaidLevel?: string;
+  /** Tumeken's Warden: the levels of the paths Zebak's and Ba-Ba's phantoms belong to, '0' to '6'. */
+  wardensZebakPathLevel?: string;
+  wardensBabaPathLevel?: string;
   wardensInsanity?: boolean;
   wardensDehydration?: boolean;
+  /** Tumeken's Warden: each phantom's attacks and the lightning. Off drops what is under way. */
+  wardensZebakAttacks?: boolean;
+  wardensBabaAttacks?: boolean;
+  wardensLightning?: boolean;
+  /** Tumeken's Warden: whether rows fall. Off, the run keeps those it opens with. Read as the run opens. */
+  wardensFallingFloor?: boolean;
   /** The Nylocas: the player's role ('melee' | 'range' | 'mage'). */
   nylocasRole?: string;
   /** The Nylocas: the first wave to spawn, '1' to '31'. */
@@ -99,6 +108,18 @@ export interface MechanicsConfig {
   doomAttacks?: boolean;
   /** Doom of Mokhaiotl: demonic larvae. Off, none drop. */
   doomLarvae?: boolean;
+  /** Awakened Vardorvis: axe waves, head volleys and the Strangle. Off, no new one starts. */
+  vardorvisAxes?: boolean;
+  vardorvisHeads?: boolean;
+  vardorvisStrangle?: boolean;
+  /** Verzik: Phase 3's special rotation. Off, each special's turn is a basic attack. */
+  verzikP3Specials?: boolean;
+  /** Verzik: Phase 2's purple Nylocas. Off, she never casts one. */
+  verzikPurpleNylocas?: boolean;
+  /** Awakened Leviathan: the tornado from half health. Off, it leaves and none comes. */
+  leviathanTornado?: boolean;
+  /** Awakened Leviathan: the wound special ('alternate' | 'lightning' | 'smoke'). A run-start choice. */
+  leviathanSpecials?: string;
   /**
    * Death Charge pays out on two kills per cast instead of one. In OSRS this is the **rite of
    * vile transference**, a permanent account unlock rather than anything carried into the fight,
@@ -137,13 +158,12 @@ export const BOOLEAN_MECHANICS_KEYS = [
   'zealPrayer',
   'zukAttacks',
   'zukSets',
-  'zukJad',
-  'zukHealers',
   'zukSetTimer',
   'zukShieldSafeTiles',
   'solHereditAttacks',
   'zulrahAttacks',
   'zulrahClouds',
+  'xarpusBounces',
   'zulrahSnakelings',
   'zulrahVenom',
   'solHereditSand',
@@ -163,10 +183,20 @@ export const BOOLEAN_MECHANICS_KEYS = [
   'bandosSergeants',
   'wardensInsanity',
   'wardensDehydration',
+  'wardensZebakAttacks',
+  'wardensBabaAttacks',
+  'wardensLightning',
+  'wardensFallingFloor',
   'nylocasBots',
   'doomAttacks',
   'doomLarvae',
   'doomShieldTrueTile',
+  'vardorvisAxes',
+  'vardorvisHeads',
+  'vardorvisStrangle',
+  'verzikP3Specials',
+  'verzikPurpleNylocas',
+  'leviathanTornado',
 ] as const;
 
 export const BOOLEAN_MECHANICS_KEY_SET: ReadonlySet<string> = new Set(BOOLEAN_MECHANICS_KEYS);
@@ -175,6 +205,7 @@ export const DEFAULT_MECHANICS_CONFIG: MechanicsConfig = {
   infiniteHealth: false,
   infiniteSpecialAttack: false,
   infinitePrayer: false,
+  infiniteStamina: false,
   autoPrepot: true,
   // On by default for the same reason the prayer book treats its unlock scrolls as earned: this
   // simulator has no account-unlock state to model, so an unlock a player would have by the time

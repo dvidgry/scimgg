@@ -101,7 +101,8 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 1-5 play back only.
   // 7-10: the blockers moved to three stations, then five, then farther apart twice.
   // 11: all ten statues now block at their permanent gallery positions. Versions 1-10 play back only.
-  // 12: the Doom of Mokhaiotl's statue blocks new floor southeast. Versions 1-11 play back only.
+  // 12: blockers added for Tumeken's Warden and the Doom of Mokhaiotl, every other statue's but Yama's
+  // moved, and the arrival tile moved from (31, 25) to (31, 22). Versions 1-11 play back only.
   { kind: 'lobby', variantKinds: [], slug: null, registered: true, replayVersion: 12 },
   // 2: the Fortis Colosseum waves before Sol, the Quartet warbander leaving at its death sequence + 3
   // and exploding with Volatility, molten pools, and a tick-zero start-wave edit rebuilding the opening
@@ -143,9 +144,12 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
     // 4: Always Bile respects the bile HP threshold. Version 3 plays back only.
     replayVersion: 4,
   },
-  { kind: 'zulrah', variantKinds: [], slug: 'zulrah', registered: true, replayVersion: 2 },
-  { kind: LEVIATHAN_KIND, variantKinds: [], slug: 'awakened-leviathan', registered: true, replayVersion: 2 },
-  { kind: VARDORVIS_KIND, variantKinds: [], slug: 'awakened-vardorvis', registered: true, replayVersion: 2 },
+  // 3: the recorded settings gained the start phase (`zulrahStartPhase`), which a version 2 recording lacks,
+  // so its rebuilt state could never match. A default start is unchanged. Version 2 plays back only.
+  { kind: 'zulrah', variantKinds: [], slug: 'zulrah', registered: true, replayVersion: 3 },
+  { kind: LEVIATHAN_KIND, variantKinds: [], slug: 'awakened-leviathan', registered: true, replayVersion: 3 },
+  // 3: a phase chip rebuilds the fight at its health rather than only setting it. Version 2 plays back only.
+  { kind: VARDORVIS_KIND, variantKinds: [], slug: 'awakened-vardorvis', registered: true, replayVersion: 3 },
   { kind: 'great_olm', variantKinds: [], slug: 'olm', registered: true, replayVersion: 10 },
   {
     kind: BANDOS_KIND,
@@ -159,11 +163,17 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 1: First released version.
   // 2: the Webs start and jump open on the web anchor and spin on her first turn, without the walk.
   // 3: the Webs start and jump open five tiles north of the anchor and walk in before the spin.
-  // Versions 1 and 2 play back only.
-  { kind: 'verzik', variantKinds: [], slug: 'verzik', registered: true, replayVersion: 3 },
-  // Unlisted until the fight has been checked in-world.
-  { kind: WARDENS_KIND, variantKinds: [], slug: 'wardens', registered: true, unlisted: true, replayVersion: 1 },
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 1 },
+  // 4: the Webs start and jump open at a chosen health, 27% by default, instead of full.
+  // Versions 1 to 3 play back only.
+  { kind: 'verzik', variantKinds: [], slug: 'verzik', registered: true, replayVersion: 4 },
+  // 2: the recorded settings gained four switches (Zebak, Ba-Ba, lightning, falling floor), which a version 1
+  // recording lacks, so its rebuilt state could never match. The fight is unchanged. Version 1 plays back only.
+  // 3: a falling tile hurts the player and pushes them south-west, and the setup gained both path levels.
+  { kind: WARDENS_KIND, variantKinds: [], slug: 'wardens', registered: true, replayVersion: 3 },
+  // 2: the recorded settings gained the start phase (`doomStartPhase`), which a version 1 recording lacks, so
+  // its rebuilt state could never match. A default start is unchanged. Version 1 plays back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 2 },
+  { kind: 'xarpus', variantKinds: [], slug: 'xarpus', registered: true, replayVersion: 1 },
   // Unlisted until the calls have been checked against live rooms.
   // 2: each wave's pillars, spawn tiles and walks follow recorded rooms.
   // 3: a melee teammate with nothing to hit waits where a dying big is about to split.

@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { XARPUS_ANNOYANCE_SOUNDS } from './audio/annoyanceMute';
 import { INTERFACE_SOUNDS, type PlayInterfaceSound } from './audio/interfaceSounds';
 import './App.css';
 import './components/LoadingScreen.css';
@@ -445,6 +446,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     tickAudioMetronomeVolume,
     statusBarsEnabled,
     statusBarsShowValues,
+    annoyanceMuteEnabled,
     animationSmoothingEnabled,
     touchLongPressMs,
     touchMenuRowHeight,
@@ -661,6 +663,16 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
   );
   const settledEncounterKind =
     sceneState.kind === 'encounter' ? sceneState.encounterKind : sceneState.kind === 'lobby' ? 'lobby' : null;
+  const mutedSounds = encounterPluginOptions(
+    'annoyanceMute',
+    settledEncounterKind,
+    annoyanceMuteEnabled,
+    XARPUS_ANNOYANCE_SOUNDS,
+  );
+  useEffect(() => {
+    audioEngine.setMutedSounds(mutedSounds);
+    return () => audioEngine.setMutedSounds(null);
+  }, [audioEngine, mutedSounds]);
   // Restarts and the Combat tab's autocast pick read and write the scene's saved loadout.
   const getActiveSetupEquipment = useCallback(
     (kind: string) => getActiveSetupLoadout(kind).equipment,
@@ -1984,7 +1996,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     dispatchInput,
     onEnterEncounter: (kind: string) => enterEncounter(kind),
     onSelectLobbyEncounter: (card) => {
-      handleConfigureEncounter(card.encounterKind, card.displayName, card.description);
+      handleConfigureEncounter(card.encounterKind, card.displayName);
     },
     replay,
     getReplayUiState,
@@ -3058,8 +3070,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
             const activeVariant = variants?.find((v) => v.encounterKind === selectedLobbyEncounter.encounterKind);
             const presetsKey = resolveEncounterPresetsKey(selectedLobbyEncounter.encounterKind, variants);
             // The setup reads, writes and resets against the SELECTED variant, not the parent
-            // descriptor's kind: a variant declares its own toggles and defaults (Forfeit
-            // Breath's Infinite Stamina), and resolving them from the parent showed the plain
+            // descriptor's kind: a variant can declare its own toggles and defaults (no contract
+            // offers Practice As), and resolving them from the parent showed the plain
             // Yama fight's set and stored one contract's overrides on every Yama kind. The card
             // always shows the saved setup, and every edit saves at once.
             const setupKind = selectedLobbyEncounter.encounterKind;
@@ -4175,6 +4187,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
               updatePluginSetting('entityHider', { ...entityHider, [option]: !entityHider[option] })
             }
             tzhaarHpTrackerEnabled={tzhaarHpTrackerEnabled}
+            annoyanceMuteEnabled={annoyanceMuteEnabled}
+            onAnnoyanceMuteToggle={() => updateSetting('annoyanceMuteEnabled', !annoyanceMuteEnabled)}
             tobMistakesEnabled={tobMistakesEnabled}
             onTobMistakesToggle={() => updatePluginSetting('tobMistakesEnabled', !tobMistakesEnabled)}
             onTzhaarHpTrackerToggle={() => updatePluginSetting('tzhaarHpTrackerEnabled', !tzhaarHpTrackerEnabled)}

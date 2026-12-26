@@ -72,7 +72,7 @@ export const NylocasStallTrackerOverlay: React.FC<NylocasStallTrackerOverlayProp
       width={NYLOCAS_STALL_TRACKER_WIDTH}
       height={HEAD_HEIGHT + rows.length * ROW_HEIGHT}
       scale={overlayScale}
-      // Sized by Auto alone: Alt+scroll over it is taken and does nothing, so it never
+      // Sized by Auto alone: the wheel resize over it is taken and does nothing, so it never
       // reaches the camera or a panel underneath.
       scaleLocked
       onPositionChange={onPositionChange}
@@ -82,7 +82,7 @@ export const NylocasStallTrackerOverlay: React.FC<NylocasStallTrackerOverlayProp
       viewportHeight={viewportHeight}
       exclusionRects={exclusionRects}
       pointerPassthrough
-      altHintLabel="Stall Tracker"
+      layoutHintLabel="Stall Tracker"
       dataTutorial="nylocas-stall-tracker"
     >
       <section className="nylocas-stalls" aria-label="Nylocas Stall Tracker">

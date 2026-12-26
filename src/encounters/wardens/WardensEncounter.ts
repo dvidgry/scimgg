@@ -45,6 +45,8 @@ import {
   ENRAGE_HP_FRACTION,
   ENRAGE_PHANTOM_CHANGE,
   FALLEN_TILE_FLIGHT,
+  FALLING_TILE_PUSH_SEQ,
+  FALLING_TILE_ROLL,
   LIGHTNING_BOLT_DELAY,
   LIGHTNING_GRACE_TICKS,
   LIGHTNING_ROLL,
@@ -65,14 +67,22 @@ import {
   ZEBAK_PHANTOM_ACTOR_ID,
   ZEBAK_PHANTOM_POSITION,
 } from './constants';
-import { resolveWardensSetup, WARDENS_CONTROLS, WARDENS_SETUP_KEYS, type WardensSetup } from './controls';
+import {
+  resolveWardensSetup,
+  WARDENS_BABA_ATTACKS_KEY,
+  WARDENS_CONTROLS,
+  WARDENS_LIGHTNING_KEY,
+  WARDENS_SETUP_KEYS,
+  WARDENS_ZEBAK_ATTACKS_KEY,
+  type WardensSetup,
+} from './controls';
 import {
   type FallenTiles,
   fallenTilesAt,
   INTACT_FLOOR,
   isStandingTile,
-  nearestStandingTile,
   newlyFallenTiles,
+  pushedOffTile,
   rowsStanding,
   wardensArena,
 } from './floor';
@@ -83,12 +93,14 @@ import {
   lightningBeat,
   nextOnCadence,
   openingClock,
+  openingRowCycle,
   rowFallStart,
   zebakPhantomInterval,
 } from './timeline';
 
 export const LIGHTNING_DAMAGE_SOURCE = 'Lightning';
 export const BABA_ROCK_DAMAGE_SOURCE = 'Phantom rock';
+export const FALLING_FLOOR_DAMAGE_SOURCE = 'Falling floor';
 
 const ATTACKING_PHANTOM_IDS = [ZEBAK_PHANTOM_ACTOR_ID, BABA_PHANTOM_ACTOR_ID];
 const PHANTOM_STREAM_SALT = 0x5048_414e;
@@ -138,6 +150,8 @@ export class WardensEncounter implements Encounter {
   private lastBoltHitTick = Number.NEGATIVE_INFINITY;
   private rocks: FallingHazard[] = [];
   private defeatTick: number | null = null;
+  /** The attacks the player has on, as of this tick. */
+  private switchedOn = { zebak: true, baba: true, lightning: true };
   /** The Hitpoints the practice health control last gave the Warden this run. */
   private healthEdit: number | null = null;
   private readonly victory = new AllDefeatedVictory({
@@ -148,11 +162,14 @@ export class WardensEncounter implements Encounter {
   private readonly npcDefinitions = new NpcDefinitionCollection([
     zebakPhantomDefinition.register({
       attacksEnabled: () => this.defeatTick === null,
+      switchedOn: () => this.switchedOn.zebak,
       attackInterval: () => zebakPhantomInterval(this.setup.insanity),
       raidLevel: () => this.setup.raidLevel,
+      pathLevel: () => this.setup.zebakPathLevel,
     }),
     babaPhantomDefinition.register({
       attacksEnabled: () => this.defeatTick === null,
+      switchedOn: () => this.switchedOn.baba,
       attackInterval: () => babaPhantomInterval(this.setup.insanity),
       fastRocks: () => this.setup.insanity,
       onRockThrown: (tile, landTick) => this.rocks.push({ tile, landTick }),
@@ -248,9 +265,10 @@ export class WardensEncounter implements Encounter {
   }
 
   /** What lands this tick, on the tile the player ended the last one on. The floor falls first. */
-  resolveHazards(ctx: EncounterContext): EnvironmentalDamage[] {
+  resolveHazards(ctx: EncounterContext, mechanics: Partial<MechanicsConfig>): EnvironmentalDamage[] {
+    this.readMechanics(ctx, mechanics);
     if (this.defeatTick !== null) return [];
-    this.collapseFloor(ctx);
+    const pushedOff = this.collapseFloor(ctx);
     const damages: EnvironmentalDamage[] = [];
     const boltsLanding = this.bolts.filter((bolt) => bolt.landTick === ctx.tick);
     this.bolts = this.bolts.filter((bolt) => bolt.landTick > ctx.tick);
@@ -263,18 +281,20 @@ export class WardensEncounter implements Encounter {
     this.rocks = this.rocks.filter((rock) => rock.landTick > ctx.tick);
 
     const underPlayer = ({ tile: [x, y] }: FallingHazard): boolean => x === ctx.playerPos[0] && y === ctx.playerPos[1];
-    const hit = (source: string, roll: [number, number]): EnvironmentalDamage => ({
-      baseDamage: rollRaidDamage(roll, this.setup.raidLevel, this.hazardRandom),
+    const { raidLevel, babaPathLevel } = this.setup;
+    const hit = (source: string, roll: [number, number], pathLevel = 0): EnvironmentalDamage => ({
+      baseDamage: rollRaidDamage(roll, raidLevel, pathLevel, this.hazardRandom),
       attackType: 'typeless',
       source,
       playerPosition: [...ctx.playerPos],
     });
+    if (pushedOff) damages.push(hit(FALLING_FLOOR_DAMAGE_SOURCE, FALLING_TILE_ROLL));
     const inGrace = ctx.tick - this.lastBoltHitTick <= LIGHTNING_GRACE_TICKS;
     if (!inGrace && boltsLanding.some(underPlayer)) {
       this.lastBoltHitTick = ctx.tick;
       damages.push(hit(LIGHTNING_DAMAGE_SOURCE, LIGHTNING_ROLL));
     }
-    if (rocksLanding.some(underPlayer)) damages.push(hit(BABA_ROCK_DAMAGE_SOURCE, BABA_ROCK_ROLL));
+    if (rocksLanding.some(underPlayer)) damages.push(hit(BABA_ROCK_DAMAGE_SOURCE, BABA_ROCK_ROLL, babaPathLevel));
     return damages;
   }
 
@@ -334,9 +354,12 @@ export class WardensEncounter implements Encounter {
         rowsStanding: rowsStanding(this.fallen),
         start: this.setup.start,
         raidLevel: this.setup.raidLevel,
+        zebakPathLevel: this.setup.zebakPathLevel,
+        babaPathLevel: this.setup.babaPathLevel,
         insanity: this.setup.insanity,
         dehydration: this.setup.dehydration,
         fallenTiles: [...this.fallen],
+        ...(this.setup.fallingFloor ? {} : { floorHeld: true }),
       },
       visuals: {},
     };
@@ -369,6 +392,27 @@ export class WardensEncounter implements Encounter {
     return tick - this.healTick;
   }
 
+  /** The floor as `clock` leaves it, or as the run opened where its rows never fall. */
+  private floorAt(clock: number): FallenTiles {
+    const { insanity, fallingFloor } = this.setup;
+    return fallenTilesAt(fallingFloor ? clock : this.clockAt(0), insanity, this.encounterSeed);
+  }
+
+  /** An attack switched off drops what it has under way: nothing already in the air hits. */
+  private readMechanics(ctx: EncounterContext, mechanics: Partial<MechanicsConfig>): void {
+    this.switchedOn = {
+      zebak: mechanics[WARDENS_ZEBAK_ATTACKS_KEY] !== false,
+      baba: mechanics[WARDENS_BABA_ATTACKS_KEY] !== false,
+      lightning: mechanics[WARDENS_LIGHTNING_KEY] !== false,
+    };
+    if (!this.switchedOn.zebak) ctx.world.removePendingHitsBySource(ZEBAK_PHANTOM_ACTOR_ID);
+    if (!this.switchedOn.baba) this.rocks = [];
+    if (!this.switchedOn.lightning) {
+      this.bolts = [];
+      this.wave = null;
+    }
+  }
+
   /** Puts the run at its setup's opening, on the current seed. The engine installs the arena after it. */
   private restartRun(): void {
     const { rowsStanding: rows, insanity } = this.setup;
@@ -381,7 +425,7 @@ export class WardensEncounter implements Encounter {
     this.rocks = [];
     this.defeatTick = null;
     this.victory.reset();
-    this.fallen = fallenTilesAt(this.clockAt(0), insanity, this.encounterSeed);
+    this.fallen = this.floorAt(this.clockAt(0));
   }
 
   /** The Hitpoints the Warden opens the run with: what his heal leaves him, or 5% where it is still to come. */
@@ -428,6 +472,7 @@ export class WardensEncounter implements Encounter {
 
   /** The sounds around each row's fall, and the flash of the phantom behind the Warden that warns of it. */
   private emitRowCues(ctx: EncounterContext, clock: number): void {
+    if (!this.setup.fallingFloor) return;
     const emitCue = (cue: WardensAudioCue): void => ctx.tickEvents.emit({ type: WARDENS_AUDIO_EVENT, cue });
     for (let index = 0; index < WARDENS_ROW_COUNT - 1; index++) {
       const sinceFall = clock - rowFallStart(index, this.setup.insanity);
@@ -446,13 +491,13 @@ export class WardensEncounter implements Encounter {
   }
 
   /**
-   * Drops this tick's tiles out of the floor before anyone moves. The player, and their thrall, is put off
-   * one onto the nearest standing tile, unhurt (docs/encounters/wardens-policy.md).
+   * Drops this tick's tiles out of the floor before anyone moves, pushing the player, and their thrall, off
+   * one. True when the player was on one, which hurts them (docs/encounters/wardens-facts-spec.md).
    */
-  private collapseFloor(ctx: EncounterContext): void {
-    const next = fallenTilesAt(this.clockAt(ctx.tick), this.setup.insanity, this.encounterSeed);
+  private collapseFloor(ctx: EncounterContext): boolean {
+    const next = this.floorAt(this.clockAt(ctx.tick));
     const fell = newlyFallenTiles(this.fallen, next);
-    if (fell.length === 0) return;
+    if (fell.length === 0) return false;
     this.fallen = next;
     setArenaConfig(this.getArenaConfig(), getArenaAllowUnboundedFallback());
     emitEncounterVisual(ctx.tickEvents, {
@@ -472,23 +517,33 @@ export class WardensEncounter implements Encounter {
       ),
       graphics: [],
     });
-    if (!isStandingTile(next, ctx.playerPos)) ctx.forceMovePlayer(nearestStandingTile(next, ctx.playerPos));
-    for (const thrall of ctx.world.getOwnedNpcs(PLAYER_ACTOR_ID)) {
-      if (!isStandingTile(next, thrall.position)) thrall.position = nearestStandingTile(next, thrall.position);
+    const pushedOff = !isStandingTile(next, ctx.playerPos);
+    if (pushedOff) {
+      ctx.forceMovePlayer(pushedOffTile(next, ctx.playerPos), { sequenceId: FALLING_TILE_PUSH_SEQ, stumble: true });
     }
+    for (const thrall of ctx.world.getOwnedNpcs(PLAYER_ACTOR_ID)) {
+      if (!isStandingTile(next, thrall.position)) thrall.position = pushedOffTile(next, thrall.position);
+    }
+    return pushedOff;
   }
 
   private castLightning(ctx: EncounterContext, clock: number): void {
     const beat = lightningBeat(clock);
-    if (beat === null) return;
-    if (this.wave?.index !== beat.wave) this.wave = { index: beat.wave, shadowed: new Set() };
+    if (beat === null || !this.switchedOn.lightning) return;
+    if (this.wave?.index !== beat.wave) {
+      // Switched back on during a wave, it waits for the next.
+      if (beat.beat > 0) return;
+      this.wave = { index: beat.wave, shadowed: new Set() };
+    }
     const { shadowed } = this.wave;
+    const { insanity, fallingFloor, rowsStanding: openingRows } = this.setup;
     const tiles = lightningTiles({
       seed: this.encounterSeed,
       clock,
-      insanity: this.setup.insanity,
-      fallen: fallenTilesAt(clock - 1, this.setup.insanity, this.encounterSeed),
+      insanity,
+      fallen: this.floorAt(clock - 1),
       used: shadowed,
+      ...(fallingFloor ? {} : { heldCycle: openingRowCycle(openingRows, insanity) }),
     });
     for (const [x, y] of tiles) shadowed.add(`${x},${y}`);
     const landTick = ctx.tick + LIGHTNING_BOLT_DELAY;

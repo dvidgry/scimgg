@@ -22,6 +22,7 @@ describe('isEncounterPluginShown', () => {
     expect(shownIn('great_olm')).toEqual(['olmGuide']);
     expect(shownIn('nylocas')).toEqual(['nylocasGuide', 'nylocasStallTracker']);
     expect(shownIn('yama_p3')).toEqual(['yamaGodflyGuide', 'yamaMeleeCounter']);
+    expect(shownIn('xarpus')).toEqual(['annoyanceMute']);
     expect(shownIn('lobby')).toEqual([]);
     expect(shownIn(null)).toEqual([]);
   });

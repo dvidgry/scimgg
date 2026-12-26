@@ -190,7 +190,7 @@ const SETTINGS_ENTRIES: SearchEntry[] = [
     panel: 'gamepanel',
     breadcrumb: ['Game panel', 'Settings'],
     kind: 'section',
-    description: 'Changes game-panel and plugin shortcuts, and the key used to close menus or cancel actions.',
+    description: 'Changes the game panel, camera and plugin keys, and the keys that close menus and move panels.',
     keywords: [
       'keybinds',
       'key bindings',
@@ -205,6 +205,11 @@ const SETTINGS_ENTRIES: SearchEntry[] = [
       'close or cancel',
       'close menu',
       'cancel action',
+      'adjust layout',
+      'layout key',
+      'move panels key',
+      'resize panels key',
+      'alt key',
       'escape',
       'esc',
       'controls',
@@ -219,8 +224,22 @@ const SETTINGS_ENTRIES: SearchEntry[] = [
     panel: 'gamepanel',
     breadcrumb: ['Game panel', 'Settings', 'Keybindings'],
     kind: 'setting',
-    description: 'Changes the keys that rotate and zoom the camera.',
-    keywords: ['camera keys', 'camera keybinds', 'rotate keys', 'arrow keys', 'wasd', 'zoom keys', 'rebind camera'],
+    description: 'Changes the keys that rotate the camera, and the key held to drag it with the mouse.',
+    keywords: [
+      'camera keys',
+      'camera keybinds',
+      'rotate keys',
+      'arrow keys',
+      'wasd',
+      'zoom keys',
+      'rebind camera',
+      'drag camera',
+      'alt drag',
+      'alt click',
+      'left click drag',
+      'mouse camera',
+      'rotate with mouse',
+    ],
     needsKeyboard: true,
   },
   {
@@ -695,6 +714,11 @@ const SETTINGS_ENTRIES: SearchEntry[] = [
 
 const PLUGIN_ENTRIES: SearchEntry[] = [
   // Panel order: the encounter plugins first, then the general list.
+  plugin('annoyanceMute', 'Annoyance Mute', {
+    availability: 'At Xarpus',
+    whenUnavailable: { reason: 'Available at Xarpus.' },
+    keywords: ['annoyance mute', 'xarpus', 'wing flap', 'wingflap', 'flapping', 'mute sounds', 'sound effects'],
+  }),
   ...pillarAdditionsEntries('colosseumAdditions', 'Colosseum Additions', {
     scope: IN_COLOSSEUM,
     pillars: "the Colosseum's four pillars",

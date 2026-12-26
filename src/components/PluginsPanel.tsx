@@ -1,12 +1,15 @@
 import type React from 'react';
-import { createContext, memo, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createContext, Fragment, memo, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ENCOUNTER_PLUGINS, encounterPluginSectionName, isEncounterPluginShown } from '../data/encounterPlugins';
 import { PLUGIN_DESCRIPTIONS, type PluginKey } from '../data/pluginDescriptions';
+import { PLUGIN_HUB_SOURCES, pluginHubUrl } from '../data/pluginHubSources';
 import { PLUGIN_KEYBINDS } from '../data/pluginKeybinds';
 import { REPLAY_PLUGIN_POLICY } from '../data/replayPluginPolicy';
 import { ANTI_DRAG_DEFAULTS } from '../hooks/useAntiDrag';
 import { BOSS_HEALTH_BAR_DEFAULTS } from '../hooks/useBossHealthBarSettings';
+import { formatKeyName } from '../hooks/useGamePanelShortcuts';
 import { type FixedLayoutScale, PERSISTED_SETTINGS_DEFAULTS } from '../hooks/usePersistedSettings';
+import { useUnifiedKeybinds } from '../hooks/useUnifiedKeybinds';
 import { XP_DROP_DEFAULTS } from '../hooks/useXpDropSettings';
 import type { OverheadNumberPlacement } from '../render/overlay/UIOverlayRenderer';
 import { INNER_ZOOM_LEVEL_MAX, INNER_ZOOM_LEVEL_MIN } from '../render/projections/Projection3D';
@@ -406,6 +409,8 @@ interface PluginsPanelProps {
   onYamaMeleeCounterToggle: () => void;
   tobMistakesEnabled: boolean;
   onTobMistakesToggle: () => void;
+  annoyanceMuteEnabled: boolean;
+  onAnnoyanceMuteToggle: () => void;
   onTzhaarHpTrackerToggle: () => void;
   tzhaarHpTracker: TzhaarHpTrackerOptions;
   onTzhaarHpTrackerChange: (options: TzhaarHpTrackerOptions) => void;
@@ -476,8 +481,6 @@ interface PluginToggleProps {
    * name: the tour and tests find a row by its exact label.
    */
   scope?: string;
-  /** The RuneLite plugin this one is based on, credited and linked under the description. */
-  basedOn?: { readonly name: string; readonly url: string };
 }
 
 /** What the replay on screen stands in for, which with each plugin's policy decides the locked rows. */
@@ -515,11 +518,11 @@ const PluginRow: React.FC<PluginToggleProps & { children?: React.ReactNode }> = 
   replayNote,
   absentOptions,
   scope,
-  basedOn,
   children,
 }) => {
   const scopeId = useId();
   const replayLock = useReplayLock(pluginKey);
+  const hubSources = PLUGIN_HUB_SOURCES[pluginKey];
   const lockedNote =
     replayLock === null || replayLock === 'markers'
       ? null
@@ -589,13 +592,19 @@ const PluginRow: React.FC<PluginToggleProps & { children?: React.ReactNode }> = 
         // and the note, only where there are options to change, says when they take effect.
         <div className="plugin-body">
           <p className="plugin-description">{PLUGIN_DESCRIPTIONS[pluginKey]}</p>
-          {basedOn && (
+          {hubSources && (
             <p className="plugin-credit">
-              Based on{' '}
-              <a href={basedOn.url} target="_blank" rel="noopener noreferrer" tabIndex={-1}>
-                {basedOn.name}
-              </a>{' '}
-              for RuneLite.
+              Based on the RuneLite {hubSources.length > 1 ? 'plugins' : 'plugin'}{' '}
+              {hubSources.map(({ name, author, slug }, index) => (
+                <Fragment key={slug}>
+                  {index > 0 && ', and '}
+                  <a href={pluginHubUrl(slug)} target="_blank" rel="noopener noreferrer" tabIndex={-1}>
+                    {name}
+                  </a>{' '}
+                  by {author}
+                </Fragment>
+              ))}
+              .
             </p>
           )}
           {lockedNote !== null ? (
@@ -1351,6 +1360,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onYamaMeleeCounterToggle,
   tobMistakesEnabled,
   onTobMistakesToggle,
+  annoyanceMuteEnabled,
+  onAnnoyanceMuteToggle,
   onTzhaarHpTrackerToggle,
   tzhaarHpTracker,
   onTzhaarHpTrackerChange,
@@ -1389,6 +1400,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   compactOrbsOrder,
   onCompactOrbsOrderChange,
 }) => {
+  const layoutKey = formatKeyName(useUnifiedKeybinds().ui.adjustLayout);
   const [expandedPlugins, setExpandedPlugins] = useState<Record<string, boolean>>({});
   const contentRef = useRef<HTMLDivElement>(null);
   const search = useSidebarSearch('plugins', visible);
@@ -1415,6 +1427,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showSetTimer = !!setTimer && isEncounterPluginShown('setTimer', encounterKind);
   const showLeviathanAdditions = isEncounterPluginShown('leviathanAdditions', encounterKind);
   const showVardorvisAdditions = isEncounterPluginShown('vardorvisAdditions', encounterKind);
+  const showAnnoyanceMute = isEncounterPluginShown('annoyanceMute', encounterKind);
   const showTobMistakes = isEncounterPluginShown('tobMistakes', encounterKind);
   const showDoomDelveGuide = isEncounterPluginShown('doomDelveGuide', encounterKind);
   const showOlmGuide = isEncounterPluginShown('olmGuide', encounterKind);
@@ -1435,7 +1448,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showNylocasGuide ||
     showNylocasStallTracker ||
     showYamaGodflyGuide ||
-    showYamaMeleeCounter;
+    showYamaMeleeCounter ||
+    showAnnoyanceMute;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
   // A pick made before the layout changed would otherwise sit armed behind the disabled slots and
   // complete a swap on the first click after switching back.
@@ -1534,6 +1548,18 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
             {/* The loaded encounter's plugins lead, under its name; elsewhere neither group is
                 labeled. Alphabetical within each group, as the tour follows. */}
             {encounterSectionName && <h3 className="plugins-group-label">{encounterSectionName}</h3>}
+            {showAnnoyanceMute && (
+              <PluginRow
+                label="Annoyance Mute"
+                pluginKey="annoyanceMute"
+                scope={ENCOUNTER_PLUGINS.annoyanceMute.label}
+                isOn={annoyanceMuteEnabled}
+                onToggle={onAnnoyanceMuteToggle}
+                expanded={expandedPlugins.annoyanceMute}
+                onToggleExpand={() => toggleExpand('annoyanceMute')}
+              />
+            )}
+
             {showColosseumAdditions && (
               <PluginRow
                 label="Colosseum Additions"
@@ -2957,9 +2983,11 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                       </button>
                     ))}
                   </div>
-                  <p className="stretched-mode-hint">
-                    <kbd className="kbd">Alt + Scroll</kbd> over the game UI
-                  </p>
+                  {layoutKey && (
+                    <p className="stretched-mode-hint">
+                      <kbd className="kbd">{`${layoutKey} + Scroll`}</kbd> over the game UI
+                    </p>
+                  )}
                 </div>
               )}
               <AutoOverlaySizeSetting
@@ -3501,10 +3529,6 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
               onToggle={onVisualTicksToggle}
               expanded={expandedPlugins.visualTicks}
               onToggleExpand={() => toggleExpand('visualTicks')}
-              basedOn={{
-                name: "mcscoobe's Visual Ticks plugin",
-                url: 'https://runelite.net/plugin-hub/show/visual-ticks',
-              }}
             >
               <VisualTicksSettings
                 options={visualTicks}
