@@ -748,6 +748,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=35,nylocas=3': '0b3f56ed',
     // Version 4: nobody shoots down a lane through the wall beside its gate.
     'engine=35,nylocas=4': '424e72d9',
+    // Version 5: the melee's calls on 11 W, 18, 23 E and 25 W, and its cleanup, which the opening does not reach.
+    'engine=35,nylocas=5': '424e72d9',
   },
   'wardens/enrage-first-row': {
     'engine=35,wardens=1': '0375c696',

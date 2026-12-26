@@ -2,11 +2,13 @@ import type { NylocasLane, NylocasStyle } from '../../npcs/nylocas/constants';
 import type { WeaponKey } from './arsenal';
 import type { NylocasRole } from './controls';
 
-/** One line of docs/encounters/nylocas-trio-method.md: this role's hit on a wave Nylocas. */
+/** One line of docs/encounters/nylocas-trio-method.md: this role's hit on a wave Nylocas, or on a big's splits. */
 export interface NylocasCall {
   readonly wave: number;
   readonly lane: NylocasLane;
   readonly size: 1 | 2;
+  /** Splits that dropped in that lane and go by that wave (`splitWave`). */
+  readonly split?: true;
   readonly weapon: WeaponKey;
   /** The least age, in ticks since it spawned, at which the hit is wanted. */
   readonly from: number;
@@ -16,13 +18,13 @@ export interface NylocasCall {
   readonly prefire?: true;
   /** Stand this many tiles into the room from its lane's gate; 0 is the tile touching the gate. Absent, anywhere in range. */
   readonly gate?: number;
-  /** Menace's count for 11 W big: this wave's splits still up decide how often to hit it (`hitsBeside`). */
-  readonly beside?: number;
+  /** Hit until it is seen to die, whatever teammates have on its way: the player cannot know of that. */
+  readonly untilDead?: true;
   /** Dinh's special, for one of the rooms the guide has it for. */
   readonly special?: SpecialRule;
   /** Made only with fewer than this many alive: it adds two splits, and a fuller room has no space for them. */
   readonly under?: number;
-  /** For doubles: the last age at which they are side by side, so that one swing has both. The call ends there. */
+  /** The last age to hit it at. For doubles, the last at which they are side by side, so that one swing has both. */
   readonly until?: number;
   /** For doubles: only if no line before it can be made on them, and with both untouched. */
   readonly otherwise?: true;
@@ -65,8 +67,6 @@ export interface SpecialRule {
 const BEHIND_FROM = 7;
 /** "A good team can consistently make it through transition with all bigs dead and only 4-8 splits in the room." */
 const GOOD_TRANSITION_UP = 8;
-/** A big has lived once it is older than its scythe can make it: in reach at about 8, "2 late at most". */
-const LIVED_AGE = 12;
 
 const isBadTransition = ({ up }: SpecialRoom) => {
   // Those from before 20 came in: a split of that number was up by then.
@@ -118,25 +118,6 @@ const DINHS_CALLS: readonly NylocasCall[] = [
     }),
   ),
   {
-    // "to fix bad room if bigs didn't die". 24 W alone is no bad room: "Scythe the west 24 big if it lived".
-    ...bash(25, 'west', 2, 8),
-    special: {
-      why: "bigs didn't die",
-      when: ({ up }) =>
-        up.some(
-          ({ wave, lane, size, styles, age }) =>
-            size === 2 &&
-            age >= LIVED_AGE &&
-            wave >= 20 &&
-            wave < 25 &&
-            !(wave === 24 && lane === 'west') &&
-            styles.at(-1) === 'melee',
-        ),
-      least: 4,
-      energy: 50,
-    },
-  },
-  {
     // "force 1-2 stall 29 for better cleanup", "Even if it will only kill 3 splits": the big and three.
     ...bash(26, 'south', 2, 10),
     special: { why: 'fewer 29 stalls', when: () => true, least: 4, energy: 50 },
@@ -156,10 +137,11 @@ function bash(wave: number, lane: NylocasLane, size: 1 | 2, from: number): Nyloc
 const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W: 'west' };
 
 /**
- * `wave lane size weapon`, in the order the method gives them, then `@n` for a least age, `xn` for a most number of
- * attacks, `<n` for a room with fewer than n alive, `-n` for the last age of a pair, `?` for a pair that no line before can be made on, `~n` to count wave n's splits, `/` for a
- * room with no melee Nylocas to fill on, `!` for a prefire and `gn` to stand
- * n tiles in from the gate. Between two that are ready at once, the earlier line wins.
+ * `wave lane size weapon` in the order the method gives them, the size being `split` for a big's splits. Then `@n` for a
+ * least age, `-n` for the last age (of a pair, the last side by side), `xn` for a most number of attacks, `&` to go on
+ * until it is seen to die, `<n` for a room with fewer than n alive, `?` for a pair that no line before can be made on, `/`
+ * for a room with no melee Nylocas to fill on, `!` for a prefire and `gn` to stand n tiles in from the gate. Between two
+ * that are ready at once, the earlier line wins.
  */
 function parseCalls(lines: string): readonly NylocasCall[] {
   return lines
@@ -172,17 +154,17 @@ function parseCalls(lines: string): readonly NylocasCall[] {
       const gate = limits.find((limit) => limit.startsWith('g'));
       const under = limits.find((limit) => limit.startsWith('<'));
       const until = limits.find((limit) => limit.startsWith('-'));
-      const beside = limits.find((limit) => limit.startsWith('~'));
       return {
         wave: Number(wave),
         lane: LANES[lane],
         size: size === 'big' ? 2 : 1,
+        ...(size === 'split' ? { split: true as const } : {}),
         weapon: weapon as WeaponKey,
         from: Number(limits.find((limit) => limit.startsWith('@'))?.slice(1) ?? 0),
         ...(hits ? { hits: Number(hits.slice(1)) } : {}),
         ...(under ? { under: Number(under.slice(1)) } : {}),
         ...(until ? { until: Number(until.slice(1)) } : {}),
-        ...(beside ? { beside: Number(beside.slice(1)) } : {}),
+        ...(limits.includes('&') ? { untilDead: true as const } : {}),
         ...(limits.includes('?') ? { otherwise: true as const } : {}),
         ...(limits.includes('/') ? { withoutFill: true as const } : {}),
         ...(limits.includes('!') ? { prefire: true as const } : {}),
@@ -202,16 +184,16 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     7 E small sulphur
     8 S small sulphur
     9 W small sulphur
-    11 W big ayak ~10
+    11 W big ayak &
     12 E small scythe -9, 12 E small sulphur @10, 12 S big scythe <7
     13 S small sulphur
     14 W small sulphur
     13 E big scythe @24, 15 W small sulphur
-    19 W big ayak @2
+    19 W big ayak @2, 18 S big pipe x1 @13 -14, 18 E big pipe x1 @13 -14
     20 E big scythe !
     21 S small scythe -10 !
     22 S small pipe x1 /, 22 S small scythe -10 ?, 22 S small sulphur !
-    23 E big ayak x1 !
+    23 E split sulphur, 23 E split ayak, 23 E split pipe, 23 E big ayak x1
     24 E big scythe !
     24 W big scythe
     25 W big scythe
@@ -273,14 +255,6 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     30 E big ayak
     31 E small ayak, 31 E small pipe`),
 };
-
-/**
- * How many attacks a big is worth beside `splits` of the wave before: "If there are 4 wave 10 splits, ayak it once ... 3 wave
- * 10 splits, ayak it twice ... 2 or less, ayak the wave 11 mage big until it is dead" (Menace's melee guide).
- */
-export function hitsBeside(splits: number): number {
-  return splits >= 4 ? 1 : splits === 3 ? 2 : Number.POSITIVE_INFINITY;
-}
 
 /**
  * Left alone once they are in the room: "These will ALWAYS expire" (Menace). They are the wave 1 and 2 mages and the wave

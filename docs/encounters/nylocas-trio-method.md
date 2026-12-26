@@ -15,6 +15,8 @@ are lanes. "Claws" is a dragon claw scratch.
 
 ## Melee
 
+"Own note" marks where the user, who plays this role, wants it otherwise than Menace's guide or plainer (2026-12-26). Those come first.
+
 | Wave | Call |
 | --- | --- |
 | Start | Mage thrall on entering |
@@ -27,23 +29,23 @@ are lanes. "Claws" is a dragon claw scratch.
 | 7 | Sulphur E melee small, then the splits of the wave 6 big: every melee; ranged + mage, hit the mage once; two ranged, blowpipe twice going south |
 | 8 | South splits, then sulphur S melee small (1-2 late is fine) |
 | 9 | Go west, kill W melee small in the lane, then the 4 west splits |
-| 11 | Ayak W mage big first tick. With 4 wave 10 splits up: once, then splits. With 3: twice, then splits. With 2 or fewer: until dead |
+| 11 | Ayak W mage big first tick, until dead (own note; Menace goes to the splits after one with 4 wave 10 splits up, after two with 3) |
 | 12 | Hit east splits on the way, then **scythe the E doubles**. Sulphur any that lived. Kill the S melee big if the mage does not |
 | 13 | Sulphur S melee small as it enters; hit a split of the wave 12 big |
 | 14 | Sulphur W melee small as it enters. Older wave 12-13 smalls can now be ignored |
 | 15 | **Scythe the wave 13 E big as 15 W melee enters**, not before (it stalls). Sulphur 15 W melee, then the splits of 13 E and 14 E |
 | 17 | Splits. Up to 4, 3 or 2 smalls may stay if 3, 2 or 1 of the bigs died. Never hit a 17 that has turned melee |
-| 19 | Ayak W mage big 2 ticks after it spawns, unless the room is full of splits. Help with 18s and 19s: all must die before wave 20 |
+| 19 | Ayak W mage big 2 ticks after it spawns, unless the room is full of splits. While the 19s flicker, blowpipe an 18 (own note). Help with 18s and 19s: all must die before wave 20 |
 | 20 | **Scythe E melee big first tick**, then splits |
 | 21 | **Scythe S doubles**, or a clump on a pillar if the room is bad. When you hit them decides 22: see "From 21 to 23" |
 | 22 | Blowpipe the S flicker (the west one) as it turns ranged; then sulphur the east one, or the flicker if it lived. Or scythe both |
-| 23 | Ayak E mage big the tick it spawns, then wave 23-24 splits: melee in the north, ranged, mage |
+| 23 | Hover where the E splits drop and hit those first, then back up E mage big with an Ayak (own note; Menace has the Ayak first, the tick it spawns). Then wave 23-24 splits: melee in the north, ranged, mage |
 | 24 | **Scythe E melee big** (2 late at most) |
 | 25 | Hit a wave 23-25 split on the way west; **scythe 24 W** if it lived, then **25 W melee big** (2 late at most) |
 | 26 | Fill 6-8 ticks, *then* **Dinh's special on S melee big** if it takes in 3 more melees, or scythe it: killed sooner, its splits stall wave 28. Wait for the west splits |
 | 29 | **Scythe S melee big** as it enters (Dinh's special only on the pace of a 252). Then E small if it lived |
 | 30 | Kill S smalls that lived through the chins. The 29 small and both 30s must never change style |
-| Cleanup | South to north. No melee left: lone mage, then lone ranged |
+| Cleanup | South to north, melees first: no Ayak to the north with a melee to hit in the south (own note). No melee left: lone mage, then lone ranged |
 
 Usual split order is melee, mage, ranged.
 
@@ -56,7 +58,7 @@ with the call.
 | 12 S big, during 13 | "if behind and 4 melees in room"; on "the wave 12 big, not the wave 13 big" | 13 is in, 7 or more are up, it hits 4 melees, energy is full, and 13 E big is out of its area |
 | 13 E big, during 15 | "if behind and 12 splits melee/melee" | 15 is in, both 12 S splits are melee and still up, it hits 3, and energy is full |
 | 21 or 22 S small | "1 tick after they enter the room", after a bad transition, "VERY RARE" | More than 8 from before wave 20 are up, or a 19 big is, and it hits 4 |
-| 25 W big | "to fix bad room if bigs didn't die" | A melee big of waves 20-24 is still up and past its scythe, at 12 ticks old (24 W aside: that one gets the scythe), and it hits 4 |
+| 25 W big | "to fix bad room if bigs didn't die" | Never (own note): the 21s are about to expire by then, and the energy is better kept for 26 S |
 | 26 S big | "force 1-2 stall 29 for better cleanup", "even if it will only kill 3 splits" | It hits the big and 3 more, once the big is 10 ticks old |
 | 29 S big | "252 dim only" | No wave up to 29 has stalled, and it hits 4 |
 
@@ -234,7 +236,7 @@ spawns, 20 E big at once, 26 S big only once it is in the room, and the wave 28s
 | Ranger | 5 W big | The same tile | After the blowpipe on 4 W small in front of it |
 | Ranger | 8-11 W bigs | 1 tile in from the west gate | 11 on the first tick |
 | Melee | 6, 20, 24 E and 29 S bigs, scythe | Where they enter | The first tick |
-| Melee | 23 E big, Ayak | In range and in line with the gate | The first tick |
+| Melee | 23 E big, Ayak | In range and in line with the gate | After the E splits |
 
 Nobody sees down a lane past the wall beside its gate, so every hit into one is made from about square in front of it. The guides
 give no tile for the other calls, so the planner picks one in range and in sight. Holding the later ones to the gate as well
@@ -282,8 +284,12 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 - 12 S big is the melee's or the mage's only with fewer than 7 up.
 - The mage's "15 S big" Ayak is left out: killing it stalls rooms.
 - Dinh's special goes by the table under "Melee", in place of the scythe on the same big, on the first tick that enough are in reach.
-- The melee's hits on 11 W big follow the count of wave 10 splits. The ranger leaves it with 9 or more up ("prioritize cleaning
-  up the room").
+- The melee hits 11 W big until it sees it die. A teammate's shot in the air does not count, as a player cannot know of it; its own does,
+  by the XP drop. The ranger leaves it with 9 or more up ("prioritize cleaning up the room").
+- The 19 bigs are out of their mage style at ages 5 and 6. The melee blowpipes 18 S or 18 E big then, at age 13 or 14, and is back on
+  19 W as it turns mage. Sooner would have the 18's splits up at the wave 20 check.
+- In cleanup the melee weighs its hits by style, melees first, and from south to north. A big step out of the way still loses to a hit
+  that is near.
 - The ranger chins 9 W big once and then bows it, whether or not the 8 is dead.
 - From wave 20 a spare hit is chosen for a likely kill with a quick weapon, bigs first, rather than by style.
 - The plan sees the splits a dying big is about to leave, as a player sees the big die. Dinh's special counts them if they will be out
@@ -293,19 +299,32 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 
 ## How often it makes 2:55.2
 
-Auto mode with the default loadouts, their own supplies and the switches above, 720 seeded rooms a role, bots in the
-other two:
+2:55.2 is the least to settle for and 2:52.8 the target; the victory screen gives the boss spawn against both. Auto mode with the
+default loadouts, their own supplies and the switches above, bots in the other two roles, 6000 seeded rooms for the melee and 2400
+for each of the others:
 
-| Role | Boss at 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
-| --- | --- | --- | --- |
-| Melee (void) | 88% | 97% | 5.3% |
-| Ranger | 90% | 97% | 6.5% |
-| Mage | 90% | 97% | 5.4% |
+| Role | Boss at 2:52.8 or better | 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
+| --- | --- | --- | --- | --- |
+| Melee (void) | 11.5% | 88.3% | 97% | 5.3% |
+| Ranger | 15.2% | 89.5% | 97.5% | 5.8% |
+| Mage | 11.5% | 87.6% | 97% | 5.0% |
 
-The mage died in 1 of its 720 rooms and the melee in 1. In the melee's 720, Dinh's special went on 26 S big in 613, 29 S in 334,
-25 W in 126, 12 S in 53, 13 E in 0 and 21-22 in 0. Melee in Torva made it in 86% of 360 rooms, before these conditions were written.
+The melee died in 3 of its 6000 rooms, the others in none. In 150 of the melee's rooms, Dinh's special went on 26 S big in 142, 29 S
+in 99, 12 S in 8, 13 E in 1. Melee in Torva made 2:55.2 in 86% of 360 rooms, before Dinh's conditions were written.
 
-What Dinh's special gives, in rooms with bots in all three roles (1620 a line, so about 2 points either way is luck):
+What the melee's own notes (waves 11, 19, 23, 25 and cleanup) changed, on the same rooms:
+
+| Player's role | 2:52.8 before | With them | 2:55.2 before | With them |
+| --- | --- | --- | --- | --- |
+| Melee | 7.0% | 11.5% | 88.2% | 88.3% |
+| Ranger | 11.4% | 15.2% | 91.5% | 89.5% |
+| Mage | 7.9% | 11.5% | 89.2% | 87.6% |
+
+The cleanup makes the difference in 2:52.8. Beside a melee bot that cleans up so, it also costs about 1 point of 2:55.2. The calls of
+the waves are within luck (1 to 2 points).
+
+What Dinh's special gives, in rooms with bots in all three roles (1620 a line, so about 2 points either way is luck), measured while
+25 W big was still one of the conditions:
 
 | Dinh's special | 2:52.8 | 2:55.2 |
 | --- | --- | --- |

@@ -277,7 +277,7 @@ export class NylocasEncounter implements Encounter {
     const player = ctx.world.getPlayer();
     this.recordMissedCalls(ctx);
     this.holdForSwap(player, ctx.tick);
-    const nylos = this.plannedNylos(ctx, ctx.tick + 1);
+    const nylos = this.plannedNylos(ctx, ctx.tick + 1, ctx.world.getPlayer()?.id);
     this.playerPlan =
       player && !this.options.botsPlayEveryRole ? this.planForPlayer(player, nylos, ctx) : { first: null, next: null };
     this.nowCall = describeHit(this.playerPlan.first, nylos);
@@ -495,15 +495,21 @@ export class NylocasEncounter implements Encounter {
     return byPlayer && nylo.state.playerLockTick !== null && launchTick > nylo.state.playerLockTick;
   }
 
-  /** The room as the planner reads it on `tick`. */
-  private plannedNylos(ctx: Pick<EncounterContext, 'world' | 'tick'>, tick: number): PlannedNylo[] {
+  /** The room as the planner reads it on `tick`, for `attackerId`. */
+  private plannedNylos(
+    ctx: Pick<EncounterContext, 'world' | 'tick'>,
+    tick: number,
+    attackerId: string | undefined,
+  ): PlannedNylo[] {
     const incoming = new Map<string, number>();
+    const own = new Map<string, number>();
     for (const hit of ctx.world.pendingHits) {
       const target = ctx.world.getNpc(hit.targetId);
       if (!target || !nyloDefinition.isActor(target)) continue;
       const byPlayer = ctx.world.getPlayer()?.id === hit.sourceId;
       if (this.isImmune(target, hit.style, hit.launchTick, byPlayer)) continue;
       incoming.set(target.id, (incoming.get(target.id) ?? 0) + hit.rolledDamage);
+      if (hit.sourceId === attackerId) own.set(target.id, (own.get(target.id) ?? 0) + hit.rolledDamage);
     }
     const pillarOf = ({ state }: NyloActor) => (state.pillar && this.support(state.pillar, ctx) ? state.pillar : null);
     const nylos = this.nylos(ctx)
@@ -520,6 +526,7 @@ export class NylocasEncounter implements Encounter {
           pillar: pillarOf(nylo),
           age: nyloAge(nylo, tick),
           hp: nylo.vitals.hp - (incoming.get(nylo.id) ?? 0),
+          seenHp: nylo.vitals.hp - (own.get(nylo.id) ?? 0),
           // Every Nylocas moves before the player does.
           position: positionIn(
             {
@@ -557,7 +564,7 @@ export class NylocasEncounter implements Encounter {
         ...bots.filter((other) => other !== bot).flatMap((other) => other.state.goal?.npcIds ?? []),
         ...(this.playerPlan.first?.npcIds ?? []),
       ]);
-      const nylos = this.plannedNylos(ctx, ctx.tick);
+      const nylos = this.plannedNylos(ctx, ctx.tick, bot.id);
       const { first } = planHits(
         {
           role: state.role,

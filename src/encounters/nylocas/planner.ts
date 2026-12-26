@@ -13,7 +13,7 @@ import {
 import { nyloStyleAtAge, stepToPillar } from '../../npcs/nylocas/nylo';
 import type { Coordinate } from '../../types/simulation';
 import { killChance, NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
-import { hitsBeside, isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
+import { isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
 import { isRoomFloor, NYLOCAS_ROOM } from './constants';
 import type { NylocasRole } from './controls';
 import { pillarFor } from './pillarPaths';
@@ -38,6 +38,8 @@ export interface PlannedNylo {
   readonly age: number;
   /** Hitpoints left once every hit on its way has landed. */
   readonly hp: number;
+  /** The same, but only for the attacker's own hits, which their XP drops tell them of. Absent, as `hp`. */
+  readonly seenHp?: number;
   readonly position: Coordinate;
   /** A dying big's split, still to drop (`comingSplit`). */
   readonly coming?: true;
@@ -100,6 +102,11 @@ const FILL_WORTH = {
   capped: { kill: 1.5, wait: 3, speed: 0.3, otherStyle: 4, big: 0, keep: 3 },
   open: { kill: 3, wait: 2, speed: 1, otherStyle: 1, big: 2.5, keep: 1 },
 } as const;
+/**
+ * The melee's cleanup, by each step of `FILL_ORDER` and each tile north: melees first, from south to north. By
+ * what is quickest to kill alone, 2:52.8 is made in 8% of rooms rather than 12%.
+ */
+const CLEANUP_COST = { otherStyle: 2.5, north: 0.1 } as const;
 const RUN_TILES = 2;
 /** The age at which one has left its lane: standing at the gate is over. */
 const IN_ROOM_AGE = 8;
@@ -252,7 +259,12 @@ export function areaTargets<Nylo extends Pick<PlannedNylo, 'id' | 'position' | '
 }
 
 function matches(call: NylocasCall, nylo: Pick<PlannedNylo, 'wave' | 'lane' | 'size' | 'split'>): boolean {
-  return !nylo.split && nylo.wave === call.wave && nylo.lane === call.lane && nylo.size === call.size;
+  return (
+    nylo.split === (call.split ?? false) &&
+    nylo.wave === call.wave &&
+    nylo.lane === call.lane &&
+    nylo.size === call.size
+  );
 }
 
 /** The next wave, as it will be if it spawns in `inTicks`. */
@@ -346,7 +358,9 @@ export function planHits(agent: PlanAgent, room: PlanRoom): Plan {
 
 function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   const floor = floorSteps(agent.tile);
-  const alive = room.nylos.filter((nylo) => nylo.hp > 0 && !agent.locked.has(nylo.id));
+  const isSeenThrough = (nylo: PlannedNylo) =>
+    (nylo.seenHp ?? nylo.hp) > 0 && NYLOCAS_CALLS[agent.role].some((call) => call.untilDead && matches(call, nylo));
+  const alive = room.nylos.filter((nylo) => (nylo.hp > 0 || isSeenThrough(nylo)) && !agent.locked.has(nylo.id));
   const hit = (nylo: PlannedNylo, weapon: WeaponKey, reach: Reach, call: NylocasCall | null): PlannedHit => {
     const { style } = NYLOCAS_WEAPONS[weapon];
     const isHurt = (other: PlannedNylo) => nyloStyleAtAge(other.styles, other.age + reach.inTicks) === style;
@@ -397,9 +411,6 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     if (call.under !== undefined && up.length >= call.under) continue;
     const { special } = call;
     if (special && (agent.specialEnergy < special.energy || !special.when({ ...room, up }))) continue;
-    const beside = call.beside;
-    const most =
-      beside === undefined ? call.hits : hitsBeside(alive.filter(({ split, wave }) => split && wave === beside).length);
     // The special goes in place of the call it stands before, on both of a pair.
     if (calls.some((one) => one.call?.special && matches(call, { ...one.call, split: false }))) continue;
     if (call.otherwise) {
@@ -410,7 +421,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     let best: PlannedHit | null = null;
     for (const nylo of alive) {
       if (!matches(call, nylo) || nylo.age >= CALL_OVER_AGE) continue;
-      if (most !== undefined && (agent.spent.get(nylo.id) ?? 0) >= most) continue;
+      if (call.hits !== undefined && (agent.spent.get(nylo.id) ?? 0) >= call.hits) continue;
       const earliest = Math.max(agent.cooldown, call.from - nylo.age);
       const takenIn = (reach: Reach) => {
         const ids = hit(nylo, call.weapon, reach, call).npcIds;
@@ -455,6 +466,11 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   );
   const pick = (from: readonly PlannedNylo[]): PlannedHit | null =>
     fillHits(from, agent.tile, agent.cooldown)[0]?.planned ?? null;
+  const orderCost = (nylo: PlannedNylo, preference: number): number => {
+    if (room.wave < LAST_WAVE) return preference * (room.wave < 20 ? FILL_WORTH.capped : FILL_WORTH.open).otherStyle;
+    if (agent.role !== 'melee') return 0;
+    return preference * CLEANUP_COST.otherStyle + (nylo.position[1] - NYLOCAS_ROOM.minY) * CLEANUP_COST.north;
+  };
   /** Every hit worth making from `tile` once `cooldown` is up, the best first. */
   const fillHits = (from: readonly PlannedNylo[], tile: Coordinate, cooldown: number) => {
     const hits: { planned: PlannedHit; score: number }[] = [];
@@ -479,7 +495,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
             kills * worth.kill -
             (reach.inTicks - cooldown) * worth.wait -
             NYLOCAS_WEAPONS[weapon].speed * worth.speed -
-            (room.wave === LAST_WAVE ? 0 : preference * worth.otherStyle) -
+            orderCost(nylo, preference) -
             nylo.age * 0.05 +
             (nylo.size === 2 ? worth.big : 0) +
             (nylo.id === agent.keep ? worth.keep : 0);

@@ -66,7 +66,12 @@ const plan = (
 
 describe("the method's calls", () => {
   it.each(NYLOCAS_ROLES)('%s: each names a Nylocas that spawns, in a weapon of a style it has', (role) => {
-    for (const { wave, lane, size, weapon } of NYLOCAS_CALLS[role]) {
+    for (const { wave, lane, size, split, weapon } of NYLOCAS_CALLS[role]) {
+      // Splits go by the wave after their big's, and are of any style.
+      if (split) {
+        expect(NYLOCAS_WAVES[wave - 2].some((spawn) => spawn.lane === lane && spawn.size === 2)).toBe(true);
+        continue;
+      }
       const found = NYLOCAS_WAVES[wave - 1].filter((spawn) => spawn.lane === lane && spawn.size === size);
       const text = `${wave} ${lane} ${size === 2 ? 'big' : 'small'} ${weapon}`;
       expect(found.length, text).toBeGreaterThan(0);
@@ -190,15 +195,85 @@ describe('the plan', () => {
     expect(plan([big(14, 'range', 12)], 'range').first?.inTicks).toBe(3);
   });
 
-  it("hits 11 W big as often as Menace's count of wave 10 splits allows", () => {
-    const big = nylo('big', ['mage'], { wave: 11, lane: 'west', size: 2, split: false, hp: 9, position: [27, 24] });
-    const splits = (count: number) =>
-      Array.from({ length: count }, (_, at) => nylo(`s${at}`, ['melee'], { wave: 10, position: [30, 22 + at] }));
-    const target = (count: number, spent: number) =>
-      plan([big, ...splits(count)], 'melee', { spent: new Map([['big', spent]]) }).first?.targetId === 'big';
-    expect([0, 1].map((spent) => target(4, spent))).toEqual([true, false]);
-    expect([1, 2].map((spent) => target(3, spent))).toEqual([true, false]);
-    expect(target(2, 5)).toBe(true);
+  it('stays on 11 W big until it is seen to die, however full the room and whatever a teammate has in the air', () => {
+    const big = nylo('big', ['mage'], { wave: 11, lane: 'west', size: 2, split: false, position: [27, 24] });
+    const splits = Array.from({ length: 4 }, (_, at) =>
+      nylo(`s${at}`, ['melee'], { wave: 10, position: [30, 22 + at] }),
+    );
+    const target = (hp: number, seenHp: number) =>
+      plan([{ ...big, hp, seenHp }, ...splits], 'melee', { spent: new Map([['big', 2]]) }).first?.targetId;
+    expect(target(9, 9)).toBe('big');
+    expect(target(-12, 9)).toBe('big');
+    // Its own hit kills: the XP drop says so.
+    expect(target(-12, -3)).not.toBe('big');
+  });
+
+  it('blowpipes an 18 big while 19 W is out of its mage style, and is back on it in time', () => {
+    const nineteen = (age: number) =>
+      nylo('19', ['mage', 'melee', 'mage'], {
+        wave: 19,
+        lane: 'west',
+        size: 2,
+        split: false,
+        hp: 16,
+        age,
+        position: [17 + age, 24],
+      });
+    const eighteen = (age: number) =>
+      nylo('18', ['range', 'mage', 'range'], {
+        wave: 18,
+        lane: 'south',
+        size: 2,
+        split: false,
+        hp: 16,
+        age,
+        position: [28, 19],
+      });
+    const at = (age: number) => plan([nineteen(age), eighteen(age + 8)], 'melee', { wave: 19, tile: [27, 23] });
+    expect(at(5)).toMatchObject({
+      first: { targetId: '18', weapon: 'pipe', inTicks: 0 },
+      next: { targetId: '19', weapon: 'ayak', inTicks: 2 },
+    });
+    expect(at(7).first).toMatchObject({ targetId: '19', weapon: 'ayak', inTicks: 0 });
+    // Any sooner and its splits are up at the wave 20 check.
+    expect(plan([eighteen(11)], 'melee', { wave: 19, tile: [27, 23] }).first).toMatchObject({
+      weapon: 'pipe',
+      inTicks: 2,
+    });
+  });
+
+  it.each([
+    'melee',
+    'mage',
+    'range',
+  ] as const)('hits a %s split in the east on wave 23, and then helps with 23 E big', (style) => {
+    const split = nylo('split', [style], { wave: 23, lane: 'east', age: 3, position: [36, 24] });
+    const big = nylo('big', ['mage', 'range', 'melee'], {
+      wave: 23,
+      lane: 'east',
+      size: 2,
+      split: false,
+      hp: 16,
+      age: 1,
+      position: [44, 24],
+    });
+    const up = [big, split];
+    expect(plan(up, 'melee', { wave: 23, tile: [35, 24] }).first?.targetId).toBe('split');
+    expect(plan([big], 'melee', { wave: 23, tile: [36, 24] }).first).toMatchObject({ targetId: 'big', weapon: 'ayak' });
+  });
+
+  it('cleans up melees first, from south to north, and the others where no melee is near', () => {
+    const north = nylo('north', ['mage'], { position: [32, 28] });
+    const south = nylo('south', ['melee'], { position: [32, 20] });
+    const middle = nylo('middle', ['melee'], { position: [32, 27] });
+    const cleanup = { wave: 31, tile: [32, 24] as Coordinate, cooldown: 1 };
+    expect(plan([north, middle, south], 'melee', cleanup).first?.targetId).toBe('south');
+    expect(plan([north, middle], 'melee', cleanup).first?.targetId).toBe('middle');
+    expect(plan([north], 'melee', cleanup).first?.targetId).toBe('north');
+    // The mage's order is its own: of two as good, it has no reason to go south.
+    const low = nylo('low', ['mage'], { position: [32, 20] });
+    expect(plan([north, low], 'mage', cleanup).first?.targetId).toBe('north');
+    expect(plan([north, low], 'melee', cleanup).first?.targetId).toBe('low');
   });
 
   it("puts Dinh's special on 26 S big where it takes in four melees, and the scythe there otherwise", () => {
@@ -279,18 +354,9 @@ describe('the plan', () => {
       expect(hitIn([...doubles, ...old(4), leftBig], 21, { cooldown: 1 })?.weapon).toBe('bulwark');
     });
 
-    it("goes on 25 W big if a melee big before it did not die, which 24 W's own scythe does not count as", () => {
-      const nylos = [bigOf(25, 'west', [29, 24]), ...some(3, 'melee')];
-      const left = (wave: number, lane: NylocasLane) => bigOf(wave, lane, [34, 28], 20);
-      expect(hitIn([...nylos, left(22, 'east')], 25)).toMatchObject({ targetId: '25', weapon: 'bulwark' });
-      expect(hitIn([...nylos, left(24, 'west')], 25)?.weapon).not.toBe('bulwark');
-      expect(hitIn(nylos, 25)?.weapon).not.toBe('bulwark');
-      // Nor does being late to 25 W itself make the room a bad one.
-      expect(hitIn([{ ...nylos[0], age: 14 }, ...nylos.slice(1)], 25)?.weapon).not.toBe('bulwark');
-      // One whose scythe is still due has not lived: the panel would call a good room bad.
-      const due = bigOf(24, 'east', [34, 28], 11);
-      const { first, next } = plan([...nylos, due], 'melee', { wave: 25, specialEnergy: 100, tile: [30, 23] });
-      expect([first?.weapon, next?.weapon]).not.toContain('bulwark');
+    it('is never for 25 W big, bad as the room may be: the 21s are about to expire', () => {
+      const nylos = [bigOf(25, 'west', [29, 24]), ...some(3, 'melee'), bigOf(22, 'east', [34, 28], 20)];
+      expect(hitIn(nylos, 25)).toMatchObject({ targetId: '25', weapon: 'scythe' });
     });
 
     it('waits for 26 S big to be 10 ticks old, so the 25 splits fill the time', () => {
