@@ -106,7 +106,17 @@ export interface EngineRunBootstrap {
 // Version 35: the Keris partisan of the sun (27291) attacks with Partisan styles and has Tumeken's Light,
 // refused outside the Tombs of Amascut; an imported setup could already carry it, which attacked as if
 // unarmed before. Version 34 plays back only.
-export const ENGINE_RUN_BOOTSTRAP_VERSION = 35;
+// Version 36: Tumeken's shadow (27275) multiplies the worn magic bonuses for its built-in spell only, not
+// for a spell cast with it in hand. Version 35 plays back only.
+// Version 37: Infinite Run Energy (`infiniteStamina`) keeps run energy full in every fight; before, it only
+// skipped an encounter's own drains, so running still emptied it. With it off, nothing changed. Version 36
+// plays back only.
+// Version 38: opal, pearl, sapphire, emerald, dragonstone and onyx bolts (e) have their effects, the onyx
+// ascension bolts included, each rolling its chance off the combat stream; before, only ruby and diamond
+// bolts had one. Version 37 plays back only.
+// Version 39: Echo boots (28945) recoil 1 onto an NPC beside the player that damages them; an imported
+// setup could already carry them, which reflected nothing before. Version 38 plays back only.
+export const ENGINE_RUN_BOOTSTRAP_VERSION = 39;
 
 export interface EngineRunConfig {
   completionOwnership: EncounterCompletionOwnership;

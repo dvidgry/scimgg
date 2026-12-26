@@ -26,6 +26,8 @@ const WITHOUT_MONSTER_DATA: Readonly<Record<number, string>> = {
   8377: 'Verzik collapsing pillar, scenery',
   8378: 'Verzik pillar rubble, scenery',
   8380: 'Verzik throne, scenery',
+  8339: 'Xarpus while he feeds, untargetable',
+  8341: 'Xarpus death form, untargetable',
   8386: 'Verzik tornado, an untargetable hazard',
   10878: 'Lesser ghost thrall (the cache leaves ids 10878-10886 unnamed; thralls are not targetable monsters)',
   10879: 'Superior ghost thrall',
@@ -38,6 +40,7 @@ const WITHOUT_MONSTER_DATA: Readonly<Record<number, string>> = {
   10886: 'Greater zombie thrall',
   11708: 'Orb of Darkness encounter hazard',
   11765: "remains of Tumeken's Warden, untargetable",
+  11756: "Tumeken's Warden standing, drawn as his lobby statue and setup portrait, never fought",
   11767: 'phantom behind the Wardens, untargetable',
   11768: 'phantom behind the Wardens, enraged form, untargetable',
   11774: "Zebak's Phantom, an untargetable attacker with fixed hits",
@@ -78,6 +81,7 @@ const WITHOUT_MONSTER_DATA: Readonly<Record<number, string>> = {
  * values (Verzik's solo HP).
  */
 const AWAITING_MONSTER_DATA_SYNC: Readonly<Record<number, string>> = {
+  8340: 'Xarpus, Normal Mode (XARPUS_STATS in encounters/xarpus/constants.ts)',
   8342: 'Nylocas Ischyros (FORMULA_STATS in npcs/nylocas/nylo.ts)',
   8343: 'Nylocas Toxobolos (FORMULA_STATS in npcs/nylocas/nylo.ts)',
   8344: 'Nylocas Hagios (FORMULA_STATS in npcs/nylocas/nylo.ts)',

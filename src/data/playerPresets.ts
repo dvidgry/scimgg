@@ -2572,15 +2572,17 @@ EQUIPMENT_PRESETS.verzik = {
   // Theatre of Blood Strategies, "Recommended equipment for Melee" and "Verzik Vitur - phase 2".
   // https://oldschool.runescape.wiki/w/Theatre_of_Blood/Strategies#Equipment
   // Phase 2–3 only: the poisoned dagger handles Athanatos.
-  // The worn Oathplate pieces use the Radiant recolor.
+  // The Melee table (oldid=15434605) lists Amulet of rancour first, and notes that a Torva helm with
+  // Oathplate chest and legs is the most accurate best-in-slot set that keeps the Scythe's max hit of 50.
+  // The helm is the Sanguine recolor; the chest and legs are the Radiant one.
   // Pack raid supplies for one attempt, with supported Anglerfish in place of the supply chest's
   // Sharks and a Book of the Dead for thralls.
   max_scythe: {
     name: 'Max (Scythe)',
     equipment: {
-      head: 30777, // Radiant oathplate helm
+      head: 28254, // Sanguine torva full helm
       cape: 24224, // Infernal cape (l)
-      amulet: 24780, // Amulet of blood fury
+      amulet: 29801, // Amulet of rancour
       weapon: 22325, // Scythe of Vitur
       body: 30779, // Radiant oathplate chest
       legs: 30781, // Radiant oathplate legs
@@ -3227,6 +3229,41 @@ EQUIPMENT_PRESETS.nylocas = {
       },
       selectedSpell: null,
       spellbook: 'lunar',
+    },
+  },
+  naked: NO_EQUIPMENT_FALLBACK,
+};
+
+EQUIPMENT_PRESETS.xarpus = {
+  // Theatre of Blood Strategies, "Recommended equipment for Melee" and "Xarpus":
+  // https://oldschool.runescape.wiki/w/Theatre_of_Blood/Strategies?oldid=15434605
+  // The Verzik set's worn gear. The blowpipe is for ranging the poison phase from the walls.
+  max_scythe: {
+    name: 'Max (Scythe)',
+    equipment: { ...EQUIPMENT_PRESETS.verzik.max_scythe.equipment },
+    // The Defence specials zig-zag down column 1 (maul, godsword), then the claws; the blowpipe is
+    // the off-weapon in column 4. Brews fill columns 1-2 and restores 3-4, the utilities bottom-right.
+    inventory: parseInventoryFromSetup([
+      { id: 21003 }, // Elder maul
+      { id: 13652 }, // Dragon claws
+      { id: 23685 }, // Divine super combat potion(4)
+      { id: 12926 }, // Toxic blowpipe
+      { id: 11804 }, // Bandos godsword
+      { id: 12625 }, // Stamina potion(4)
+      { id: 3024 }, // Super restore(4)
+      { id: 3024 }, // Super restore(4)
+      ...Array.from({ length: 3 }, () => [{ id: 6685 }, { id: 6685 }, { id: 3024 }, { id: 3024 }]).flat(),
+      ...Array.from({ length: 6 }, () => ({ id: 13441 })), // Anglerfish
+      { id: 25818 }, // Book of the Dead
+      { id: 27281 }, // Divine rune pouch
+    ]),
+    supplies: {
+      equippedAmmo: { id: 22947 }, // Rada's blessing 4
+      quiverAmmo: null,
+      runePouch: ARCEUUS_DIVINE_RUNE_POUCH,
+      blowpipe: { id: 11230 }, // Dragon dart
+      selectedSpell: null,
+      spellbook: 'arceuus',
     },
   },
   naked: NO_EQUIPMENT_FALLBACK,

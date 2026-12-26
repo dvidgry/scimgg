@@ -49,12 +49,21 @@ const fixture = (variants: EncounterVariant[]): BossCard => ({
 describe('lobbyStarts', () => {
   it.each([
     ['duke', 'phase', ['Opening', 'Vents', 'Bile', 'Orbs', 'Enrage'], 'Opening'],
-    ['leviathan', 'phase', ['Opening', 'Enrage'], 'Opening'],
+    ['leviathan', 'phase', ['Opening', 'Tornado', 'Enrage'], 'Opening'],
     ['vardorvis', 'phase', ['Full', 'Heads', 'Pairs', 'Enrage'], 'Full'],
     ['great_olm', 'phase', ['P1', 'P2', 'P3', 'Head'], 'P1'],
     ['verzik', 'phase', ['P2', 'P3', 'Webs', 'Enrage'], 'P2'],
+    ['xarpus', 'phase', ['Base', 'Enrage'], 'Base'],
     ['inferno', 'wave', waves(69), 'Wave 69'],
     ['sol_heredit', 'wave', waves(12), 'Wave 12'],
+    // As the encounter words them: its control only numbers them.
+    [
+      'wardens',
+      'phase',
+      ['Last row', ...[2, 3, 4, 5, 6, 7, 8].map((rows) => `${rows} rows left`), 'Enrage'],
+      'Last row',
+    ],
+    ['doom', 'phase', ['Opening', 'Shield', 'Burrow', 'Shockwaves'], 'Opening'],
     ['zulrah', 'rotation', ['Random', 'Rotation 1', 'Rotation 2', 'Rotation 3', 'Rotation 4'], 'Random'],
     ['bandos', 'single', ['Fight'], 'Fight'],
     [
@@ -78,13 +87,23 @@ describe('lobbyStarts', () => {
     expect(starts.choices).toContain(starts.current);
   });
 
+  // Zulrah alone has two settings that could be its quick start, which carries one: the rotation a run follows from its
+  // first phase, by which players know the fight. Its starting phase is chosen in Configure.
+  const CHOSEN_OVER_START: Readonly<Record<string, { type: string; key: string }>> = {
+    zulrah: { type: 'rotation', key: 'zulrahRotation' },
+  };
+
   it('offers every listed fight that has a start setting, with one label and one setting per choice', () => {
     for (const card of cards) {
       const { type, choices } = lobbyStarts(card);
-      const chooses = encounterControlsForKind(card.kind)?.mechanicsToggles.some(
+      const chosen = CHOSEN_OVER_START[card.kind];
+      const start = encounterControlsForKind(card.kind)?.mechanicsToggles.find(
         ({ label, choices: options }) => options && /^start\b/i.test(label),
       );
-      if (chooses) expect(['phase', 'wave'], card.kind).toContain(type);
+      if (chosen) expect(type, card.kind).toBe(chosen.type);
+      else if (start) expect(['phase', 'wave'], card.kind).toContain(type);
+      const key = chosen?.key ?? start?.key;
+      if (key) for (const { mechanics } of choices) expect(Object.keys(mechanics ?? {}), card.kind).toEqual([key]);
       expect(new Set(choices.map(({ label }) => label)).size, card.kind).toBe(choices.length);
       for (const { mechanics } of choices) expect(Object.keys(mechanics ?? {}).length).toBeLessThanOrEqual(1);
     }
@@ -98,9 +117,14 @@ describe('lobbyStarts', () => {
     ['great_olm', { olmStartPhase: 'head', olmSide: 'west' }, 'Head'],
     ['great_olm', { olmStartPhase: '7' }, 'P1'],
     ['duke', { dukeStartPhase: 'nothing' }, 'Opening'],
+    ['doom', { doomStartPhase: 'burrow', doomStartingAcid: 'deep' }, 'Burrow'],
+    ['doom', { doomStartPhase: 'enrage' }, 'Opening'],
     ['inferno', { infernoStartWave: '63' }, 'Wave 63'],
     ['inferno', { infernoStartWave: '70' }, 'Wave 69'],
     ['sol_heredit', { colosseumStartWave: '4' }, 'Wave 4'],
+    ['wardens', { wardensStart: '3' }, '3 rows left'],
+    ['wardens', { wardensStart: 'enrage', wardensRaidLevel: '500' }, 'Enrage'],
+    ['wardens', { wardensStart: '9' }, 'Last row'],
     ['zulrah', { zulrahRotation: '3' }, 'Rotation 3'],
     ['zulrah', { zulrahRotation: '5' }, 'Random'],
     ['vardorvis', { vardorvisStartPhase: 'pairs' }, 'Pairs'],
@@ -267,10 +291,13 @@ describe('searchLobbyStarts', () => {
     ['olm head', ['great_olm: Head']],
     ['head phase', ['great_olm: Head']],
     ['heads', ['vardorvis: Heads', 'great_olm: Head']],
-    ['phase 2', ['great_olm: P2', 'verzik: P2']],
+    ['phase 2', ['great_olm: P2', 'verzik: P2', 'xarpus: Base']],
     ['olm 3', ['great_olm: P3']],
     ['awakened enrage', ['duke: Enrage', 'leviathan: Enrage', 'vardorvis: Enrage']],
     ['zulrah rotation 2', ['zulrah: Rotation 2']],
+    ['shockwaves', ['doom: Shockwaves']],
+    ['doom burrow', ['doom: Burrow']],
+    ['mokhaiotl shield', ['doom: Shield']],
     ['forfeit breath', ['yama_p3: Forfeit Breath']],
     ['contract of forfeit breath', ['yama_p3: Forfeit Breath']],
     ['no contract', ['yama_p3: No Contract']],
@@ -351,8 +378,12 @@ describe('searchLobbyStarts', () => {
     ['rotation', ['zulrah']],
     // Described by a contract, not its name.
     ['purifying sigil top', ['yama_p3']],
-    ['raids', ['great_olm', 'verzik']],
+    ['raids', ['great_olm', 'verzik', 'wardens', 'xarpus']],
     ['graardor', ['bandos']],
+    ["tumeken's warden", ['wardens']],
+    ['wardens', ['wardens']],
+    ['doom of mokhaiotl', ['doom']],
+    ['doom', ['doom']],
   ])('finds the fight alone for "%s"', (query, expected) => {
     expect(find(query)).toEqual(expected);
   });
@@ -377,8 +408,8 @@ describe('searchLobbyStarts', () => {
 
   it('puts names before starts, and starts before descriptions', () => {
     expect(find('sol')[0]).toBe('sol_heredit: Wave 12');
-    expect(find('blood')).toEqual(['verzik', 'yama_p3: Bloodied Blows']);
-    expect(find('full')).toEqual(['vardorvis: Full', 'duke', 'leviathan', 'doom']);
+    expect(find('blood')).toEqual(['verzik', 'xarpus', 'yama_p3: Bloodied Blows']);
+    expect(find('full')).toEqual(['vardorvis: Full', 'duke', 'leviathan']);
     // One letter could still become any start.
     expect(find('v')).toEqual(['vardorvis', 'verzik', 'doom', 'yama_p3', 'duke']);
   });
@@ -390,7 +421,7 @@ describe('searchLobbyStarts', () => {
     expect(find('mag')).toEqual(['inferno: Wave 35', 'zulrah']);
     expect(find('olm sol')).toEqual(['great_olm']);
     // Whole words of a description still answer, beside a name or alone.
-    expect(find('solo')).toEqual(['great_olm', 'bandos']);
+    expect(find('solo')).toEqual(['great_olm', 'bandos', 'wardens']);
     expect(find('jad')).toEqual(['inferno: Wave 67', 'zulrah']);
   });
 

@@ -579,6 +579,7 @@ export interface PersistedSettings {
   tzhaarHpTrackerEnabled: boolean;
   tzhaarHpTracker: TzhaarHpTrackerOptions;
   tobMistakesEnabled: boolean;
+  annoyanceMuteEnabled: boolean;
   /** Inferno Additions plugin: Tzhaar/Colo Additions' (plugin hub) pillar options for the Inferno. Presentation only. */
   infernoAdditionsEnabled: boolean;
   infernoAdditions: PillarAdditionsOptions;
@@ -768,12 +769,12 @@ export const DEFAULT_INFOBOX_POSITION: UIPosition | null = null;
 export const DEFAULT_ZUK_SET_TIMER_POSITION: UIPosition | null = null;
 /**
  * `null` = follow the Prayer Flick Helper overlay's own default slot, which the
- * component owns. Becomes a concrete UIPosition once the player Alt+drags it.
+ * component owns. Becomes a concrete UIPosition once the player drags it.
  */
 export const DEFAULT_PRAYER_FLICK_POSITION: UIPosition | null = null;
 /**
  * `null` = follow the Detailed DPS overlay's own default slot, which the
- * component owns. Becomes a concrete UIPosition once the player Alt+drags it.
+ * component owns. Becomes a concrete UIPosition once the player drags it.
  */
 export const DEFAULT_DETAILED_DPS_POSITION: UIPosition | null = null;
 export const DEFAULT_UI_SCALE = 1.0;
@@ -913,6 +914,7 @@ export const PERSISTED_SETTINGS_DEFAULTS: PersistedSettings = {
   tzhaarHpTrackerEnabled: false,
   tzhaarHpTracker: DEFAULT_TZHAAR_HP_TRACKER_OPTIONS,
   tobMistakesEnabled: true,
+  annoyanceMuteEnabled: true,
   infernoAdditionsEnabled: false,
   infernoAdditions: DEFAULT_PILLAR_ADDITIONS_OPTIONS,
   colosseumAdditionsEnabled: false,
@@ -1463,6 +1465,7 @@ const PersistedSettingsShape = {
   tzhaarHpTrackerEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.tzhaarHpTrackerEnabled),
   tzhaarHpTracker: z.unknown().transform(parseTzhaarHpTrackerOptions),
   tobMistakesEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.tobMistakesEnabled),
+  annoyanceMuteEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.annoyanceMuteEnabled),
   infernoAdditionsEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.infernoAdditionsEnabled),
   infernoAdditions: z.unknown().transform(parsePillarAdditionsOptions),
   colosseumAdditionsEnabled: z.boolean().catch(PERSISTED_SETTINGS_DEFAULTS.colosseumAdditionsEnabled),

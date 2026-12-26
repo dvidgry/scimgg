@@ -1954,6 +1954,64 @@ describe('useReplay core playback', () => {
       expect(result.current.replayMode).toBe(true);
     });
 
+    const wardenPathLevels = ['wardensZebakPathLevel', 'wardensBabaPathLevel'];
+    const wardenSwitches = ['wardensZebakAttacks', 'wardensBabaAttacks', 'wardensLightning', 'wardensFallingFloor'];
+    it.each([
+      { encounterVersion: 1, before: 'his practice switches', missing: [...wardenSwitches, ...wardenPathLevels] },
+      { encounterVersion: 2, before: 'his path levels', missing: wardenPathLevels },
+    ])('plays back a Warden recording from before $before, and refuses to take it over', async ({
+      encounterVersion,
+      missing,
+    }) => {
+      const { result, engine, engineRef, onTakeOver } = recordRealRun({
+        ticks: 12,
+        encounter: { kind: 'wardens' },
+        recordedMechanics: { infiniteHealth: true, wardensStart: 'enrage' },
+      });
+      const data = result.current.exportReplayData();
+      const withoutMissing = <T extends Partial<MechanicsConfig>>(config: T) =>
+        Object.fromEntries(Object.entries(config).filter(([key]) => !missing.includes(key))) as T;
+      const { bootstrap } = data.runConfig!;
+      expect(bootstrap?.encounterVersion).toBe(3);
+      act(() =>
+        result.current.loadExternalReplay({
+          ...data,
+          runConfig: {
+            ...data.runConfig!,
+            bootstrap: {
+              ...bootstrap!,
+              encounterVersion,
+              mechanicsConfig: withoutMissing(bootstrap!.mechanicsConfig),
+            },
+          },
+          frames: data.frames.map((frame) => {
+            const { encounter } = frame.state;
+            if (encounter.kind !== 'wardens') throw new Error('expected a Wardens snapshot');
+            const { zebakPathLevel: _zebak, babaPathLevel: _baba, ...state } = encounter.state;
+            return {
+              ...frame,
+              state: {
+                ...frame.state,
+                mechanicsConfig: withoutMissing(frame.state.mechanicsConfig),
+                encounter: { ...encounter, state },
+              },
+            };
+          }),
+        }),
+      );
+      act(() => result.current.controlProps.onSeek(8));
+      expect(result.current.replayMode).toBe(true);
+      expect(result.current.displayState).toMatchObject({ currentTick: 8, encounter: { kind: 'wardens' } });
+
+      await act(async () => await result.current.controlProps.onTakeOver());
+
+      expect(onTakeOver).not.toHaveBeenCalled();
+      expect(engineRef.current).toBe(engine);
+      expect(result.current.replayMode).toBe(true);
+      act(() => result.current.controlProps.onSeek(10));
+      expect(result.current.displayState.currentTick).toBe(10);
+    });
+
     it('stays in replay when reconstruction throws unexpectedly', async () => {
       const { result, onTakeOver } = recordRealRun({ ticks: 1 });
       const error = new Error('Unexpected reconstruction failure');

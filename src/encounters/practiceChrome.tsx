@@ -50,8 +50,10 @@ import {
   infernoWaveInfobox,
 } from './inferno/practiceChrome';
 import { infernoWaveChapters } from './inferno/replayChapters';
-import { VERZIK_START_KEY } from './verzik/VerzikEncounter';
+import { VERZIK_START_KEY, VERZIK_WEBS_HP_KEY } from './verzik/VerzikEncounter';
 import { VerzikSetup, verzikSetupSummary } from './verzik/VerzikSetup';
+import { XARPUS_START_KEY } from './xarpus/controls';
+import { XarpusSetup, xarpusSetupSummary } from './xarpus/XarpusSetup';
 
 /**
  * The run a setup control can act on, where one is live.
@@ -209,11 +211,18 @@ const SETUP_CONTROLS: Readonly<Record<string, EncounterSetupControls>> = {
     },
   },
   verzik: {
-    keys: [VERZIK_START_KEY],
+    keys: [VERZIK_START_KEY, VERZIK_WEBS_HP_KEY],
     railSection: 'Fight setup',
     practiceSection: 'Jump to phase',
     summary: verzikSetupSummary,
     render: (props) => <VerzikSetup {...props} />,
+  },
+  xarpus: {
+    keys: [XARPUS_START_KEY],
+    railSection: 'Fight setup',
+    practiceSection: 'Jump to phase',
+    summary: xarpusSetupSummary,
+    render: (props) => <XarpusSetup {...props} />,
   },
 };
 
@@ -273,7 +282,7 @@ export function ownedModifierSelection(presentation: EncounterModifierPresentati
  */
 export function encounterSetupStage(snapshot: EncounterSnapshot): number | null {
   if (isSolHereditSnapshot(snapshot)) return colosseumRunState(snapshot.state).wave;
-  if (snapshot.kind === 'verzik') return snapshot.state.stage ?? null;
+  if (snapshot.kind === 'verzik' || snapshot.kind === 'xarpus') return snapshot.state.stage ?? null;
   return infernoCurrentWave(snapshot);
 }
 

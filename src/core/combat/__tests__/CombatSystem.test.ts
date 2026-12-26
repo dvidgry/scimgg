@@ -3731,6 +3731,19 @@ describe('max-hit splats', () => {
     expect(splatsOf({ rolledDamage: 0, maxDamage: 0 })).toEqual([[1, false]]);
   });
 
+  // An opal or pearl bolt's bonus on a shot that missed. Any other miss deals 0, whatever it rolled.
+  it('deals a miss its damage only when the attack says so, scaled and with no minimum', () => {
+    const miss = { rolledDamage: 9, accuracySucceeded: false };
+    expect(splatsOf(miss)).toEqual([[0, false]]);
+    expect(splatsOf({ ...miss, dealsDamageOnMiss: true })).toEqual([[9, false]]);
+    expect(splatsOf({ ...miss, dealsDamageOnMiss: true }, { bridge: { outgoingDamageMultiplier: 0.5 } })).toEqual([
+      [4, false],
+    ]);
+    expect(splatsOf({ ...miss, dealsDamageOnMiss: true }, { bridge: { outgoingDamageMultiplier: 0.1 } })).toEqual([
+      [0, false],
+    ]);
+  });
+
   it('carries the maximum on a queued hit to its impact', () => {
     const world = makeWorldState(10);
     const player = world.getPlayer();
@@ -3997,6 +4010,102 @@ describe('recoil', () => {
       damage: 3,
       accurate: true,
       launchTick: 10,
+    });
+  });
+
+  describe('from Echo boots', () => {
+    const ECHO_BOOTS = 28945;
+
+    function bootsFixture(
+      npcPosition: [number, number],
+      { ring = null, size = 1 }: { ring?: number | null; size?: number } = {},
+    ) {
+      const setup = fixture(ring);
+      setup.player.equipment = { ...setup.player.equipment, boots: ECHO_BOOTS };
+      setup.player.position = [20, 20];
+      setup.npc.position = npcPosition;
+      setup.npc.size = size;
+      return setup;
+    }
+
+    // "the boots deal 1 recoil damage to any target that damages the player" (/w/Echo_boots).
+    it.each([1, 9, 38])('reflects 1 off a hit of %i, on the next tick', (damage) => {
+      const { world, npcHit, nextTick } = bootsFixture([21, 20]);
+      npcHit(damage);
+      expect(world.pendingHits).toEqual([
+        expect.objectContaining({ sourceId: 'player', rolledDamage: 1, impactTick: 11, recoil: true }),
+      ]);
+      expect(nextTick()).toEqual([expect.objectContaining({ amount: 1 })]);
+    });
+
+    it('recoils beside Vengeance and a recoil ring, which leave it as it is', () => {
+      const { world, player, npcHit } = bootsFixture([21, 20], { ring: RING_OF_RECOIL });
+      player.combatTimers = { ...player.combatTimers, lunar: updateLunar(undefined, { vengeance: true }) };
+      npcHit(23);
+      npcHit(23);
+      expect(world.pendingHits.map(({ rolledDamage }) => rolledDamage)).toEqual([17, 3, 1, 3, 1]);
+      expect(player.combatTimers.lunar?.vengeance).toBe(false);
+    });
+
+    it('reflects nothing off a 0', () => {
+      const { world, npcHit } = bootsFixture([21, 20]);
+      npcHit(0);
+      expect(world.pendingHits).toEqual([]);
+    });
+
+    // "limited to a 3x3 square centred on the player" (/w/Echo_boots).
+    it.each<[string, [number, number], number, number]>([
+      ['under the player', [20, 20], 1, 1],
+      ['on a diagonal', [21, 21], 1, 1],
+      ['two tiles east', [22, 20], 1, 0],
+      ['a 5x5 whose near edge is adjacent', [15, 18], 5, 1],
+      ['a 5x5 whose near edge is two tiles away', [14, 18], 5, 0],
+    ])('reaches only the 3x3 square around the player: %s', (_name, position, size, hits) => {
+      const { world, npcHit } = bootsFixture(position, { size });
+      npcHit(24);
+      expect(world.pendingHits).toHaveLength(hits);
+    });
+
+    // Simulator policy: the square is checked where the player stands as the hit lands, not at its launch.
+    it.each<[string, [number, number], [number, number], number]>([
+      ['in at launch, out as it lands', [20, 20], [23, 20], 0],
+      ['out at launch, in as it lands', [23, 20], [20, 20], 1],
+    ])('checks the square as a projectile lands: %s', (_name, atLaunch, atImpact, hits) => {
+      const { world, player, npc, system, bridge } = bootsFixture([19, 20]);
+      player.position = atLaunch;
+      system.processAttackRequest(
+        world,
+        {
+          attacker: npc,
+          target: player,
+          attack: {
+            style: 'magic',
+            attackKind: 'magic_fire',
+            rolledDamage: 24,
+            accuracySucceeded: true,
+            impactDelayTicks: 2,
+          },
+        },
+        bridge,
+      );
+      player.position = atImpact;
+      world.tick += 2;
+      system.processPendingHitsForTarget(world, bridge, player);
+      expect(world.pendingHits.filter((pending) => pending.recoil === true)).toHaveLength(hits);
+    });
+
+    it('reflects beside a recoil ring as a separate hit', () => {
+      const { npc, npcHit, nextTick } = bootsFixture([21, 20], { ring: RING_OF_RECOIL });
+      npcHit(24);
+      expect(nextTick()).toEqual([expect.objectContaining({ amount: 3 }), expect.objectContaining({ amount: 1 })]);
+      expect(npc.vitals.hp).toBe(46);
+    });
+
+    it('reflects nothing onto an NPC immune to recoil', () => {
+      const { world, npc, npcHit } = bootsFixture([21, 20]);
+      Object.assign(npc, { immuneToRecoil: true });
+      npcHit(24);
+      expect(world.pendingHits).toEqual([]);
     });
   });
 });
