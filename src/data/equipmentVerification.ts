@@ -579,6 +579,14 @@ export const WEAPON_VERIFICATION_LIMITATIONS: Readonly<Record<number, Gaps>> = {
   // game (community encounter recordings). Accepted without the Frostweaver set effect, whose inputs
   // (Bind spells, Grasp binds) the simulator lacks, and with Jab and Swipe assumed.
   28988: ['Frostweaver set effect not simulated.', 'Jab and Swipe not observed; animations and sounds assumed.'],
+  // Dinh's bulwark: Pummel, its strength from defence and Shield Bash from the wiki (`shieldBash.ts`,
+  // `playerAttackRuntime.ts`), clips by RuneLite gameval name. No capture or recording has its attacks.
+  21015: [
+    ATTACKS_NOT_CAPTURED,
+    'Shield Bash graphic and sounds assumed.',
+    "Block's damage reduction and switch delay not simulated.",
+    'Shield Bash stat drain not simulated.',
+  ],
 };
 
 const SPECIAL_NOT_IMPLEMENTED = 'Special attack not implemented.';

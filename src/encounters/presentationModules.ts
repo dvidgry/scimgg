@@ -35,6 +35,7 @@ import { DOOM_NPC_ID } from '../npcs/doom/actors';
 import { DUKE_NPC_ID } from '../npcs/duke/duke';
 import { ZUK_NPC_ID, ZUK_SEQS } from '../npcs/inferno/constants';
 import { LEVIATHAN_NPC_ID } from '../npcs/leviathan/leviathan';
+import { NYLOCAS_VISUALS, nylocasNpcId } from '../npcs/nylocas/constants';
 import { OLM_HEAD_NPC_ID, OLM_LOC_FIGURE } from '../npcs/olm/constants';
 import { VARDORVIS_NPC_ID } from '../npcs/vardorvis/vardorvis';
 import { ZULRAH_RANGED_NPC_ID, ZULRAH_SEQS } from '../npcs/zulrah/constants';
@@ -50,6 +51,7 @@ import { createDoomSceneBuilder } from '../render/scene/doomSceneBuilder';
 import { createDukeSceneBuilder, DUKE_ASLEEP_MENU_TYPE } from '../render/scene/dukeSceneBuilder';
 import { createLeviathanSceneBuilder } from '../render/scene/leviathanSceneBuilder';
 import { createLobbySceneBuilder } from '../render/scene/lobbySceneBuilder';
+import { createNylocasSceneBuilder } from '../render/scene/nylocasSceneBuilder';
 import { createOlmSceneBuilder } from '../render/scene/olmSceneBuilder';
 import type { SceneBuilderFactory } from '../render/scene/sceneBuilderFactory';
 import { createSolHereditSceneBuilder } from '../render/scene/solHereditSceneBuilder';
@@ -61,7 +63,15 @@ import type { NpcType } from '../rs/config/npctype/NpcType';
 import { YAMA_NPC_ID } from '../rs/model/NpcModelLoader';
 import type { SceneNpcHighlight } from '../types/npcHighlight';
 import type { Coordinate, MechanicsConfig } from '../types/simulation';
-import { BANDOS_KIND, DOOM_KIND, DUKE_KIND, LEVIATHAN_KIND, VARDORVIS_KIND, WARDENS_KIND } from './catalog';
+import {
+  BANDOS_KIND,
+  DOOM_KIND,
+  DUKE_KIND,
+  LEVIATHAN_KIND,
+  NYLOCAS_KIND,
+  VARDORVIS_KIND,
+  WARDENS_KIND,
+} from './catalog';
 import { FIRST_COLOSSEUM_WAVE, LAST_COLOSSEUM_WAVE } from './colosseum/waves/waveTable';
 import { DOOM_SEQS } from './doom/constants';
 import { doomNpcHighlights } from './doom/trueTiles';
@@ -74,6 +84,7 @@ import { LEVIATHAN_START_PHASE_KEY } from './leviathan/controls';
 import { PATHFINDER_CORNERS } from './leviathan/pathfinder';
 import { LOBBY_BOSS_NPCS, LOBBY_CENTER, LOBBY_STATUE_SIZE } from './lobby/metadata';
 import { ENCOUNTER_CORE_MODULES, encounterKindsOf } from './modules';
+import { NylocasStatus } from './nylocas/NylocasStatus';
 import { COLOSSEUM_START_WAVE_KEY } from './solHeredit/controls';
 import { vardorvisNpcHighlights } from './vardorvis/axeTrueTiles';
 import { StrangleOverlay } from './vardorvis/StrangleOverlay';
@@ -161,6 +172,8 @@ export interface EncounterInterfaceOverlayProps {
    * The part of the view the client's chrome leaves clear, in the same pixels and view-local (`InterfaceClearArea`): the whole view on desktop, the gameframe less the native chrome in the Mobile layout. Decoration may cover the whole view; interactive content goes where `placeInterfaceContent` puts it in this area, so every part of it can be pressed. Null when the host gives none; centre on the view then.
    */
   readonly clearArea?: InterfaceClearArea | null;
+  /** Whether the encounter's guide plugin is on. */
+  readonly showGuide?: boolean;
   /** The cache loaders to draw interface models from, null until the cache has loaded (and always in the UI harness). */
   readonly models?: WidgetModelSource | null;
   /**
@@ -461,6 +474,29 @@ export const ENCOUNTER_PRESENTATION_MODULES: readonly EncounterPresentationModul
         idleSeqId: GRAARDOR_SEQS.idle,
         // Head and shoulders of the standing pose, turned a little off the camera.
         framing: { yaw: -25, pitch: -8, focusHeight: 0.8, span: 0.45 },
+      },
+    },
+  },
+  {
+    kind: NYLOCAS_KIND,
+    sceneBuilder: createNylocasSceneBuilder,
+    interfaceOverlay: NylocasStatus,
+    // The marks say what to hit; an outline on every other Nylocas would hide them.
+    noDefaultNpcHighlights: true,
+    // North up, as the method names the lanes, and far enough out to see down all three. Simulator policy.
+    defaultCamera: { yaw: 0, pitch: -60, zoom: 200 },
+    presentation: {
+      title: 'The Nylocas',
+      section: 'Raids',
+      tagline: 'Theatre of Blood · Nylocas waves',
+      setupContext: 'Trio · Waves 1–31',
+      entryName: 'Trio waves',
+      blurb: 'Play melee, range or mage while bots take the other two roles.',
+      wikiUrl: 'https://oldschool.runescape.wiki/w/Theatre_of_Blood/Strategies',
+      portrait: {
+        npcTypeId: nylocasNpcId('melee', 2, false),
+        idleSeqId: NYLOCAS_VISUALS.melee.idle,
+        framing: { yaw: -30, pitch: -12, focusHeight: 0.5, span: 1 },
       },
     },
   },

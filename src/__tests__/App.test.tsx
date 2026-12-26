@@ -19,6 +19,7 @@ import { EQUIPMENT_PRESETS } from '../data/playerPresets';
 import { getPresetsForEncounter } from '../data/tilePackPresets';
 import { doomDelveInputs } from '../encounters/doom/delveAutoplay';
 import { olmGuideInputs } from '../encounters/greatOlm/olmGuideAutoplay';
+import { nylocasGuideInputs } from '../encounters/nylocas/nylocasAutoplay';
 import type { DevHarnessSource } from '../harness/devHarnessTypes';
 import { PANEL_FILTER_STORAGE_KEY } from '../hooks/panelFilterState';
 import { TILE_MARKER_DEFAULTS, TILE_MARKER_STORAGE_KEY } from '../hooks/tileMarkerState';
@@ -1725,6 +1726,28 @@ describe('App Yama plugins', () => {
     fireEvent.click(row.getByRole('checkbox', { name: 'Auto mode' }));
     expect(playing()?.enabled).toBe(false);
   }, 30000);
+
+  it("plays the Nylocas Guide's inputs at the Nylocas once its auto mode is on", async () => {
+    localStorage.setItem('osrs-yama-settings', JSON.stringify({ nylocasGuideAuto: true }));
+    await enter('/nylocas');
+    const playing = guideAutoplay.mock.lastCall?.[0];
+    expect([arenaProps.current?.grid?.showNylocasGuide, playing?.enabled]).toEqual([true, true]);
+    expect(playing?.inputsFor).toBe(nylocasGuideInputs);
+  }, 30000);
+
+  it.each([
+    ['/nylocas', true, true],
+    ['/nylocas', false, false],
+    ['/olm', true, false],
+  ])(
+    'at %s with the Nylocas Stall Tracker on: %s, draws it: %s',
+    async (path, nylocasStallTrackerEnabled, drawn) => {
+      localStorage.setItem('osrs-yama-settings', JSON.stringify({ nylocasStallTrackerEnabled }));
+      await enter(path);
+      expect(arenaProps.current?.grid?.showNylocasStallTracker).toBe(drawn);
+    },
+    30000,
+  );
 
   it('guides and plays Glyphic Attenuation only with its option on', async () => {
     const guide = { yamaGodflyGuideEnabled: true, yamaGodflyGuideAuto: true };

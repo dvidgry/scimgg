@@ -294,6 +294,7 @@ interface RenderViewport3DProps {
   showDoomDelveGuide?: boolean;
   doomLearn?: DelveLearn | null;
   showOlmGuide?: boolean;
+  showNylocasGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** Where the interface covers the top of the scene, in the viewport's pixels. */
@@ -421,6 +422,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   showDoomDelveGuide = false,
   doomLearn = null,
   showOlmGuide = false,
+  showNylocasGuide = false,
   showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
   topChromeRects,
@@ -588,6 +590,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
   const showDoomDelveGuideRef = useRef(showDoomDelveGuide);
   const doomLearnRef = useRef(doomLearn);
   const showOlmGuideRef = useRef(showOlmGuide);
+  const showNylocasGuideRef = useRef(showNylocasGuide);
   const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
   const topChromeRectsRef = useRef(topChromeRects);
@@ -772,6 +775,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
     showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
     showDoomDelveGuideRef.current = showDoomDelveGuide;
     showOlmGuideRef.current = showOlmGuide;
+    showNylocasGuideRef.current = showNylocasGuide;
     doomLearnRef.current = doomLearn;
     showYamaGodflyGuideRef.current = showYamaGodflyGuide;
     showYamaMeleeCounterRef.current = showYamaMeleeCounter;
@@ -781,6 +785,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
     showDoomDelveGuide,
     doomLearn,
     showOlmGuide,
+    showNylocasGuide,
     showYamaGodflyGuide,
     showYamaMeleeCounter,
     topChromeRects,
@@ -2249,6 +2254,7 @@ export const RenderViewport3D: React.FC<RenderViewport3DProps> = ({
           showDoomDelveGuide: showDoomDelveGuideRef.current,
           doomLearn: doomLearnRef.current,
           showOlmGuide: showOlmGuideRef.current,
+          showNylocasGuide: showNylocasGuideRef.current,
           showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,
           topChromeRects: topChromeRectsRef.current,

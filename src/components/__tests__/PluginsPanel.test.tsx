@@ -236,6 +236,12 @@ const baseProps: React.ComponentProps<typeof PluginsPanel> = {
   onOlmGuideToggle: noop,
   olmGuideAuto: PERSISTED_SETTINGS_DEFAULTS.olmGuideAuto,
   onOlmGuideAutoToggle: noop,
+  nylocasGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.nylocasGuideEnabled,
+  onNylocasGuideToggle: noop,
+  nylocasGuideAuto: PERSISTED_SETTINGS_DEFAULTS.nylocasGuideAuto,
+  onNylocasGuideAutoToggle: noop,
+  nylocasStallTrackerEnabled: PERSISTED_SETTINGS_DEFAULTS.nylocasStallTrackerEnabled,
+  onNylocasStallTrackerToggle: noop,
   yamaGodflyGuideEnabled: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle: noop,
   yamaGodflyGuideAuto: PERSISTED_SETTINGS_DEFAULTS.yamaGodflyGuideAuto,
@@ -1774,6 +1780,37 @@ describe('PluginsPanel groups', () => {
     expect(screen.queryByRole('switch', { name: /^Yama/ })).toBeNull();
   });
 
+  it('shows the Nylocas Guide at the Nylocas, on by default without its auto mode', () => {
+    const toggles = { onNylocasGuideToggle: vi.fn(), onNylocasGuideAutoToggle: vi.fn() };
+    const view = render(<PluginsPanel {...baseProps} encounterKind="nylocas" {...toggles} />);
+    expect(outline(view.container).slice(0, 4)).toEqual([
+      '# The Nylocas',
+      'Nylocas Guide',
+      'Nylocas Stall Tracker',
+      '# General',
+    ]);
+    const toggle = screen.getByRole('switch', { name: 'Nylocas Guide' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    expect(toggles.onNylocasGuideToggle).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: /Nylocas Guide/ }));
+    const auto = screen.getByRole('checkbox', { name: 'Auto mode' });
+    expect(auto.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(auto);
+    expect(toggles.onNylocasGuideAutoToggle).toHaveBeenCalledOnce();
+  });
+
+  it('shows the Nylocas Stall Tracker at the Nylocas, on by default', () => {
+    const onNylocasStallTrackerToggle = vi.fn();
+    render(
+      <PluginsPanel {...baseProps} encounterKind="nylocas" onNylocasStallTrackerToggle={onNylocasStallTrackerToggle} />,
+    );
+    const toggle = screen.getByRole('switch', { name: 'Nylocas Stall Tracker' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    expect(onNylocasStallTrackerToggle).toHaveBeenCalledOnce();
+  });
+
   it('shows the Olm Guide at the Great Olm, off by default with its auto mode', () => {
     const toggles = { onOlmGuideToggle: vi.fn(), onOlmGuideAutoToggle: vi.fn() };
     const view = render(<PluginsPanel {...baseProps} encounterKind="great_olm" {...toggles} />);
@@ -2190,6 +2227,7 @@ describe('PluginsPanel settings-search anchors', () => {
     collect(render(<PluginsPanel {...baseProps} encounterKind="verzik" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="yama_p3" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="great_olm" />).container);
+    collect(render(<PluginsPanel {...baseProps} encounterKind="nylocas" />).container);
     return anchors;
   }
 

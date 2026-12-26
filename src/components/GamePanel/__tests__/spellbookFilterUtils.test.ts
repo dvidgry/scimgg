@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SpellCastContext } from '../../../core/combat/runeAvailability';
 import { getAutocastableSpells } from '../../../data/spellCatalog';
@@ -12,6 +13,7 @@ import {
   filterSpellGrid,
   isSpellSimulated,
   isSpellSlotEnabled,
+  LUNAR_GRID,
   SELECTABLE_SPELLBOOKS,
   SPELLBOOKS,
   STANDARD_GRID,
@@ -394,10 +396,9 @@ describe('STANDARD_GRID', () => {
     expect(getAutocastableSpells('standard').map((spell) => spell.name)).not.toContain(label);
   });
 
-  it('is a selectable book, unlike Lunar', () => {
+  it('is a selectable book', () => {
     expect(SPELLBOOKS.standard.grid).toBe(STANDARD_GRID);
     expect(SELECTABLE_SPELLBOOKS).toContain('standard');
-    expect(SELECTABLE_SPELLBOOKS).not.toContain('lunar');
   });
 });
 
@@ -526,5 +527,24 @@ describe('calculateSpellbookLayout', () => {
       expect(layout.gapX).toBeLessThanOrEqual(layout.slotSize);
       expect(layout.gapY).toBeLessThanOrEqual(layout.gapX);
     }
+  });
+});
+
+describe('LUNAR_GRID', () => {
+  it('is a selectable book with an icon for every spell', () => {
+    expect(SELECTABLE_SPELLBOOKS).toContain('lunar');
+    expect(SPELLBOOKS.lunar.grid).toBe(LUNAR_GRID);
+    const missing = LUNAR_GRID.filter(({ icon }) => !existsSync(`public${SPELLBOOKS.lunar.iconDir}/${icon}.png`));
+    expect(missing).toEqual([]);
+  });
+
+  it('runs in level order, with only the spells the engine casts lit', () => {
+    const levels = LUNAR_GRID.map(({ level }) => level);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    expect(LUNAR_GRID.filter((slot) => isSpellSlotEnabled(slot)).map(({ label }) => label)).toEqual([
+      'Vengeance Other',
+      'Vengeance',
+      'Spellbook Swap',
+    ]);
   });
 });

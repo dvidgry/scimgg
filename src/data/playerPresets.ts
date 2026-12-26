@@ -3000,6 +3000,238 @@ EQUIPMENT_PRESETS.doom = {
   naked: NO_EQUIPMENT_FALLBACK,
 };
 
+// Menace's Theatre of Blood trio sets: the "Melee Void", "Ranger", "Mage" and "mdps trio" columns of the picture in their #inventories
+// channel (24 November 2026), slot by slot, in what they load in wearing. The Sanguine scythe and "(or)" void are the plain items.
+// Where a column could not be copied:
+// - Zorya's tome cannot attack in the simulator, so the Eye of Ayak, which the calls name, has its slot.
+// - The melee columns' Obligator is the Sulphur blades, the swap the channel gives for learning, because the calls name them.
+// - The Ranger's Ascension crossbows and bolts are the blowpipe and Tonalztics, the swap the channel allows, because the
+//   calls name the blowpipe.
+// - The melee and Ranger columns' Sunfire runes are Lava runes: no other rune pictured is the Earth rune of their Vengeance.
+// - One slot of each is free (the Salve amulet (e), of no use here, or the mage's Guthix rest), or no two-handed weapon
+//   could go on over the worn weapon and off-hand.
+const NYLOCAS_SUPPLIES = {
+  equippedAmmo: { id: 33595 }, // Seeking dragon arrow (read as a dragon arrow; the picture does not tell the kinds apart)
+  quiverAmmo: { id: 21944 }, // Ruby dragon bolts (e), likewise read as red bolts
+  blowpipe: { id: 11230 }, // Dragon dart (assumed; not pictured)
+} as const satisfies Partial<CombatSupplies>;
+
+const NYLOCAS_VOID_RUNE_POUCH = {
+  kind: 'divine',
+  slots: [{ id: RUNE.law }, { id: COMBINATION_RUNE.aether }, { id: COMBINATION_RUNE.lava }, { id: RUNE.astral }],
+} as const satisfies CombatSupplies['runePouch'];
+
+EQUIPMENT_PRESETS.nylocas = {
+  melee: {
+    name: 'Menace Melee Void',
+    equipment: {
+      head: 11664, // Void ranger helm
+      cape: 28955, // Blessed Dizana's quiver
+      amulet: 33639, // Necklace of rupture
+      weapon: 26374, // Zaryte crossbow
+      body: 13072, // Elite void top
+      legs: 13073, // Elite void robe
+      shield: 25818, // Book of the Dead
+      hands: 8842, // Void knight gloves
+      boots: 31097, // Avernic treads (max)
+      ring: 28307, // Ultor ring
+    },
+    inventory: parseInventoryFromSetup([
+      { id: 22325 }, // Scythe of Vitur
+      { id: 28254 }, // Sanguine torva full helm
+      { id: 30753 }, // Oathplate chest
+      { id: 29801 }, // Amulet of rancour
+      { id: 22981 }, // Ferocious gloves
+      { id: 21295 }, // Infernal cape
+      { id: 30756 }, // Oathplate legs
+      { id: 21003 }, // Elder maul
+      { id: 23987 }, // Crystal halberd
+      { id: 28922 }, // Tonalztics of Ralos
+      { id: 12926 }, // Toxic blowpipe
+      { id: 13652 }, // Dragon claws
+      { id: 21015 }, // Dinh's bulwark
+      { id: 31113 }, // Eye of Ayak (pictured: Zorya's tome)
+      { id: 29084 }, // Sulphur blades (pictured: Obligator)
+      { id: 20997 }, // Twisted bow
+      { id: 23685 }, // Divine super combat potion(4)
+      { id: 12695 }, // Super combat potion(4)
+      { id: 23733 }, // Divine ranging potion(4)
+      { id: 30875 }, // Surge potion(4)
+      { id: 11090 }, // Phoenix necklace
+      { id: 25975 }, // Lightbearer
+      { id: 4417 }, // Guthix rest(4)
+      null, // Pictured: Salve amulet (e)
+      { id: 13441 }, // Anglerfish
+      { id: RUNE.death },
+      { id: RUNE.blood },
+      { id: 27281 }, // Divine rune pouch
+    ]),
+    supplies: {
+      ...NYLOCAS_SUPPLIES,
+      runePouch: NYLOCAS_VOID_RUNE_POUCH,
+      selectedSpell: null,
+      spellbook: 'lunar',
+    },
+  },
+  range: {
+    name: 'Menace Range',
+    equipment: {
+      head: 11664, // Void ranger helm
+      cape: 28955, // Blessed Dizana's quiver
+      amulet: 33639, // Necklace of rupture
+      weapon: 26374, // Zaryte crossbow
+      body: 13072, // Elite void top
+      legs: 13073, // Elite void robe
+      shield: 25818, // Book of the Dead
+      hands: 8842, // Void knight gloves
+      boots: 31097, // Avernic treads (max)
+      ring: 28307, // Ultor ring
+    },
+    inventory: parseInventoryFromSetup([
+      { id: 22325 }, // Scythe of Vitur
+      { id: 28254 }, // Sanguine torva full helm
+      { id: 30753 }, // Oathplate chest
+      { id: 21295 }, // Infernal cape
+      { id: 29801 }, // Amulet of rancour
+      { id: 22981 }, // Ferocious gloves
+      { id: 30756 }, // Oathplate legs
+      { id: 20997 }, // Twisted bow
+      { id: 12926 }, // Toxic blowpipe (pictured: Ascension crossbows)
+      { id: 11959 }, // Black chinchompa
+      { id: 21003 }, // Elder maul
+      { id: 27641 }, // Saturated heart
+      { id: 28922 }, // Tonalztics of Ralos (pictured: the crossbows' bolts)
+      null, // Pictured: Salve amulet (e)
+      { id: 23987 }, // Crystal halberd
+      { id: 13652 }, // Dragon claws
+      { id: 23733 }, // Divine ranging potion(4)
+      { id: 31113 }, // Eye of Ayak (pictured: Zorya's tome)
+      { id: 11090 }, // Phoenix necklace
+      { id: 23685 }, // Divine super combat potion(4)
+      { id: 4417 }, // Guthix rest(4)
+      { id: 13441 }, // Anglerfish
+      { id: 25975 }, // Lightbearer
+      { id: 12695 }, // Super combat potion(4)
+      { id: 27281 }, // Divine rune pouch
+      { id: RUNE.blood },
+      { id: RUNE.death },
+      { id: 30875 }, // Surge potion(4)
+    ]),
+    supplies: {
+      ...NYLOCAS_SUPPLIES,
+      runePouch: NYLOCAS_VOID_RUNE_POUCH,
+      selectedSpell: null,
+      spellbook: 'lunar',
+    },
+  },
+  mage: {
+    name: 'Menace Mage',
+    equipment: {
+      head: 11664, // Void ranger helm
+      cape: 28955, // Blessed Dizana's quiver
+      amulet: 33639, // Necklace of rupture
+      weapon: 27624, // Ancient sceptre
+      body: 13072, // Elite void top
+      legs: 13073, // Elite void robe
+      shield: 27251, // Elidinis' ward (f)
+      hands: 8842, // Void knight gloves
+      boots: 31097, // Avernic treads (max)
+      ring: 28307, // Ultor ring
+    },
+    inventory: parseInventoryFromSetup([
+      { id: 22325 }, // Scythe of Vitur
+      { id: 22981 }, // Ferocious gloves
+      { id: 28254 }, // Sanguine torva full helm
+      { id: 21285 }, // Infernal max cape
+      { id: 29801 }, // Amulet of rancour
+      { id: 30753 }, // Oathplate chest
+      { id: 30756 }, // Oathplate legs
+      { id: 23733 }, // Divine ranging potion(4)
+      { id: 20997 }, // Twisted bow
+      { id: 12002 }, // Occult necklace
+      { id: 26374 }, // Zaryte crossbow
+      { id: 23987 }, // Crystal halberd
+      { id: 31106 }, // Confliction gauntlets
+      { id: 10588 }, // Salve amulet (e)
+      { id: 31113 }, // Eye of Ayak
+      { id: 12926 }, // Toxic blowpipe
+      { id: 30875 }, // Surge potion(4)
+      { id: 13441 }, // Anglerfish
+      { id: 23685 }, // Divine super combat potion(4)
+      { id: 11804 }, // Bandos godsword
+      { id: 21003 }, // Elder maul
+      { id: 11090 }, // Phoenix necklace
+      { id: 12695 }, // Super combat potion(4)
+      { id: 13652 }, // Dragon claws
+      { id: 28922 }, // Tonalztics of Ralos
+      null, // Pictured: Guthix rest(4)
+      { id: 27641 }, // Saturated heart
+      { id: 27281 }, // Divine rune pouch
+    ]),
+    supplies: {
+      ...NYLOCAS_SUPPLIES,
+      runePouch: INFERNO_DIVINE_RUNE_POUCH, // As pictured: Water, Death, Blood and Soul runes
+      selectedSpell: 'Ice Barrage', // The sceptre's autocast
+      spellbook: 'ancient',
+    },
+  },
+  meleeTorva: {
+    name: 'Menace Melee Torva',
+    equipment: {
+      head: 28254, // Sanguine torva full helm
+      cape: 28955, // Blessed Dizana's quiver
+      amulet: 33639, // Necklace of rupture
+      weapon: 26374, // Zaryte crossbow
+      body: 27238, // Masori body (f)
+      legs: 27241, // Masori chaps (f)
+      shield: 25818, // Book of the Dead
+      hands: 26235, // Zaryte vambraces
+      boots: 31097, // Avernic treads (max)
+      ring: 28307, // Ultor ring
+    },
+    inventory: parseInventoryFromSetup([
+      { id: 22325 }, // Scythe of Vitur
+      { id: 30756 }, // Oathplate legs
+      { id: 30753 }, // Oathplate chest
+      { id: 25975 }, // Lightbearer
+      { id: 29801 }, // Amulet of rancour
+      { id: 21295 }, // Infernal cape
+      { id: 22981 }, // Ferocious gloves
+      { id: 28922 }, // Tonalztics of Ralos
+      { id: 20997 }, // Twisted bow
+      { id: 31113 }, // Eye of Ayak (pictured: Zorya's tome)
+      { id: 13652 }, // Dragon claws
+      { id: 21015 }, // Dinh's bulwark
+      { id: 23685 }, // Divine super combat potion(4)
+      { id: 12695 }, // Super combat potion(4)
+      { id: 30875 }, // Surge potion(4)
+      { id: 23733 }, // Divine ranging potion(4)
+      { id: 11090 }, // Phoenix necklace
+      { id: 27641 }, // Saturated heart
+      { id: 29084 }, // Sulphur blades (pictured: Obligator)
+      { id: 23987 }, // Crystal halberd
+      { id: 4417 }, // Guthix rest(4)
+      { id: 13441 }, // Anglerfish
+      null, // Pictured: Salve amulet (e)
+      { id: 12926 }, // Toxic blowpipe
+      { id: 21003 }, // Elder maul
+      { id: RUNE.astral },
+      { id: RUNE.law },
+      { id: 27281 }, // Divine rune pouch
+    ]),
+    supplies: {
+      ...NYLOCAS_SUPPLIES,
+      runePouch: {
+        kind: 'divine',
+        slots: [{ id: RUNE.blood }, { id: RUNE.death }, { id: COMBINATION_RUNE.aether }, { id: COMBINATION_RUNE.lava }],
+      },
+      selectedSpell: null,
+      spellbook: 'lunar',
+    },
+  },
+  naked: NO_EQUIPMENT_FALLBACK,
+};
+
 // Derive every real set's requirements from the items it uses (see itemRequirements.ts),
 // so a set is only selectable when the player can wield/wear all of its gear. The
 // No-Equipment fallback stays requirement-free by design.

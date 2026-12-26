@@ -89,6 +89,7 @@ const BASE_KINDS = [
   'verzik',
   'wardens',
   'doom',
+  'nylocas',
 ] as const;
 const BETA_ENCOUNTERS = [
   { kind: 'sol_heredit', displayName: 'Fortis Colosseum', actorId: 'lobby-npc-2' },
@@ -148,6 +149,7 @@ describe('encounter registration invariants', () => {
       'duke',
       'great_olm',
       'leviathan',
+      'nylocas',
       'sol_heredit',
       'vardorvis',
       'verzik',
@@ -1004,6 +1006,7 @@ describe('encounter catalog invariants', () => {
         ['verzik', 'verzik'],
         ['wardens', 'wardens'],
         ['doom', 'doom'],
+        ['nylocas', 'nylocas'],
       ]),
     );
   });
@@ -1148,6 +1151,7 @@ describe('encounter catalog invariants', () => {
       'great_olm',
       'inferno',
       'leviathan',
+      'nylocas',
       'sol_heredit',
       'vardorvis',
       'verzik',

@@ -17,7 +17,14 @@ import {
 } from '../data/itemEffects';
 import { applyMonsterStatOverrideToFormulaStats } from '../data/monsterData';
 import { hasPrayerRestorationEnhancement, restorePrayerPoints } from '../data/prayerRestoration';
-import { DEATH_CHARGE_SPELL, MARK_OF_DARKNESS_SPELL } from '../data/spellRunes';
+import {
+  DEATH_CHARGE_SPELL,
+  isLunarSpell,
+  MARK_OF_DARKNESS_SPELL,
+  SPELLBOOK_SWAP_SPELL,
+  VENGEANCE_OTHER_SPELL,
+  VENGEANCE_SPELL,
+} from '../data/spellRunes';
 import { getPulsingEffect } from '../data/toaSupplies';
 import { gracefulRegenBonusPercent } from '../data/weightReducingClothing';
 import { baseEncounterKind, encounterReplayVersion } from '../encounters/catalog';
@@ -81,6 +88,7 @@ import {
   PrayerType,
   REDEMPTION_HEAL_FRACTION,
 } from '../types/simulation';
+import type { SpellbookType } from '../types/spellbook';
 import { log } from '../util/Logger';
 import type { ActorBase } from './actors/ActorBase';
 import type { NpcActor } from './actors/NpcActor';
@@ -103,6 +111,16 @@ import {
   resolveDamage,
 } from './combat/damageCalculation';
 import { chebyshevDistanceToRect, isInAttackRange, isUnderNpc } from './combat/distance';
+import {
+  openSpellbook,
+  SPELLBOOK_SWAP_ATTACK_DELAY_TICKS,
+  SPELLBOOK_SWAP_TICKS,
+  SWAPPABLE_SPELLBOOKS,
+  updateLunar,
+  VENGEANCE_COOLDOWN_TICKS,
+  VENGEANCE_OTHER_SPOTANIM_ID,
+  VENGEANCE_SPOTANIM_ID,
+} from './combat/lunarSpells';
 import { advanceNpcHitpointRegen } from './combat/npcRegeneration';
 import { isConflictionAttackEligible } from './combat/player/confliction';
 import {
@@ -298,6 +316,12 @@ export const REDEMPTION_SPOTANIM_ID = SpotAnimID.VFX_PLAYER_REDEMPTION;
 // the one the capture plays at t8905, alongside "your next two foes".
 const DEATH_CHARGE_SPOTANIM_ID = SpotAnimID.VFX_PLAYER_DEATH_CHARGE;
 const DEATH_CHARGE_UPGRADE_SPOTANIM_ID = SpotAnimID.VFX_PLAYER_DEATH_CHARGE_UPGRADE;
+/** The seqs are `AnimationID` VENGEANCE_SPELL_ANIM_NOSTALLING and DREAM_PLAYER_SPELLBOOK_SWAP. */
+const LUNAR_CAST_VISUALS: Readonly<Record<string, { readonly animationId: number; readonly spotAnimId: number }>> = {
+  [VENGEANCE_SPELL]: { animationId: 8316, spotAnimId: VENGEANCE_SPOTANIM_ID },
+  [VENGEANCE_OTHER_SPELL]: { animationId: 8316, spotAnimId: VENGEANCE_OTHER_SPOTANIM_ID },
+  [SPELLBOOK_SWAP_SPELL]: { animationId: 6299, spotAnimId: 1062 },
+};
 /** SpotanimID.MARK_OF_DARKNESS_CAST_SPOTANIM. */
 const MARK_OF_DARKNESS_SPOTANIM_ID = 1852;
 
@@ -429,6 +453,8 @@ export type EngineAction =
   | { type: 'castMarkOfDarkness' }
   | { type: 'castDeathCharge' }
   | { type: 'castThrall'; spellName: string }
+  /** `choice`: the spellbook to swap to. */
+  | { type: 'castLunar'; spellName: string; choice?: string }
   | { type: 'ctrlClick'; ctrlKey: boolean }
   | { type: 'swapInventory'; from: number; to: number }
   | { type: 'attackTarget'; targetId: ActorId | null }
@@ -1766,6 +1792,7 @@ export class SimulationEngine {
         onPlayerAttackStarted: (info): void => {
           this.thrallSystem.onPlayerAttackStarted(info.targetId, info.tick);
           this.notifyPlayerAttackStarted(info);
+          if (info.spellId !== undefined) this.returnToOwnSpellbook();
         },
         onDamageApplied: (info: DamageAppliedInfo): void => {
           this.onCombatDamageApplied(info);
@@ -2672,18 +2699,18 @@ export class SimulationEngine {
   }
 
   /**
-   * Whether the player can cast a self-cast Arceuus spell right now: the spellbook it lives on,
+   * Whether the player can cast a self-cast spell right now: the spellbook it lives on,
    * its Magic level, and its rune types — the same gate that grays the icon in the spellbook.
    *
    * The engine has to own it rather than trusting the panel. A cast arrives here from a replay,
    * from the tutorial director and from a context menu as well as from a click on an enabled
    * icon, and none of those consult the panel's graying.
    */
-  private canCastSelfSpell(spellName: string): boolean {
+  private canCastSelfSpell(spellName: string, book: SpellbookType = 'arceuus'): boolean {
     const player = this.player();
-    // Both spells are Arceuus. Swapping spellbook mid-fight takes the whole book away, and the
-    // panel stops drawing them — but nothing outside the panel would notice on its own.
-    if (player.combatSupplies.spellbook !== 'arceuus') return false;
+    // Swapping spellbook mid-fight takes the whole book away, and the panel stops drawing its spells — but
+    // nothing outside the panel would notice on its own.
+    if (openSpellbook(player.combatSupplies.spellbook, player.combatTimers) !== book) return false;
     return canCastSpell(spellName, {
       equipment: player.equipment,
       inventory: player.inventory,
@@ -2711,6 +2738,7 @@ export class SimulationEngine {
       animationId: SELF_IMBUE_CAST_ANIM_ID,
       spotAnimId: MARK_OF_DARKNESS_SPOTANIM_ID,
     });
+    this.returnToOwnSpellbook();
   }
 
   /**
@@ -2739,6 +2767,7 @@ export class SimulationEngine {
       animationId: SELF_IMBUE_CAST_ANIM_ID,
       spotAnimId: upgraded ? DEATH_CHARGE_UPGRADE_SPOTANIM_ID : DEATH_CHARGE_SPOTANIM_ID,
     });
+    this.returnToOwnSpellbook();
   }
 
   /**
@@ -2791,6 +2820,53 @@ export class SimulationEngine {
       spotAnimId: visuals.spawnSpotAnimId,
       height: 0,
     });
+    this.returnToOwnSpellbook();
+  }
+
+  /**
+   * Vengeance, Vengeance Other or Spellbook Swap (`combat/lunarSpells.ts`). Vengeance takes no time; the swap
+   * holds the next attack back. A cast that cannot be made changes nothing.
+   */
+  private castLunar(spellName: string, choice: string | null): void {
+    if (!isLunarSpell(spellName) || !this.canCastSelfSpell(spellName, 'lunar')) return;
+    const player = this.player();
+    const { lunar } = player.combatTimers;
+    const { tick } = this.worldState;
+    if (spellName === SPELLBOOK_SWAP_SPELL) {
+      const book = SWAPPABLE_SPELLBOOKS.find((candidate) => candidate === choice);
+      if (!book) return;
+      player.combatTimers = {
+        ...player.combatTimers,
+        lunar: updateLunar(lunar, { swapBook: book, swapTicks: SPELLBOOK_SWAP_TICKS }),
+      };
+      this.combatSystem.holdNextAttack(player.id, tick + SPELLBOOK_SWAP_ATTACK_DELAY_TICKS);
+    } else {
+      if (lunar && lunar.vengeanceCooldownTicks > 0) return;
+      const onSelf = spellName === VENGEANCE_SPELL;
+      if (onSelf) {
+        if (lunar?.vengeance) return;
+      } else {
+        const target = this.encounter.getVengeanceTargets?.()[0];
+        if (target === undefined) return;
+        this.encounter.receiveVengeance?.(target);
+      }
+      player.combatTimers = {
+        ...player.combatTimers,
+        lunar: updateLunar(lunar, {
+          vengeanceCooldownTicks: VENGEANCE_COOLDOWN_TICKS,
+          ...(onSelf ? { vengeance: true } : {}),
+        }),
+      };
+    }
+    this.tickEvents.emit({ type: 'spell_self_cast', ...LUNAR_CAST_VISUALS[spellName] });
+  }
+
+  /** Ends a Spellbook Swap: one spell has been cast in it. */
+  private returnToOwnSpellbook(): void {
+    const player = this.player();
+    const { lunar } = player.combatTimers;
+    if (!lunar?.swapBook) return;
+    player.combatTimers = { ...player.combatTimers, lunar: updateLunar(lunar, { swapBook: null, swapTicks: 0 }) };
   }
 
   private hasBookOfTheDead(): boolean {
@@ -2872,6 +2948,9 @@ export class SimulationEngine {
         break;
       case 'castThrall':
         this.queueInput({ type: 'cast_thrall', spellName: action.spellName });
+        break;
+      case 'castLunar':
+        this.queueInput({ type: 'cast_lunar', spellName: action.spellName, choice: action.choice ?? null });
         break;
       case 'ctrlClick':
         this.setCtrlClickOverride(action.ctrlKey);
@@ -3115,6 +3194,7 @@ export class SimulationEngine {
           case 'loc_interaction':
           case 'pickup_ground_item':
           case 'cast_thrall':
+          case 'cast_lunar':
             break;
           default: {
             const exhaustive: never = op;
@@ -3489,6 +3569,9 @@ export class SimulationEngine {
           break;
         case 'cast_thrall':
           this.castThrall(op.spellName);
+          break;
+        case 'cast_lunar':
+          this.castLunar(op.spellName, op.choice);
           break;
         default: {
           const exhaustive: never = op;

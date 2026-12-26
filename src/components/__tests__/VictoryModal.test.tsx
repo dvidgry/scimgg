@@ -174,6 +174,21 @@ describe('VictoryModal', () => {
     expect(document.querySelectorAll('.victory-modal-record-row')).toHaveLength(5);
   });
 
+  it('shows the result the encounter names above the record, and no gap for a run without one', () => {
+    const highlight = vi.fn(() => ({ label: 'Boss spawn', value: '2:52.8', note: '2:52.8 target made' }));
+    const simulationState = makeSimulationState();
+    const victory = { ...YAMA_VICTORY_DESCRIPTOR, highlight };
+    const { rerender } = render(<VictoryModal {...makeProps({ victory, simulationState })} />);
+
+    expect(highlight).toHaveBeenCalledWith(simulationState.encounter);
+    expect(screen.getByText('Boss spawn')).toBeInTheDocument();
+    expect(screen.getByText('2:52.8')).toHaveClass('victory-modal-highlight-value');
+    expect(screen.getByText('2:52.8 target made')).toBeInTheDocument();
+
+    rerender(<VictoryModal {...makeProps({ victory: { ...victory, highlight: () => null } })} />);
+    expect(document.querySelector('.victory-modal-highlight')).toBeNull();
+  });
+
   it('omits Watch Replay when no recording exists', () => {
     render(<VictoryModal {...makeProps({ hasRecording: false })} />);
 

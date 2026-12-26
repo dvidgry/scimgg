@@ -108,6 +108,7 @@ import { createNpcCenterTransformSource } from '../effects/transforms/npcCenterT
 import { LocRenderer, type LocRenderOptions } from '../environment/LocRenderer';
 import { resolveLocRenderFilter, resolveRenderLoc } from '../environment/locRenderFilter';
 import { GhostActor, type SorterCamera } from '../ghost/GhostActor';
+import type { GhostActorInput } from '../ghost/ghostActorInput';
 import {
   GHOST_COLOR_HEX,
   GHOST_OVERLAP_FADE,
@@ -173,6 +174,7 @@ import { type DiscontinuityReason, detectTimelineDiscontinuity } from './timelin
 import type {
   ClickCue,
   NpcHitTestData,
+  NpcMark,
   RenderContext,
   SceneCutsceneFrame,
   SceneOptions,
@@ -445,6 +447,8 @@ export class SceneCompositor {
   private playerModelLoader: PlayerModelLoader | null = null;
   /** The presentation-only secondary player; idle while the context carries no ghost. */
   private readonly ghost = new GhostActor();
+  /** The bodies of `companions`, by identity. */
+  private readonly companionActors = new Map<string, GhostActor>();
   /** Wall time drawn so far, for the step marks' arrow spin and bob: it moves while a held fight's clock stands still. */
   // Bottom extent of the player model in OSRS model-space Y units.
   // OSRS model Y: positive = below origin. OSRS uses painter's algorithm
@@ -589,7 +593,10 @@ export class SceneCompositor {
     this.registerTransientReset('npc-animation-clock', () => {
       this.npcAnimationCycle = null;
     });
-    this.registerTransientReset('ghost-pose', () => this.ghost.reset());
+    this.registerTransientReset('ghost-pose', () => {
+      this.ghost.reset();
+      for (const actor of this.companionActors.values()) actor.reset();
+    });
     this.registerTransientReset('primary-npc-death-spotanim', () => {
       this.spotAnimRenderer.despawnGroup(PRIMARY_NPC_DEATH_SPOTANIM_GROUP);
       this.emittedDeathSpotAnimTick = null;
@@ -1588,6 +1595,19 @@ export class SceneCompositor {
     return null;
   }
 
+  /** The NPCs the encounter marks for the player on the displayed tick. */
+  protected npcMarks(_simulationState: SimulationState, _options: SceneOptions): readonly NpcMark[] {
+    return [];
+  }
+
+  /**
+   * Other players in the encounter, drawn as solid bodies. Each keeps its loaded body while its `identity` is in the
+   * list; `label` names it, as other players' names are drawn.
+   */
+  protected companions(_simulationState: SimulationState): readonly GhostActorInput[] {
+    return [];
+  }
+
   /** Numbers this encounter shows over its NPCs' heads this frame. */
   protected npcOverheadNumbers(
     _simulationState: SimulationState,
@@ -1958,6 +1978,8 @@ export class SceneCompositor {
     this.playerAnimationSystem = null;
     this.playerModelLoader = null;
     this.ghost.dispose();
+    for (const actor of this.companionActors.values()) actor.dispose();
+    this.companionActors.clear();
     this.spotAnimModelLoader = null;
     this.eventAudioPlayer = null;
     this.frameSoundTracker = null;
@@ -2614,6 +2636,7 @@ export class SceneCompositor {
       markableNpcs,
       is2D,
     );
+    this.buildNpcMarks(queue, projection, this.npcMarks(simulationState, options), markableNpcs, is2D);
     if (!is2D) {
       this.cues.update(
         {
@@ -2979,6 +3002,7 @@ export class SceneCompositor {
     }
     frameProfiler.endPhase('uiOverlays');
 
+    this.buildCompanions(queue, projection, ctx, sorterCamera);
     if (ctx.ghost) this.buildGhost(queue, projection, ctx, visualPosition, sorterCamera);
     else this.ghost.setSource(undefined);
     if (ctx.stepMarks && (ctx.stepMarks.marks.length > 0 || (ctx.stepMarks.objects?.length ?? 0) > 0)) {
@@ -3577,6 +3601,44 @@ export class SceneCompositor {
     }
   }
 
+  private buildNpcMarks(
+    queue: RenderQueue,
+    projection: Projection2D,
+    marks: readonly NpcMark[],
+    npcs: readonly NpcSnapshot[],
+    is2D: boolean,
+  ): void {
+    if (marks.length === 0 || (!is2D && !this.terrainHeights)) return;
+    for (const { npcId, color, clickbox, label, quiet } of marks) {
+      const npc = npcs.find(({ id, alive }) => alive && id === npcId);
+      if (!npc) continue;
+      const draws: NpcHighlightDraw[] = [{ npc, mode: 'tile', color }];
+      if (clickbox) draws.push({ npc, mode: 'clickbox', color });
+      if (!quiet) this.drawNpcHighlights(queue, projection, draws, is2D);
+      if (!label) continue;
+      const [tileX, tileY] = this.npcInstanceManager.getVisualPosition(this.npcRenderIdOf(npc)) ?? npc.position;
+      const [x, y] = [tileX + npc.size / 2, tileY + npc.size / 2];
+      const screen = is2D
+        ? projection.tileToScreen({ x: x - 0.5, y: y - 0.5 })
+        : projection.tileToScreen({
+            x,
+            y,
+            level: -getTerrainHeightInterpolated(this.terrainHeights, x, y) / 128 + npc.size,
+          });
+      if (!screen) continue;
+      queue.tickCounters ??= [];
+      queue.tickCounters.push({
+        screenX: screen.x,
+        screenY: screen.y,
+        text: label,
+        textColor: color,
+        fontSize: CLICK_CUE_WAIT_FONT_SIZE,
+        bold: !quiet,
+        key: `npc-mark-${npcId}`,
+      });
+    }
+  }
+
   /**
    * The step markers (`ctx.stepMarks`) of the displayed tick: each a tile marker on its step tile,
    * drawn as the player's own tile markers are and after them, with a gold pixel-art arrow bouncing
@@ -3628,6 +3690,74 @@ export class SceneCompositor {
     };
     for (const at of drawing.arrows) arrow(`${at[0]},${at[1]}`, at[0] + 0.5, at[1] + 0.5, 'tile');
     for (const at of drawing.objectArrows) arrow(`object:${at[0]},${at[1]}`, at[0], at[1], 'object');
+  }
+
+  /** The other players (`companions`): in 3D their bodies, once loaded; in 2D a marker each. */
+  private buildCompanions(
+    queue: RenderQueue,
+    projection: Projection2D,
+    ctx: RenderContext,
+    sorterCamera: SorterCamera | null,
+  ): void {
+    const inputs = this.companions(ctx.simulationState);
+    for (const [identity, actor] of this.companionActors) {
+      if (inputs.some((input) => input.identity === identity)) continue;
+      actor.dispose();
+      this.companionActors.delete(identity);
+    }
+    const displayedTick = ctx.simulationState.currentTick;
+    const progress = this.primaryCycle / CLIENT_CYCLES_PER_TICK - displayedTick;
+    const groundZ = (x: number, y: number) => -getTerrainHeightInterpolated(this.terrainHeights, x, y) / 128;
+    for (const input of inputs) {
+      let actor = this.companionActors.get(input.identity);
+      if (!actor) {
+        actor = new GhostActor();
+        this.companionActors.set(input.identity, actor);
+      }
+      actor.setSource(input);
+      const pose = sampleGhostPose(input.frames, displayedTick + input.tickOffset, progress);
+      if (!pose) continue;
+      const [tileX, tileY] = pose.visual.position;
+      if (ctx.options.renderMode === '2d') {
+        const center = projection.tileToScreen({ x: tileX, y: tileY });
+        const tileSize = this.getTileSize(projection, [pose.frame.tile[0], pose.frame.tile[1]]);
+        if (center)
+          queue.commands.push(...ghostMarker2D(center, tileSize, input.opacity, input.label, Z_LAYERS.PLAYER - 0.8));
+        continue;
+      }
+      actor.requestGear(
+        {
+          loader: this.playerModelLoader,
+          animationSystem: this.playerAnimationSystem,
+          appearance: this.playerAppearance,
+        },
+        pose.frame.equipment,
+      );
+      const paused = ctx.timeline?.paused ?? ctx.replayPaused ?? false;
+      const body = actor.update({
+        pose,
+        deltaMs: paused ? 0 : ctx.frameDeltaMs,
+        speedMultiplier: this.speedMultiplier,
+        animationSmoothing: ctx.options.animationSmoothing,
+        groundZ,
+        sorterCamera,
+        opacity: input.opacity,
+        zIndex: Z_LAYERS.PLAYER + 10,
+      });
+      if (body) queue.commands.push(body);
+      const [x, y] = [tileX + 0.5, tileY + 0.5];
+      const screen = input.label ? projection.tileToScreen({ x, y, level: groundZ(x, y) }) : null;
+      if (screen && input.label) {
+        queue.tileMarkerLabels ??= [];
+        queue.tileMarkerLabels.push({
+          screenX: screen.x,
+          screenY: screen.y,
+          text: input.label,
+          color: '#ffffff',
+          key: `companion-${input.identity}`,
+        });
+      }
+    }
   }
 
   /**

@@ -25,6 +25,8 @@ export const PLUGIN_DESCRIPTIONS = {
   setTimer: "Times Zuk's sets by hand.",
   vardorvisAdditions: "Hides Vardorvis' pillars and floor clutter, and restyles his head's projectiles.",
   olmGuide: "Marks where and when to click to fight the Great Olm's hands.",
+  nylocasGuide: "Marks which Nylocas to hit in your role, and with what, by Menace's trio calls.",
+  nylocasStallTracker: 'Lists each wave stall, and counts the Nylocas in the room against the cap.',
   yamaGodflyGuide: 'Marks where and when to click for the Godfly melee method.',
   yamaMeleeCounter: "Counts down to Yama's next attack, red when standing beside him means a melee.",
   // The general list, in panel order.

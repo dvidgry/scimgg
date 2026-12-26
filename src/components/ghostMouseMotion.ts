@@ -21,6 +21,8 @@ export interface GhostMouseSources {
   /** Opens a side-panel tab as its F-key does: the mouse does not go to the tab. */
   readonly openPanel: (panel: PointerPanel) => void;
   readonly tickMs: number;
+  /** How far from a target's point its clicks may land, in pixels; absent, on it. */
+  readonly spread?: (target: PointerTarget) => number;
 }
 
 /** A click as it lands, where it lands. */
@@ -33,6 +35,10 @@ interface Leg {
   readonly from: Point;
   readonly start: number;
   readonly duration: number;
+  /** Where on the target it goes, from its point. */
+  readonly aim: Point;
+  /** How far to the side of the straight line it swings, in pixels. */
+  readonly swing: number;
 }
 
 /** The part of a tick its clicks are made in, however many there are. */
@@ -46,6 +52,10 @@ const HOLD_MS = 100;
 /** A side-panel tab just opened shows its controls within this, or not at all: both, as a busy tick has few frames. */
 const PANEL_WAIT_MS = 150;
 const PANEL_WAIT_FRAMES = 5;
+/** A hand swings to the side over a long move, by up to this share of it, and goes straight over a short one. */
+const SWING_SHARE = 0.14;
+const SWING_FROM_PX = 60;
+const SWING_MAX_PX = 45;
 
 /**
  * An auto mode's mouse: goes straight to what it clicks next and waits there, so a click it saw coming lands
@@ -60,6 +70,7 @@ export class GhostMouseMotion {
   /** By when it is on a prayer it clicks next. */
   private waitFrom = 0;
   private leg: Leg | null = null;
+  private legs = 0;
   private position: Point | null = null;
   private lastPressAt = Number.NEGATIVE_INFINITY;
   /** The plan whose next click has had its tab opened, to wait there. */
@@ -107,10 +118,10 @@ export class GhostMouseMotion {
         this.finishClick();
         continue;
       }
-      if (!this.follow(goal, point, now)) break;
+      if (!this.follow(goal, point, now, sources)) break;
       if (!click) break;
 
-      presses.push({ target: goal, ...point });
+      presses.push({ target: goal, ...(this.position ?? point) });
       this.lastPressAt = now;
       this.finishClick();
     }
@@ -123,8 +134,13 @@ export class GhostMouseMotion {
   }
 
   /** Moves toward `target`, which is at `point` now, and says whether it is there. */
-  private follow(target: PointerTarget, point: Point, now: number): boolean {
+  private follow(target: PointerTarget, middle: Point, now: number, { spread }: GhostMouseSources): boolean {
     if (!this.leg || !isSame(this.leg.target, target)) {
+      this.legs++;
+      const radius = (spread?.(target) ?? 0) * Math.sqrt(vary(this.legs, 1));
+      const angle = vary(this.legs, 2) * 2 * Math.PI;
+      const aim = { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
+      const point = { x: middle.x + aim.x, y: middle.y + aim.y };
       const from = this.position ?? point;
       const isClick = this.queue.length > 0;
       const isPrayer = target.kind === 'prayer';
@@ -139,15 +155,29 @@ export class GhostMouseMotion {
         from,
         start,
         duration: distance === 0 ? 0 : Math.min(room, travelTicks(distance) * OSRS_TICK_MS),
+        aim,
+        swing:
+          Math.min(SWING_MAX_PX, Math.max(0, distance - SWING_FROM_PX) * SWING_SHARE) * (2 * vary(this.legs, 3) - 1),
       };
     }
-    const { from, start, duration } = this.leg;
+    const { from, start, duration, aim, swing } = this.leg;
+    const point = { x: middle.x + aim.x, y: middle.y + aim.y };
     const elapsed = now - start;
     const progress = elapsed >= duration ? 1 : Math.max(0, elapsed / duration);
-    const eased = progress * progress * (3 - 2 * progress);
-    this.position = { x: from.x + (point.x - from.x) * eased, y: from.y + (point.y - from.y) * eased };
+    // Off quickly and slowing onto the target, as a hand does: halfway there at about 0.4 of the time.
+    const pace = progress ** 0.75;
+    const eased = pace ** 3 * (10 - 15 * pace + 6 * pace * pace);
+    const [dx, dy] = [point.x - from.x, point.y - from.y];
+    const side = (swing * Math.sin(Math.PI * eased)) / (Math.hypot(dx, dy) || 1);
+    this.position = progress === 1 ? point : { x: from.x + dx * eased - dy * side, y: from.y + dy * eased + dx * side };
     return progress === 1;
   }
+}
+
+/** A number from 0 to 1 that differs from one move to the next, and is the same each time it is played. */
+function vary(leg: number, salt: number): number {
+  const wave = Math.sin(leg * 127.1 + salt * 311.7) * 43758.5453;
+  return wave - Math.floor(wave);
 }
 
 function isSame(a: PointerTarget, b: PointerTarget): boolean {

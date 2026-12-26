@@ -390,6 +390,12 @@ interface PluginsPanelProps {
   onOlmGuideToggle: () => void;
   olmGuideAuto: boolean;
   onOlmGuideAutoToggle: () => void;
+  nylocasGuideEnabled: boolean;
+  onNylocasGuideToggle: () => void;
+  nylocasGuideAuto: boolean;
+  onNylocasGuideAutoToggle: () => void;
+  nylocasStallTrackerEnabled: boolean;
+  onNylocasStallTrackerToggle: () => void;
   yamaGodflyGuideEnabled: boolean;
   onYamaGodflyGuideToggle: () => void;
   yamaGodflyGuideAuto: boolean;
@@ -1329,6 +1335,12 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onOlmGuideToggle,
   olmGuideAuto,
   onOlmGuideAutoToggle,
+  nylocasGuideEnabled,
+  onNylocasGuideToggle,
+  nylocasGuideAuto,
+  onNylocasGuideAutoToggle,
+  nylocasStallTrackerEnabled,
+  onNylocasStallTrackerToggle,
   yamaGodflyGuideEnabled,
   onYamaGodflyGuideToggle,
   yamaGodflyGuideAuto,
@@ -1406,6 +1418,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   const showTobMistakes = isEncounterPluginShown('tobMistakes', encounterKind);
   const showDoomDelveGuide = isEncounterPluginShown('doomDelveGuide', encounterKind);
   const showOlmGuide = isEncounterPluginShown('olmGuide', encounterKind);
+  const showNylocasGuide = isEncounterPluginShown('nylocasGuide', encounterKind);
+  const showNylocasStallTracker = isEncounterPluginShown('nylocasStallTracker', encounterKind);
   const showYamaGodflyGuide = isEncounterPluginShown('yamaGodflyGuide', encounterKind);
   const showYamaMeleeCounter = isEncounterPluginShown('yamaMeleeCounter', encounterKind);
   const hasEncounterPlugins =
@@ -1418,6 +1432,8 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
     showTobMistakes ||
     showDoomDelveGuide ||
     showOlmGuide ||
+    showNylocasGuide ||
+    showNylocasStallTracker ||
     showYamaGodflyGuide ||
     showYamaMeleeCounter;
   const encounterSectionName = hasEncounterPlugins ? encounterPluginSectionName(encounterKind) : null;
@@ -1831,6 +1847,47 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   <OsrsCheckbox label="Auto mode" checked={olmGuideAuto} onChange={onOlmGuideAutoToggle} />
                 </SettingRow>
                 <p className="tick-metronome-hint">Plays the method for you. Use the Max (Shadow) loadout.</p>
+              </PluginRow>
+            )}
+
+            {showNylocasGuide && (
+              <PluginRow
+                label="Nylocas Guide"
+                pluginKey="nylocasGuide"
+                scope={ENCOUNTER_PLUGINS.nylocasGuide.label}
+                isOn={nylocasGuideEnabled}
+                onToggle={onNylocasGuideToggle}
+                expanded={expandedPlugins.nylocasGuide}
+                onToggleExpand={() => toggleExpand('nylocasGuide')}
+              >
+                <p className="tick-metronome-hint">
+                  Green is now, with the weapon to use. Yellow counts down to the next. Grey will expire: leave it. The
+                  number is its wave, and 13s is a split that counts with wave 13.
+                </p>
+                <SettingRow
+                  isModified={nylocasGuideAuto}
+                  onReset={onNylocasGuideAutoToggle}
+                  searchId={pluginSearchId('nylocasGuide', 'Auto mode')}
+                >
+                  <OsrsCheckbox label="Auto mode" checked={nylocasGuideAuto} onChange={onNylocasGuideAutoToggle} />
+                </SettingRow>
+                <p className="tick-metronome-hint">Plays your role for you. Use the loadout for that role.</p>
+              </PluginRow>
+            )}
+
+            {showNylocasStallTracker && (
+              <PluginRow
+                label="Nylocas Stall Tracker"
+                pluginKey="nylocasStallTracker"
+                scope={ENCOUNTER_PLUGINS.nylocasStallTracker.label}
+                isOn={nylocasStallTrackerEnabled}
+                onToggle={onNylocasStallTrackerToggle}
+                expanded={expandedPlugins.nylocasStallTracker}
+                onToggleExpand={() => toggleExpand('nylocasStallTracker')}
+              >
+                <p className="tick-metronome-hint">
+                  Wave is the last one in when the next was held up, as in Nyloer. The count turns red at the cap.
+                </p>
               </PluginRow>
             )}
 

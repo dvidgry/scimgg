@@ -541,7 +541,9 @@ export const SPECIAL_ATTACK_REGISTRY: SpecialAttackRegistry = {
   27100: ELDER_MAUL_SPECIAL_ATTACK,
 
   // DINHS_BULWARK
-  21015: { defenceStyle: 'melee_crush', animationId: 7511 },
+  // Shield Bash: `shieldBash.ts`. Clip by RuneLite gameval name (HUMAN_DINHS_BULWARK_BASH). Its graphic is not observed:
+  // DINHS_BULWARK_GLOW_IDLE is assumed, the one of the two bulwark glows that is not the block's.
+  21015: { energyCost: 50, defenceStyle: 'melee_crush', profile: 'shieldBash', animationId: 7511, graphicId: 1336 },
 
   // DARK_BOW
   11235: { attackType: 'range', animationId: 426 },

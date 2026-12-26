@@ -37,6 +37,7 @@ const VOID_MAGE_HELM_IDS: ReadonlySet<number> = new Set([11663, 20477, 24183, 33
 const VOID_RANGER_HELM_IDS: ReadonlySet<number> = new Set([11664, 20479, 24184, 33472, 33474, 26475, 27006]);
 const VOID_MELEE_HELM_IDS: ReadonlySet<number> = new Set([11665, 20481, 24185, 33464, 33466, 26477, 27007]);
 const TUMEKENS_SHADOW_ID = 27275;
+const DINHS_BULWARK_ID = 21015;
 const ECLIPSE_ATLATL_IDS: ReadonlySet<number> = new Set([29000, 29851]);
 // Charged quiver, blessed quiver and Dizana's max cape, each with its (l) copy.
 const CHARGED_DIZANA_QUIVER_IDS: ReadonlySet<number> = new Set([28951, 28953, 28955, 28957, 28902, 28906]);
@@ -191,6 +192,9 @@ function applyWeaponStatEffects(
       ? { ...stats, attackRanged: stats.attackRanged + 10, rangedStrength: stats.rangedStrength + 1 }
       : stats;
   if (isEclipseAtlatl(weaponId)) return { ...quiverStats, rangedStrength: quiverStats.meleeStrength };
+  if (weaponId !== undefined && getEquipmentCombatBaseId(weaponId) === DINHS_BULWARK_ID) {
+    return { ...quiverStats, meleeStrength: quiverStats.meleeStrength + bulwarkStrength(quiverStats) };
+  }
   if (
     isTwinflameStaff(weaponId) &&
     input.resources.kind === 'spell' &&
@@ -208,6 +212,15 @@ function applyWeaponStatEffects(
     attackMagic: quiverStats.attackMagic * multiplier,
     magicDamage: Math.min(100, quiverStats.magicDamage * multiplier),
   };
+}
+
+/**
+ * Strength from worn defence on Pummel, the bulwark's only attacking style: "max(0, (stab + slash + crush + ranged defence -
+ * 800) / 12 - 38)" (/w/Dinh's_bulwark § Strength buff, read 2026-12-25). No rounding is stated; floored here.
+ */
+function bulwarkStrength(stats: Readonly<EquipmentStats>): number {
+  const defence = stats.defenceStab + stats.defenceSlash + stats.defenceCrush + stats.defenceRanged;
+  return Math.max(0, Math.floor((defence - 800) / 12) - 38);
 }
 
 function isEclipseAtlatl(weaponId: number | undefined): boolean {

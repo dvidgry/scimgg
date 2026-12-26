@@ -62,6 +62,10 @@ import { LEVIATHAN_MAP_SQUARE } from './leviathan/constants';
 import { LEVIATHAN_CONTROLS } from './leviathan/controls';
 import { LeviathanEncounter } from './leviathan/LeviathanEncounter';
 import { LobbyEncounter } from './lobby/LobbyEncounter';
+import { NYLOCAS_KIND, NYLOCAS_MAP_SQUARE, NYLOCAS_PLAYER_START } from './nylocas/constants';
+import { buildNylocasControls } from './nylocas/controls';
+import { NylocasEncounter } from './nylocas/NylocasEncounter';
+import { bossSpawnResult } from './nylocas/waves';
 import { LEGACY_SLUG_TO_KIND } from './slugs';
 import { SOL_MAP_SQUARE, SOL_PLAYER_START } from './solHeredit/constants';
 import {
@@ -574,6 +578,31 @@ export const ENCOUNTER_CORE_MODULES: readonly EncounterCoreModule[] = [
     // Every start opens on a quiet moment of its own, so a retry goes straight back in.
     fightStartCountdown: (_mechanics, start) => start === 'entry',
     openingLabel: (opening) => ('command' in opening ? null : wardensOpeningLabel(opening.mechanics)),
+  },
+  {
+    kind: NYLOCAS_KIND,
+    factory: () => new NylocasEncounter(),
+    descriptor: {
+      kind: NYLOCAS_KIND,
+      displayName: 'The Nylocas',
+      description: 'The Theatre of Blood Nylocas waves as a trio, with bots in the other two roles.',
+      mapSquare: NYLOCAS_MAP_SQUARE,
+      playerStart: [...NYLOCAS_PLAYER_START],
+      loadsMapLocs: true,
+      isWorkInProgress: true,
+      collision: { mode: 'custom' },
+      victory: {
+        eyebrow: 'Triumphant',
+        title: 'VICTORY',
+        narrative: 'WAVES CLEARED',
+        accent: 'gold',
+        highlight: (encounter) =>
+          encounter.kind === NYLOCAS_KIND && encounter.state.bossTick !== null
+            ? bossSpawnResult(encounter.state.bossTick)
+            : null,
+      },
+    },
+    controls: buildNylocasControls(),
   },
   {
     kind: DOOM_KIND,

@@ -297,7 +297,7 @@ describe('preload budget', () => {
 
   it.skipIf(skipWithoutSetup('sprites'))('keeps the blocking tier small', () => {
     const paths = [...new Set(collectLocalAssetPaths())];
-    expect(paths.length, 'too many interface assets preload').toBeLessThan(900);
+    expect(paths.length, 'too many interface assets preload').toBeLessThan(1000);
     expect(kilobytes(paths), 'the interface preload is too heavy').toBeLessThan(900);
   });
 

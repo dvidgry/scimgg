@@ -32,6 +32,7 @@ import {
   type TargetHitParams,
   type TargetHitResolution,
 } from '../CombatSystem';
+import { updateLunar } from '../lunarSpells';
 import { getSpecialAttackDef } from '../player/specialAttacks/registry';
 import type { SpecialAttackEffect } from '../player/specialAttacks/types';
 
@@ -3886,6 +3887,17 @@ describe('recoil', () => {
     expect(npc.vitals.hp).toBe(47);
   });
 
+  it('rebounds three quarters of one hit with Vengeance, beside the ring, and is spent by it', () => {
+    const { world, player, npcHit } = fixture();
+    player.combatTimers = { ...player.combatTimers, lunar: updateLunar(undefined, { vengeance: true }) };
+    npcHit(0);
+    expect(player.combatTimers.lunar?.vengeance).toBe(true);
+    npcHit(23);
+    npcHit(23);
+    expect(world.pendingHits.map(({ rolledDamage }) => rolledDamage)).toEqual([17, 3, 3]);
+    expect(world.pendingHits[0]).toMatchObject({ impactTick: 11, style: 'typeless', recoil: true });
+    expect(player.combatTimers.lunar?.vengeance).toBe(false);
+  });
   it('reflects nothing off a 0, or without a recoil ring', () => {
     const blocked = fixture();
     blocked.npcHit(0);

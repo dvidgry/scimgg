@@ -43,6 +43,8 @@ export interface EncounterInterfaceOverlaySlotProps {
   readonly models?: WidgetModelSource | null;
   /** Where the slot sits; it centres the overlay inside. */
   readonly style?: React.CSSProperties;
+  /** Whether the encounter's guide plugin is on (`EncounterInterfaceOverlayProps.showGuide`). */
+  readonly showGuide?: boolean;
 }
 
 /** Whether the displayed encounter's interface blocks the game view now ({@link EncounterPresentationModule.interfaceBlocksGameView}). */
@@ -73,6 +75,7 @@ function MountedOverlay({
   viewSize,
   clearArea,
   models,
+  showGuide,
   style,
   Overlay,
 }: EncounterInterfaceOverlaySlotProps & {
@@ -115,6 +118,7 @@ function MountedOverlay({
           viewSize={viewSize ? { width: viewSize.width / scale, height: viewSize.height / scale } : null}
           clearArea={overlayClearArea}
           models={models ?? null}
+          showGuide={showGuide}
           presses={presses ?? NO_PRESSES}
           onClick={press}
           onSounds={onSounds}

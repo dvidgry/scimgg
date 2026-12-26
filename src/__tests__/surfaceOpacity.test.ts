@@ -30,6 +30,7 @@ const CLICK_THROUGH_GLASS: Readonly<Record<string, string>> = {
   'components/BossHealthBarOverlay.css': 'components/BossHealthBarOverlay.tsx',
   'components/DetailedDpsOverlay.css': 'components/DetailedDpsOverlay.tsx',
   'components/PrayerFlickOverlay.css': 'components/PrayerFlickOverlay.tsx',
+  'components/NylocasStallTrackerOverlay.css': 'components/NylocasStallTrackerOverlay.tsx',
   'components/ZukSetTimerOverlay.css': 'components/ZukSetTimerOverlay.tsx',
 };
 

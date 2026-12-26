@@ -53,7 +53,11 @@ function renderWithProviders(element: ReactElement) {
     const { content } = useContextMenu();
     return (
       <div data-testid="context-menu-probe">
-        {content?.entries.map((entry) => `${entry.action}${entry.target ? ` ${entry.target}` : ''}`).join('|')}
+        {content?.entries.map((entry) => (
+          <button key={`${entry.action}${entry.target}`} type="button" onClick={entry.onClick}>
+            {`${entry.action}${entry.target ? ` ${entry.target}` : ''}`}
+          </button>
+        ))}
       </div>
     );
   };
@@ -484,6 +488,19 @@ describe('GamePanel replay tab state', () => {
     expect(onThrallCast).toHaveBeenCalledTimes(1);
     expect(onThrallCast).toHaveBeenCalledWith('Resurrect Greater Skeleton');
     expect(onReplayCursorClick).toHaveBeenCalledWith(151, 262, 'yellow', 3737);
+  });
+
+  it('casts Vengeance at once, and asks which book for Spellbook Swap', () => {
+    const onLunarCast = vi.fn();
+    renderPanel('spellbook', { spellbook: 'lunar', onLunarCast });
+
+    fireEvent(buttonForAltText('Vengeance'), mouseEvent('mousedown', { button: 0, clientX: 151, clientY: 262 }, 1));
+    expect(onLunarCast.mock.calls).toEqual([['Vengeance']]);
+
+    fireEvent(buttonForAltText('Spellbook Swap'), mouseEvent('mousedown', { button: 0, clientX: 9, clientY: 9 }, 2));
+    expect(onLunarCast).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('Swap to Arceuus'));
+    expect(onLunarCast).toHaveBeenLastCalledWith('Spellbook Swap', 'arceuus');
   });
 
   it('records yellow replay markers for combat controls', () => {

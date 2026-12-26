@@ -41,6 +41,7 @@ const DOUSE_SOUNDS: Readonly<
   'Ice Burst': { cast: 171, impact: 170 },
   'Ice Blitz': { cast: 171, impact: 169 },
   'Ice Barrage': { cast: 171, impact: 168 },
+  Humidify: { cast: 3614 },
   [OLM_DOUSE_ITEM_METHOD]: { cast: 2401, castDelayCycles: 10 },
 };
 

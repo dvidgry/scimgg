@@ -236,6 +236,10 @@ const ITEM_ANIMATION_OVERRIDES: Record<number, WeaponAnimationSet> = {
   21003: ELDER_MAUL_ANIMATION_SET,
   27100: ELDER_MAUL_ANIMATION_SET,
 
+  // Dinh's bulwark: poses as generated, and RuneLite gameval names (HUMAN_DINHS_BULWARK_READY, _WALK, _RUN,
+  // _CRUSH). Its generated main attack is -1 too.
+  21015: { ...DEFAULT_ANIMATION_SET, idle: 7508, walk: 7510, run: 7509, attack: 7507 },
+
   // Inquisitor's mace (24417) — same shape as the elder maul above: the generated set has
   // mainAttack -1 AND attackStyle1 -1, so `toWeaponAnimationSet` yields no attack and the
   // swing falls back to the unarmed punch (422). The crush animation (4503) sits in that
@@ -448,6 +452,9 @@ const STYLE_ATTACK_ANIMATIONS: Record<number, Partial<Record<AttackKind, number>
   // Sulphur blades — every swing seen plays BARROW_TORAG_CRUSH (2068, 110 on other players), and the
   // gameval SULPHUR_BLADE_SLASH (10990) none. Lunge, unseen, takes the same clip.
   29084: { melee_slash: 2068, melee_stab: 2068 },
+
+  // Dinh's bulwark — Pummel by RuneLite gameval name (HUMAN_DINHS_BULWARK_CRUSH); no swing observed.
+  21015: { melee_crush: 7507 },
 
   // Blue Moon spear and its Last Man Standing copy, which is not a combat family of it.
   28988: BLUE_MOON_SPEAR_STYLE_ANIMATIONS,

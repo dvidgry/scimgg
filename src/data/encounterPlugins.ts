@@ -24,6 +24,9 @@ export const ENCOUNTER_PLUGINS = {
   setTimer: { encounters: ['inferno'], label: 'Inferno, Zuk wave' },
   // The scythe's 3:1, planned from his cycle's own state (encounters/greatOlm/scytheGuide.ts).
   olmGuide: { encounters: ['great_olm'], label: 'Great Olm' },
+  // The trio's calls, planned by the encounter for its bots too (encounters/nylocas/planner.ts).
+  nylocasGuide: { encounters: ['nylocas'], label: 'The Nylocas' },
+  nylocasStallTracker: { encounters: ['nylocas'], label: 'The Nylocas' },
   // The Godfly melee method, planned from his fight's own state (encounters/yamaP3/godflyGuide.ts).
   yamaGodflyGuide: { encounters: ['yama_p3'], label: 'Yama, no contract or Glyphic Attenuation' },
   // Counts from the attack pattern only Yama's snapshot publishes (encounters/yamaP3/meleeCounter.ts).
@@ -45,6 +48,7 @@ const ENCOUNTER_PLUGIN_SECTION_NAMES: Readonly<Record<string, string>> = {
   vardorvis: 'Vardorvis',
   verzik: 'Verzik Vitur',
   great_olm: 'Great Olm',
+  nylocas: 'The Nylocas',
   yama_p3: 'Yama',
 };
 

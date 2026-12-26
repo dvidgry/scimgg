@@ -125,6 +125,7 @@ interface RenderViewportProps {
   showDoomDelveGuide?: boolean;
   doomLearn?: DelveLearn | null;
   showOlmGuide?: boolean;
+  showNylocasGuide?: boolean;
   showYamaGodflyGuide?: boolean;
   showYamaMeleeCounter?: boolean;
   /** Where the interface covers the top of the scene, in the viewport's pixels. */
@@ -198,6 +199,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   showDoomDelveGuide = false,
   doomLearn = null,
   showOlmGuide = false,
+  showNylocasGuide = false,
   showYamaGodflyGuide = false,
   showYamaMeleeCounter = false,
   topChromeRects,
@@ -913,12 +915,14 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
   const showDoomDelveGuideRef = useRef(showDoomDelveGuide);
   const doomLearnRef = useRef(doomLearn);
   const showOlmGuideRef = useRef(showOlmGuide);
+  const showNylocasGuideRef = useRef(showNylocasGuide);
   const showYamaGodflyGuideRef = useRef(showYamaGodflyGuide);
   const showYamaMeleeCounterRef = useRef(showYamaMeleeCounter);
   const topChromeRectsRef = useRef(topChromeRects);
   showNpcAttackTimerMetronomeRef.current = showNpcAttackTimerMetronome;
   showDoomDelveGuideRef.current = showDoomDelveGuide;
   showOlmGuideRef.current = showOlmGuide;
+  showNylocasGuideRef.current = showNylocasGuide;
   doomLearnRef.current = doomLearn;
   showYamaGodflyGuideRef.current = showYamaGodflyGuide;
   showYamaMeleeCounterRef.current = showYamaMeleeCounter;
@@ -1080,6 +1084,7 @@ export const RenderViewport: React.FC<RenderViewportProps> = ({
           showDoomDelveGuide: showDoomDelveGuideRef.current,
           doomLearn: doomLearnRef.current,
           showOlmGuide: showOlmGuideRef.current,
+          showNylocasGuide: showNylocasGuideRef.current,
           showYamaGodflyGuide: showYamaGodflyGuideRef.current,
           showYamaMeleeCounter: showYamaMeleeCounterRef.current,
           topChromeRects: topChromeRectsRef.current,

@@ -139,6 +139,7 @@ export type SpecialAttackProfileKey =
   | 'swarm'
   | 'snapshot'
   | 'sweep'
+  | 'shieldBash'
   | 'pulsate'
   | 'breakShackles';
 

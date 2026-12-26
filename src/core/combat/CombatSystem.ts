@@ -30,6 +30,7 @@ import {
   resolveDamage,
 } from './damageCalculation';
 import { applyElysianDamageMitigation, ELYSIAN_SPIRIT_SHIELD_ID } from './elysian';
+import { updateLunar, vengeanceDamage } from './lunarSpells';
 import { applyNpcHealing } from './npcHealing';
 import { advanceNpcPoison } from './npcPoison';
 import { type EquipmentHitEffectsSnapshot, resolveEquipmentHitEffects } from './player/equipmentHitEffects';
@@ -421,6 +422,11 @@ export class CombatSystem {
     this.nextAttackTickByActor.set(actorId, tick);
     this.scheduledAttackCycleByActor.delete(actorId);
     this.appliedAttackSpeedupByActor.delete(actorId);
+  }
+
+  /** Puts the actor's next attack off to `tick`. It never brings one forward. */
+  holdNextAttack(actorId: ActorId, tick: number): void {
+    this.nextAttackTickByActor.set(actorId, Math.max(tick, this.nextAttackTickByActor.get(actorId) ?? tick));
   }
 
   /**
@@ -1058,7 +1064,8 @@ export class CombatSystem {
   }
 
   /**
-   * A recoil ring on the player reflects part of a damaging hit from an NPC back at it
+   * Vengeance (`lunarSpells.ts`, spent by it) and a recoil ring on the player each reflect part of a damaging hit from
+   * an NPC back at it
    * (/w/Ring_of_recoil): a typeless player hit queued for the next tick ({@link RECOIL_DELAY_TICKS}),
    * marked {@link PendingHit.recoil}. Like every hit on an NPC it deals at most the NPC's remaining HP
    * (`applyDamage`), so a 1-HP snakeling dies the tick after it hits. An attacker dead by then takes
@@ -1086,25 +1093,33 @@ export class CombatSystem {
     if (!this.isNpcActor(attacker) || !this.isPlayerActor(victim) || !attacker.alive) return;
     if (attacker.immuneToRecoil === true) return;
     if (lifeGenerationOf(attacker) !== attackerLife) return;
-    if (!wearsRecoilRing(victim)) return;
-    const reflected = recoilDamage(damage);
-    if (reflected <= 0) return;
-    this.queuePendingHit(
-      world,
-      {
-        sourceId: victim.id,
-        targetId: attacker.id,
-        style: 'typeless',
-        attackKind: 'typeless',
-        launchTick: world.tick,
-        impactTick: world.tick + RECOIL_DELAY_TICKS,
-        rolledDamage: reflected,
-        accuracySucceeded: true,
-        sourceDeathPolicy: 'persist',
-        recoil: true,
-      },
-      { source: victim, target: attacker },
-    );
+    const { lunar } = victim.combatTimers;
+    const reflections = [
+      lunar?.vengeance ? vengeanceDamage(damage) : 0,
+      wearsRecoilRing(victim) ? recoilDamage(damage) : 0,
+    ];
+    if (reflections[0] > 0) {
+      victim.combatTimers = { ...victim.combatTimers, lunar: updateLunar(lunar, { vengeance: false }) };
+    }
+    for (const reflected of reflections) {
+      if (reflected <= 0) continue;
+      this.queuePendingHit(
+        world,
+        {
+          sourceId: victim.id,
+          targetId: attacker.id,
+          style: 'typeless',
+          attackKind: 'typeless',
+          launchTick: world.tick,
+          impactTick: world.tick + RECOIL_DELAY_TICKS,
+          rolledDamage: reflected,
+          accuracySucceeded: true,
+          sourceDeathPolicy: 'persist',
+          recoil: true,
+        },
+        { source: victim, target: attacker },
+      );
+    }
   }
 
   /**

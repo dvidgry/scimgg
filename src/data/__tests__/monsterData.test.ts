@@ -18,6 +18,7 @@ const WITHOUT_MONSTER_DATA: Readonly<Record<number, string>> = {
   7707: 'Ancestral Glyph',
   7709: 'Rocky support',
   7710: 'Rocky support',
+  8358: 'Nylocas Support (the target on each pillar of the Nylocas room), untargetable',
   8371: 'Verzik Phase 1 to 2 transition actor, untargetable',
   8373: 'Verzik Phase 2 to 3 transition actor, untargetable',
   8375: 'Verzik death form, untargetable',
@@ -77,6 +78,18 @@ const WITHOUT_MONSTER_DATA: Readonly<Record<number, string>> = {
  * values (Verzik's solo HP).
  */
 const AWAITING_MONSTER_DATA_SYNC: Readonly<Record<number, string>> = {
+  8342: 'Nylocas Ischyros (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8343: 'Nylocas Toxobolos (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8344: 'Nylocas Hagios (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8345: 'Nylocas Ischyros (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8346: 'Nylocas Toxobolos (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8347: 'Nylocas Hagios (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8348: 'Nylocas Ischyros, aggressive (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8349: 'Nylocas Toxobolos, aggressive (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8350: 'Nylocas Hagios, aggressive (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8351: 'Nylocas Ischyros, aggressive (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8352: 'Nylocas Toxobolos, aggressive (FORMULA_STATS in npcs/nylocas/nylo.ts)',
+  8353: 'Nylocas Hagios, aggressive (FORMULA_STATS in npcs/nylocas/nylo.ts)',
   8372: 'Verzik Vitur, Normal Mode Phase 2 (PHASE_TWO_STATS in encounters/verzik/PhaseTwoCombat.ts)',
   8374: 'Verzik Vitur, Normal Mode Phase 3 (PHASE_THREE_STATS in encounters/verzik/phaseThree.ts)',
   8381: 'Nylocas Ischyros (VERZIK_NYLOCAS_STATS in npcs/verzik/actors.ts)',

@@ -153,6 +153,8 @@ const ENCOUNTER_DYNAMIC_COVERAGE: Readonly<Record<string, readonly string[]>> = 
   yama_p3_glyphic: fightAndDeath('yama_p3_glyphic'),
   [DUKE_KIND]: ['startup duke', 'duke opening and enrage'],
   [VARDORVIS_KIND]: ['startup vardorvis', ...fightAndDeath(VARDORVIS_KIND)],
+  // No boss to kill: the room is cleared, and three bots fight it in the ordinary fight.
+  nylocas: ['nylocas fight'],
   // The lobby's only runtime assets are its scene bosses, loaded and posed by its startup.
   lobby: ['startup lobby'],
   // Run from the Zuk entry (wave 69), where the boss and Zuk's practice commands live.
@@ -1786,12 +1788,14 @@ async function runEncounterDynamics(): Promise<void> {
       });
     }
 
-    await runner.run('encounter dynamics', `${kind} boss death`, (scenario) => {
-      const boss = bossOf(engine);
-      engine.setBossHp(0);
-      play(session, 20);
-      scenario.require(!boss.alive, `${boss.id} died and its death played for 20 ticks`);
-    });
+    if (ENCOUNTER_DYNAMIC_COVERAGE[kind].includes(`${kind} boss death`)) {
+      await runner.run('encounter dynamics', `${kind} boss death`, (scenario) => {
+        const boss = bossOf(engine);
+        engine.setBossHp(0);
+        play(session, 20);
+        scenario.require(!boss.alive, `${boss.id} died and its death played for 20 ticks`);
+      });
+    }
     session.scene.dispose?.();
   }
   await runSolModifiers();

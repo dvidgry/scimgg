@@ -25,6 +25,7 @@ export const RUNE = {
   blood: 565,
   soul: 566,
   wrath: 21880,
+  astral: 9075,
 } as const;
 
 /**
@@ -129,6 +130,11 @@ export const UNLIMITED_RUNE_SOURCES: Readonly<Record<number, readonly number[]>>
  */
 export const MARK_OF_DARKNESS_SPELL = 'Mark of Darkness';
 export const DEATH_CHARGE_SPELL = 'Death Charge';
+export const VENGEANCE_SPELL = 'Vengeance';
+export const VENGEANCE_OTHER_SPELL = 'Vengeance Other';
+export const SPELLBOOK_SWAP_SPELL = 'Spellbook Swap';
+const LUNAR_SPELLS: ReadonlySet<string> = new Set([VENGEANCE_SPELL, VENGEANCE_OTHER_SPELL, SPELLBOOK_SWAP_SPELL]);
+export const isLunarSpell = (spellName: string): boolean => LUNAR_SPELLS.has(spellName);
 
 /**
  * The nine Resurrect spells, by tier (lesser, superior, greater): Magic level 38 / 57 / 76 and runes air + mind + cosmic / earth + death + cosmic / fire + blood + cosmic, the same for ghost, skeleton and zombie. Source: https://oldschool.runescape.wiki/w/Thrall, matching the costs the spellbook panel already lists. Rune quantities are not modelled, as for every spell here.
@@ -217,6 +223,12 @@ export const SPELL_LEVEL_REQUIREMENTS: Readonly<Record<string, number>> = {
   [MARK_OF_DARKNESS_SPELL]: 59,
   [DEATH_CHARGE_SPELL]: 80,
   ...THRALL_SPELL_LEVELS,
+  // --- Lunar utility the engine implements (cache params) ---
+  // Cast by a Great Olm Douse alone.
+  Humidify: 68,
+  [VENGEANCE_OTHER_SPELL]: 93,
+  [VENGEANCE_SPELL]: 94,
+  [SPELLBOOK_SWAP_SPELL]: 96,
 };
 
 /** Magic level needed for a spell, or null when the spell has no requirement data. */
@@ -286,6 +298,10 @@ export const SPELL_RUNE_REQUIREMENTS: Readonly<Record<string, readonly number[]>
   // Wiki, Death Charge § Cost: "1 Death rune 1 Blood rune 1 Soul rune".
   [DEATH_CHARGE_SPELL]: [RUNE.death, RUNE.blood, RUNE.soul],
   ...THRALL_SPELL_RUNES,
+  Humidify: [RUNE.astral, RUNE.water, RUNE.fire],
+  [VENGEANCE_OTHER_SPELL]: [RUNE.astral, RUNE.death, RUNE.earth],
+  [VENGEANCE_SPELL]: [RUNE.astral, RUNE.death, RUNE.earth],
+  [SPELLBOOK_SWAP_SPELL]: [RUNE.astral, RUNE.cosmic, RUNE.law],
 };
 
 /** Rune types a spell needs, or null when the spell has no requirement data. */

@@ -139,6 +139,7 @@ describe('weapons with accepted limitations', () => {
       '11959',
       '12788',
       '12899',
+      '21015',
       '22292',
       '22516',
       '23987',

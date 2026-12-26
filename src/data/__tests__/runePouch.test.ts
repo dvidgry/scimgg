@@ -44,7 +44,7 @@ describe('SUPPORTED_RUNES', () => {
     const known = [...Object.values(RUNE), ...Object.values(COMBINATION_RUNE)];
 
     expect(known.filter((id) => !offered.has(id))).toEqual([]);
-    expect(SUPPORTED_RUNES).toHaveLength(21);
+    expect(SUPPORTED_RUNES).toHaveLength(22);
     expect(offered.size).toBe(SUPPORTED_RUNES.length);
   });
 
@@ -97,6 +97,7 @@ describe('RUNE_GROUPS', () => {
           'Chaos rune',
           'Nature rune',
           'Law rune',
+          'Astral rune',
           'Death rune',
           'Blood rune',
           'Soul rune',

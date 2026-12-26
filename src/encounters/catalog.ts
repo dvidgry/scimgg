@@ -83,6 +83,7 @@ export const VARDORVIS_KIND = 'vardorvis';
 export const BANDOS_KIND = 'bandos';
 export const WARDENS_KIND = 'wardens';
 export const DOOM_KIND = 'doom';
+export const NYLOCAS_KIND = 'nylocas';
 
 export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 2: the `set-opening-style` command (a recorded encounter command) was removed. 1 plays back only.
@@ -163,6 +164,12 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // Unlisted until the fight has been checked in-world.
   { kind: WARDENS_KIND, variantKinds: [], slug: 'wardens', registered: true, unlisted: true, replayVersion: 1 },
   { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 1 },
+  // Unlisted until the calls have been checked against live rooms.
+  // 2: each wave's pillars, spawn tiles and walks follow recorded rooms.
+  // 3: a melee teammate with nothing to hit waits where a dying big is about to split.
+  // 4: the walls beside the gates block line of sight down the lanes.
+  // 5: the melee's calls on 11 W, 18, 23 E and 25 W, and its cleanup. Earlier versions play back only.
+  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 5 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(
