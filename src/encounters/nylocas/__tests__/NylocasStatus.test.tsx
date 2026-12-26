@@ -65,8 +65,8 @@ describe("the Nylocas' call panel", () => {
     expect(screen.getByText('Wave 31 · 0/12 up · Boss spawn 2:55.2')).toBeTruthy();
   });
 
-  it('names a place to be, and no hit, for splits still to drop', () => {
-    show({ ...room, now: { ...call, weapon: 'sulphur', split: true, targets: 1, ticks: 3, ready: true }, next: null });
+  it('names a place to be, and no hit, for splits still to drop, and counts to the drop', () => {
+    show({ ...room, now: { ...call, weapon: 'sulphur', split: true, targets: 1, ticks: 5, dropsIn: 3 }, next: null });
     expect(screen.getByText('BE READY 12 splits in 3')).toBeTruthy();
     expect(screen.queryByText(/SULPHUR/)).toBeNull();
   });

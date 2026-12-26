@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getArenaConfig, setArenaConfig } from '../../../core/constants';
 import type { NylocasLane, NylocasStyle } from '../../../npcs/nylocas/constants';
 import type { Coordinate } from '../../../types/simulation';
+import { nylocasArena } from '../arena';
 import { NYLOCAS_WEAPONS } from '../arsenal';
 import { NYLOCAS_CALLS } from '../calls';
 import { NYLOCAS_ROLES, type NylocasRole } from '../controls';
@@ -16,6 +18,10 @@ import {
 } from '../planner';
 import { NYLOCAS_WAVES } from '../waves';
 import { REPLAY_WALKS } from './replayWalks.fixture';
+
+const outside = getArenaConfig();
+beforeEach(() => setArenaConfig(nylocasArena()));
+afterEach(() => setArenaConfig(outside, true));
 
 const nylo = (id: string, styles: readonly NylocasStyle[], rest: Partial<PlannedNylo> = {}): PlannedNylo => ({
   id,
@@ -325,6 +331,13 @@ describe('the plan', () => {
     const west = plan(comingWave(5, 3), 'melee', { wave: 4 }).first;
     expect(west).toMatchObject({ weapon: 'bow', inTicks: 4, call: { wave: 5, size: 2 } });
     expect(west?.tile[0]).toBe(26);
+  });
+
+  it('shoots down a lane only from in front of its gate, however near the attacker is', () => {
+    const inLane = nylo('lane', ['mage'], { lane: 'west', split: false, position: [21, 24], age: 4 });
+    const { first } = plan([inLane], 'mage', { tile: [26, 22] });
+    expect(first).toMatchObject({ targetId: 'lane', inTicks: 0 });
+    expect([24, 25]).toContain(first?.tile[1]);
   });
 
   it('starts nothing that would make a prefire late', () => {

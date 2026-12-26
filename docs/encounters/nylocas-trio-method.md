@@ -234,9 +234,10 @@ spawns, 20 E big at once, 26 S big only once it is in the room, and the wave 28s
 | Ranger | 5 W big | The same tile | After the blowpipe on 4 W small in front of it |
 | Ranger | 8-11 W bigs | 1 tile in from the west gate | 11 on the first tick |
 | Melee | 6, 20, 24 E and 29 S bigs, scythe | Where they enter | The first tick |
-| Melee | 23 E big, Ayak | Anywhere in range | The first tick |
+| Melee | 23 E big, Ayak | In range and in line with the gate | The first tick |
 
-The guides give no tile for the other calls, so the planner picks one in range. Holding the later ones to the gate as well
+Nobody sees down a lane past the wall beside its gate, so every hit into one is made from about square in front of it. The guides
+give no tile for the other calls, so the planner picks one in range and in sight. Holding the later ones to the gate as well
 was tried: it took 2:55.2 from 65% of rooms to 51%.
 
 ## Spells

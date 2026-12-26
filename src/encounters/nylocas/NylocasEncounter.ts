@@ -136,7 +136,8 @@ function describeHit(planned: Plan['first'], nylos: readonly PlannedNylo[]): Nyl
     targets: planned.npcIds.length,
     called: planned.call !== null,
     ...(planned.call?.special ? { why: planned.call.special.why } : {}),
-    ...(planned.ready ? { ready: true as const } : {}),
+    // Its age is that of the tick planned for, the next one.
+    ...(planned.ready ? { dropsIn: 1 - target.age } : {}),
     stand: planned.tile,
   };
 }

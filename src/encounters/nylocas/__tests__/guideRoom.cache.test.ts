@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { hasLineOfSightToNpc } from '../../../core/combat/distance';
 import type { ObjTypeLoader } from '../../../rs/config/objtype/ObjTypeLoader';
 import { loadCacheLoaders, REAL_CACHE_TEST_TIMEOUT_MS, skipWithoutRealCache } from '../../../test/helpers/real-cache';
 import { NYLOCAS_WEAPONS } from '../arsenal';
 import { NYLOCAS_THRALL } from '../casts';
+import { isRoomFloor, NYLOCAS_KIND } from '../constants';
 import { nylocasOf, playGuideRoom } from './guideRoom';
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -54,22 +56,59 @@ describe.skipIf(skipWithoutRealCache('pinned'))("the Nylocas Guide's auto mode o
     expect(west?.tile[0]).toBe(26);
   });
 
-  it('has the melee beside a dying big as its splits drop, and hitting one at once', () => {
+  it('counts down to the tick the splits drop', () => {
     let known = new Set<string>();
-    let wasReady = false;
-    let met = 0;
-    playGuideRoom(objTypeLoader, 'melee', 3, (state) => {
+    let due: number | null = null;
+    let drops = 0;
+    playGuideRoom(objTypeLoader, 'melee', 1, (state) => {
       const { now, marks } = nylocasOf(state);
-      const [x, y] = state.playerPosition;
-      const dropped = marks.filter(({ npcId, split }) => split && !known.has(npcId)).map(({ npcId }) => npcId);
-      const isNear = state.npcs.some(
-        ({ id, position }) =>
-          dropped.includes(id) && Math.max(Math.abs(position[0] - x), Math.abs(position[1] - y)) <= 2,
-      );
-      if (wasReady && isNear && now?.ticks === 0 && now.split) met++;
+      if (due === state.currentTick) {
+        expect(marks.some(({ npcId, split }) => split && !known.has(npcId))).toBe(true);
+        drops++;
+      }
       known = new Set(marks.map(({ npcId }) => npcId));
-      wasReady = now?.ready === true;
+      if (now?.dropsIn !== undefined) {
+        expect(now.dropsIn).toBeGreaterThan(0);
+        due = state.currentTick + now.dropsIn;
+      } else due = null;
     });
+    expect(drops).toBeGreaterThan(0);
+  });
+
+  it('has nobody shoot down a lane through the wall beside its gate', () => {
+    let shots = 0;
+    playGuideRoom(objTypeLoader, 'melee', 1, ({ encounter, npcs }) => {
+      if (encounter.kind !== NYLOCAS_KIND) return;
+      for (const { tile, attackedId } of encounter.state.bots) {
+        const target = npcs.find(({ id }) => id === attackedId);
+        if (!target || isRoomFloor(target.position)) continue;
+        shots++;
+        expect(hasLineOfSightToNpc(...tile, ...target.position, target.size), `${tile} to ${target.position}`).toBe(
+          true,
+        );
+      }
+    });
+    expect(shots).toBeGreaterThan(0);
+  });
+
+  it('has the melee beside a dying big as its splits drop, and hitting one at once', () => {
+    let met = 0;
+    for (const seed of SEEDS) {
+      let known = new Set<string>();
+      let wasReady = false;
+      playGuideRoom(objTypeLoader, 'melee', seed, (state) => {
+        const { now, marks } = nylocasOf(state);
+        const [x, y] = state.playerPosition;
+        const dropped = marks.filter(({ npcId, split }) => split && !known.has(npcId)).map(({ npcId }) => npcId);
+        const isNear = state.npcs.some(
+          ({ id, position }) =>
+            dropped.includes(id) && Math.max(Math.abs(position[0] - x), Math.abs(position[1] - y)) <= 2,
+        );
+        if (wasReady && isNear && now?.ticks === 0 && now.split) met++;
+        known = new Set(marks.map(({ npcId }) => npcId));
+        wasReady = now?.dropsIn !== undefined;
+      });
+    }
     expect(met).toBeGreaterThan(0);
   });
 

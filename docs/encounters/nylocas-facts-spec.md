@@ -27,6 +27,9 @@ Sources:
 - Map square (51, 66), region 13122. Its terrain is in the pinned cache.
 - Floor, local tiles: x 26-37, y 19-30, less a 2 by 2 notch in each corner for a pillar (the cache's blocked tiles).
 - Three lanes: east, south, west. Four pillars (Supports).
+- The wall on both sides of each gate stops shots: x 25 and 38 at y 21-23 and 26-28, and y 18 at x 28-30 and 33-35. The gates' own
+  tiles, y 24-25 and x 31-32, do not, nor do the pillars (cache). So a Nylocas in a lane can be hit only from about square in front
+  of its gate: 5 W big on spawning, by an Ayak, only from the two tiles touching the gate, where Menace has you stand.
 - Lane spawn tiles, world coordinates (Blert plugin, `SpawnType.java`):
 
 | Lane | Tiles |

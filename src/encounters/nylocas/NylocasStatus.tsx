@@ -10,8 +10,8 @@ import './NylocasStatus.css';
 
 /** "SCYTHE 12 east big", with what is particular about it. */
 export function describeCall(call: NylocasNextCall): string {
-  const { weapon, wave, lane, size, split, flicker, targets, why, ready } = call;
-  if (ready) return `BE READY ${wave} splits`;
+  const { weapon, wave, lane, size, split, flicker, targets, why, dropsIn } = call;
+  if (dropsIn !== undefined) return `BE READY ${wave} splits`;
   const where = split ? `${wave} split` : `${wave} ${lane} ${size === 2 ? 'big' : 'small'}`;
   const kind = [flicker ? 'flicker' : '', targets > 1 ? (targets === 2 ? 'double' : `x${targets}`) : ''];
   return [NYLOCAS_WEAPONS[weapon].label, where, ...kind, why ? `(${why})` : ''].filter(Boolean).join(' ');
@@ -69,7 +69,7 @@ export function NylocasStatus({
         {showGuide && cast && <div className="nylocas-status__cast">{describeCast(cast)}</div>}
         {showGuide && now && (
           <div className="nylocas-status__now">
-            {describeCall(now)} {when(now.ticks)}
+            {describeCall(now)} {when(now.dropsIn ?? now.ticks)}
           </div>
         )}
         {showGuide && next && (

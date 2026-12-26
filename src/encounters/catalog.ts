@@ -166,8 +166,9 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 1 },
   // Unlisted until the calls have been checked against live rooms.
   // 2: each wave's pillars, spawn tiles and walks follow recorded rooms.
-  // 3: a melee teammate with nothing to hit waits where a dying big is about to split. Versions 1 and 2 play back only.
-  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 3 },
+  // 3: a melee teammate with nothing to hit waits where a dying big is about to split.
+  // 4: the walls beside the gates block line of sight down the lanes. Earlier versions play back only.
+  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 4 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(
