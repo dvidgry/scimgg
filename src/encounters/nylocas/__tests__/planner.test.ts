@@ -6,6 +6,7 @@ import { NYLOCAS_CALLS } from '../calls';
 import { NYLOCAS_ROLES, type NylocasRole } from '../controls';
 import {
   areaTargets,
+  comingSplit,
   comingWave,
   footprintDistance,
   type PlannedNylo,
@@ -93,6 +94,55 @@ describe('the plan', () => {
       targetId: 'called',
       weapon: call.weapon,
       call,
+    });
+  });
+
+  describe('beside a big that is about to split', () => {
+    const splitting = [comingSplit({ id: 'big', lane: 'west', position: [26, 24] }, 11, 5)];
+
+    it('has the melee wait in reach of the splits, ready as they can first be hit', () => {
+      const { first } = plan(splitting, 'melee', { tile: [36, 24] });
+      expect(first).toMatchObject({ ready: true, inTicks: 6, call: null });
+      expect(footprintDistance({ position: [26, 24], size: 1 }, first?.tile ?? [0, 0])).toBe(1);
+    });
+
+    it('comes after anything there is to hit', () => {
+      const { first } = plan([nylo('up', ['mage'], { position: [36, 24] }), ...splitting]);
+      expect(first?.targetId).toBe('up');
+      expect(first?.ready).toBeUndefined();
+    });
+
+    it('is left out where it would make a call late', () => {
+      const big = nylo('big', ['melee'], { wave: 20, lane: 'east', size: 2, split: false, age: 4, position: [40, 24] });
+      expect(plan([big, ...splitting], 'melee', { wave: 20, tile: [36, 24] }).first).toMatchObject({ targetId: 'big' });
+    });
+
+    it("counts for Dinh's special once it has dropped, and not before", () => {
+      const big = nylo('big', ['melee'], {
+        wave: 26,
+        lane: 'south',
+        size: 2,
+        split: false,
+        hp: 16,
+        position: [31, 22],
+      });
+      const near = ['a', 'b'].map((id) => nylo(id, ['melee'], { wave: 27, position: [30, 24], age: 30 }));
+      const weaponWith = (inTicks: number) =>
+        plan(
+          [{ ...big, age: 10 }, ...near, comingSplit({ id: 'other', lane: 'south', position: [33, 24] }, 27, inTicks)],
+          'melee',
+          {
+            wave: 27,
+            specialEnergy: 50,
+          },
+        ).first?.weapon;
+      expect(weaponWith(0)).toBe('bulwark');
+      expect(weaponWith(12)).toBe('scythe');
+    });
+
+    it('is not for the ranger and the mage, who hit from where they are', () => {
+      expect(plan(splitting, 'range').first).toBeNull();
+      expect(plan(splitting, 'mage').first).toBeNull();
     });
   });
 

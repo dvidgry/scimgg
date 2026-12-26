@@ -77,6 +77,7 @@ import {
 import { pillarFor } from './pillarPaths';
 import {
   areaTargets,
+  comingSplit,
   comingWave,
   footprintDistance,
   type Plan,
@@ -135,6 +136,7 @@ function describeHit(planned: Plan['first'], nylos: readonly PlannedNylo[]): Nyl
     targets: planned.npcIds.length,
     called: planned.call !== null,
     ...(planned.call?.special ? { why: planned.call.special.why } : {}),
+    ...(planned.ready ? { ready: true as const } : {}),
     stand: planned.tile,
   };
 }
@@ -530,6 +532,14 @@ export class NylocasEncounter implements Encounter {
           ),
         }),
       );
+    for (const big of this.nylos(ctx)) {
+      const gone = big.size === 2 ? nyloRemovalTick(big, ctx.tick) : null;
+      if (gone === null || gone <= ctx.tick) continue;
+      const { id, position, state } = big;
+      nylos.push(
+        comingSplit({ id, lane: state.lane, position: [...position] }, splitWave(this.clock.wave), gone - tick),
+      );
+    }
     const { nextCheckTick, wave } = this.clock;
     const coming = nextCheckTick === null ? Number.POSITIVE_INFINITY : nextCheckTick - tick;
     // At 0 it spawns on the very tick planned for: dropped then, a prefire would lose its place to a spare hit.

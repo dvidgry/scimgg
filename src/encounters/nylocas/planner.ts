@@ -39,6 +39,8 @@ export interface PlannedNylo {
   /** Hitpoints left once every hit on its way has landed. */
   readonly hp: number;
   readonly position: Coordinate;
+  /** A dying big's split, still to drop (`comingSplit`). */
+  readonly coming?: true;
 }
 
 export interface PlanAgent {
@@ -66,6 +68,8 @@ export interface PlannedHit {
   /** Where to stand for it. */
   readonly tile: Coordinate;
   readonly call: NylocasCall | null;
+  /** Where splits are about to drop: nothing to hit yet, only a place to be. */
+  readonly ready?: true;
 }
 
 export interface Plan {
@@ -265,6 +269,31 @@ export function comingWave(wave: number, inTicks: number): PlannedNylo[] {
   }));
 }
 
+/**
+ * What a dying big leaves in `inTicks`: an area hit made later may take it in, and the melee can be there as it drops.
+ * It leaves two, whose styles are drawn as they drop. One melee stands for both: five times in nine there is one.
+ */
+export function comingSplit(
+  big: Pick<PlannedNylo, 'id' | 'lane' | 'position'>,
+  wave: number,
+  inTicks: number,
+): PlannedNylo {
+  return {
+    id: `coming-split-${big.id}`,
+    wave,
+    lane: big.lane,
+    size: 1,
+    split: true,
+    styles: ['melee'],
+    aggressive: false,
+    pillar: null,
+    age: -inTicks,
+    hp: 8,
+    position: big.position,
+    coming: true,
+  };
+}
+
 /** What each role reaches for while nothing is due: its own style first. */
 const FILL_ORDER: Readonly<Record<NylocasRole, readonly NylocasStyle[]>> = {
   melee: ['melee', 'mage', 'range'],
@@ -280,7 +309,7 @@ const FILL_WEAPONS: Readonly<Record<NylocasRole, Readonly<Record<NylocasStyle, r
 };
 
 export interface PlanRoom {
-  /** Everything up and not yet dead, and the next wave if it is close (`comingWave`). */
+  /** Everything up and not yet dead, what dying bigs are about to leave (`comingSplit`), and the next wave if it is close (`comingWave`). */
   readonly nylos: readonly PlannedNylo[];
   /** Ones a teammate is about to hit: not to be filled on. */
   readonly taken: ReadonlySet<string>;
@@ -421,7 +450,9 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   // Both of a pair wait for the swing that has both.
   const isCalled = ({ id }: PlannedNylo) =>
     calls.some((one) => one.targetId === id || (pairSlack.has(one.targetId) && one.npcIds.includes(id)));
-  const open = alive.filter((nylo) => nylo.age >= 0 && !isIgnored(nylo) && !called.has(nylo.id) && !isCalled(nylo));
+  const open = alive.filter(
+    (nylo) => !nylo.coming && nylo.age >= 0 && !isIgnored(nylo) && !called.has(nylo.id) && !isCalled(nylo),
+  );
   const pick = (from: readonly PlannedNylo[]): PlannedHit | null =>
     fillHits(from, agent.tile, agent.cooldown)[0]?.planned ?? null;
   /** Every hit worth making from `tile` once `cooldown` is up, the best first. */
@@ -465,5 +496,10 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     (room.wave >= 20
       ? (pick(wanted) ?? pick(open.filter((nylo) => nylo.age < EXPLOSION_REMOVAL_AGE[nylo.size] - LEFTOVER_TICKS)))
       : null);
-  return fill ? { first: fill, next: due } : { first: due, next: later };
+  if (fill) return { first: fill, next: due };
+  // "Always ready to hit the melee": with nothing to hit, the melee waits where a dying big is about to split.
+  const ready = agent.role === 'melee' ? pick(alive.filter(({ coming }) => coming)) : null;
+  return ready && ready.inTicks > agent.cooldown
+    ? { first: { ...ready, ready: true }, next: due }
+    : { first: due, next: later };
 }

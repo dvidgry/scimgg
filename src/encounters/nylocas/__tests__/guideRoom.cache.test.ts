@@ -54,6 +54,25 @@ describe.skipIf(skipWithoutRealCache('pinned'))("the Nylocas Guide's auto mode o
     expect(west?.tile[0]).toBe(26);
   });
 
+  it('has the melee beside a dying big as its splits drop, and hitting one at once', () => {
+    let known = new Set<string>();
+    let wasReady = false;
+    let met = 0;
+    playGuideRoom(objTypeLoader, 'melee', 3, (state) => {
+      const { now, marks } = nylocasOf(state);
+      const [x, y] = state.playerPosition;
+      const dropped = marks.filter(({ npcId, split }) => split && !known.has(npcId)).map(({ npcId }) => npcId);
+      const isNear = state.npcs.some(
+        ({ id, position }) =>
+          dropped.includes(id) && Math.max(Math.abs(position[0] - x), Math.abs(position[1] - y)) <= 2,
+      );
+      if (wasReady && isNear && now?.ticks === 0 && now.split) met++;
+      known = new Set(marks.map(({ npcId }) => npcId));
+      wasReady = now?.ready === true;
+    });
+    expect(met).toBeGreaterThan(0);
+  });
+
   it.each([
     ['melee', 'melee'],
     ['melee', 'meleeTorva'],

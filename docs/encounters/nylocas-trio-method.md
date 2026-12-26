@@ -177,6 +177,39 @@ Ages count from the spawn tick, for a wave that did not stall. Read off frames, 
 - The 255 player carries a Sanguinesti staff, not an Eye of Ayak. Its mage hits come at a different speed from the guide's.
 - Splits are named after the *next* wave to spawn, in the players' overlay as in the guides.
 
+## A max-efficiency melee's two rooms
+
+Source: "Max Eff Trio ToB MDPS (2x s15 examples) Full Commentary" by Logan (https://www.youtube.com/watch?v=hG6z0KDyvlI),
+4:45 and 23:00, read 2026-12-26: his commentary, and his hits by tick from the XP counter and room timer. Both bosses are
+at 2:57.6, after three and four stalls, and he calls both rooms poorly played. So what he says to do counts for more here
+than what he did.
+
+| Call | Room 1, tick (age) | Room 2, tick (age) |
+| --- | --- | --- |
+| 13 E big | 114 (22), Dinh's special | 113 (21), scythe |
+| 19 W big, Ayak | 143 (3) | 143 (3) |
+| 20 E big, scythe | 159 (7) | 159 (7) |
+| 21 S doubles, scythe | 176 (8) | 176 (8) |
+| West 22 S, blowpipe | No blowpipe hit | 181 and 183 (5 and 7) |
+| 24 E big, scythe | 205 (9) | 205 (9) and 210 |
+| 26 S big | 224 (12), Dinh's special | 221 (9) |
+| 29 S big, scythe | 235 (7) | 235 (7) |
+| Last wave in, room clear | 248, 280 | 252, 278 |
+
+The ticks are those of the XP drops, about a tick either way. They agree with the calls above. His advice, and what each piece did
+in rooms played by auto mode as the melee, against the same planner without it:
+
+| He says | 2:55.2 with it | Without | Verdict |
+| --- | --- | --- | --- |
+| Be ready for a big's splits before they drop | 88.3% of 16000 | 87.7% | Played. Half a point, which may be luck |
+| In an empty room leave 5 S small to the ranger and hit a 6 split | 87.4% of 3200 | 87.5% | Level. The melee keeps 5 S, as in the guide |
+| Dinh's special on 13 E big in a room full of melees, killing 12 S big with it | 86.2% of 1200 | 86.2% | Level. The guide says never to pop the two together |
+| Fill with the blowpipe and the Ayak between calls | 86.8% of 1200 | 86.2% | Within luck |
+| Hit what brings the room under the cap when it is one over | 86.4% of 1200 | 86.2% | Level |
+
+He also says what the planner did already: all the wave 6 splits have to die, the 2s, 3s and 4s expire, 19 W big is hit 2 ticks after it
+spawns, 20 E big at once, 26 S big only once it is in the room, and the wave 28s are left in cleanup.
+
 ## Where the sources pull apart
 
 - The melee guide has the mage bigs of 23 E hit by melee and mage; both mean it. The ranger's guide has 11 W big hit by
@@ -252,6 +285,9 @@ never to a big before wave 20. The bots and the player's marks use the same plan
   up the room").
 - The ranger chins 9 W big once and then bows it, whether or not the 8 is dead.
 - From wave 20 a spare hit is chosen for a likely kill with a quick weapon, bigs first, rather than by style.
+- The plan sees the splits a dying big is about to leave, as a player sees the big die. Dinh's special counts them if they will be out
+  when it lands, one melee for each big, and a melee with nothing to hit waits beside the big. The panel then says "BE READY"
+  and names no weapon: their styles are not known until they drop.
 - Splits carry the number of the next wave to spawn when they appear, as in the guides and the players' overlay.
 
 ## How often it makes 2:55.2

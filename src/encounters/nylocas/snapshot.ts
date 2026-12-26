@@ -37,6 +37,8 @@ export interface NylocasNextCall {
   readonly called: boolean;
   /** What in the room calls for the special. */
   readonly why?: string;
+  /** Splits about to drop, of a style not known yet: somewhere to be, not something to hit. */
+  readonly ready?: true;
   /** Where to be for it. */
   readonly stand: Coordinate;
 }

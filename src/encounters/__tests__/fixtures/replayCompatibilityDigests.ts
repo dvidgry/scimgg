@@ -744,6 +744,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=35,nylocas=1': '98095eae',
     // Version 2: pillars, spawn tiles and walks follow recorded rooms.
     'engine=35,nylocas=2': '0b3f56ed',
+    // Version 3: a melee teammate waits where a dying big is about to split, which the opening does not reach.
+    'engine=35,nylocas=3': '0b3f56ed',
   },
   'wardens/enrage-first-row': {
     'engine=35,wardens=1': '0375c696',
