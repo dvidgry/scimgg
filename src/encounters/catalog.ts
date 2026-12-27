@@ -179,7 +179,7 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 3: a melee teammate with nothing to hit waits where a dying big is about to split.
   // 4: the walls beside the gates block line of sight down the lanes.
   // 5: the melee's calls on 11 W, 18, 23 E and 25 W, and its cleanup. Earlier versions play back only.
-  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 5 },
+  { kind: NYLOCAS_KIND, variantKinds: [], slug: 'nylocas', registered: true, unlisted: true, replayVersion: 6 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

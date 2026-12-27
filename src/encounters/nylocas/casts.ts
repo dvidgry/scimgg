@@ -7,7 +7,9 @@ import {
   VENGEANCE_OTHER_SPELL,
   VENGEANCE_SPELL,
 } from '../../data/spellRunes';
+import type { NylocasLane } from '../../npcs/nylocas/constants';
 import type { SpellbookType } from '../../types/spellbook';
+import type { NylocasRole } from './controls';
 
 /** A spell for the player to cast this tick, beside their hits. */
 export interface NylocasCast {
@@ -23,6 +25,13 @@ export const THRALL_PRAYER_FLOOR = 45;
 /** The swap holds the next attack back; this long before it is due, it costs nothing. */
 export const SWAP_FREE_TICKS = 4;
 
+/** The melee's Death Charge is after the 13 east big, the ranger's after their claw special on the 20 west one. */
+export const CHARGE_AFTER: Readonly<Record<NylocasRole, { readonly wave: number; readonly lane: NylocasLane }>> = {
+  melee: { wave: 13, lane: 'east' },
+  range: { wave: 20, lane: 'west' },
+  mage: { wave: 13, lane: 'east' },
+};
+
 export interface CastSituation {
   readonly player: PlayerActor;
   readonly hasThrall: boolean;
@@ -30,8 +39,8 @@ export interface CastSituation {
   readonly nextHitTicks: number | null;
   /** No wave is in yet: the method has the thrall up as you enter, whatever it holds back. */
   readonly isEntering: boolean;
-  /** The 13 east big has come and gone: the method's Death Charge is after its scythe. */
-  readonly afterThirteenBig: boolean;
+  /** The big that the method's Death Charge comes after is gone (`CHARGE_AFTER`). */
+  readonly isChargeDue: boolean;
   readonly mateNeedsVengeance: boolean;
 }
 
@@ -41,7 +50,7 @@ export function planCast({
   hasThrall,
   nextHitTicks,
   isEntering,
-  afterThirteenBig,
+  isChargeDue,
   mateNeedsVengeance,
 }: CastSituation): NylocasCast | null {
   const { combatTimers, combatSupplies } = player;
@@ -58,7 +67,7 @@ export function planCast({
     combatTimers.resurrectCooldownTicks === 0 &&
     player.prayerState.points >= THRALL_PRAYER_FLOOR &&
     canPay(NYLOCAS_THRALL);
-  const charge = afterThirteenBig && combatTimers.deathChargeCooldownTicks === 0 && canPay(DEATH_CHARGE_SPELL);
+  const charge = isChargeDue && combatTimers.deathChargeCooldownTicks === 0 && canPay(DEATH_CHARGE_SPELL);
   if (openSpellbook('lunar', combatTimers) !== 'lunar') {
     return thrall ? { spell: NYLOCAS_THRALL } : charge ? { spell: DEATH_CHARGE_SPELL } : null;
   }

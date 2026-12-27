@@ -56,6 +56,49 @@ describe.skipIf(skipWithoutRealCache('pinned'))("the Nylocas Guide's auto mode o
     expect(west?.tile[0]).toBe(26);
   });
 
+  it.each(SEEDS)("plays the ranger's own notes, room %i", (seed) => {
+    const shots: {
+      wave: number;
+      lane: string;
+      size: number;
+      weapon: string;
+      worn: readonly unknown[];
+      tick: number;
+    }[] = [];
+    const waves = new Map<number, number>();
+    let due: (typeof shots)[number] | null = null;
+    let ready = 0;
+    let charged = 0;
+    let energy = 0;
+    playGuideRoom(objTypeLoader, 'range', seed, (state, inputs) => {
+      const { now, wave } = nylocasOf(state);
+      const { currentTick: tick, playerNextAttackTick, playerEquipment } = state;
+      if (!waves.has(wave)) waves.set(wave, tick);
+      if (due && playerNextAttackTick !== ready) shots.push({ ...due, worn: Object.values(playerEquipment) });
+      ready = playerNextAttackTick;
+      energy = state.specialAttack.energy;
+      if (!charged && inputs.some((input) => input.type === 'cast' && input.spell === 'Death Charge')) charged = tick;
+      due = now && now.ticks === 0 && !now.split && now.called ? { ...now, worn: [], tick } : null;
+    });
+    const shot = (wave: number, lane: string, size: number, weapon: string) =>
+      shots.find((one) => one.wave === wave && one.lane === lane && one.size === size && one.weapon === weapon);
+    // Inputs made while a wave's first tick shows land on the first tick it can be hit.
+    for (const [wave, lane, weapon] of [
+      [7, 'south', 'bow'],
+      [9, 'west', 'chin'],
+      [23, 'south', 'bow'],
+    ] as const) {
+      expect(shot(wave, lane, 2, weapon)?.tick, `${wave} ${lane}`).toBe(waves.get(wave));
+    }
+    const melee = [22325, 28254, 30753, 30756, 21295, 29801, 22981];
+    expect(shot(12, 'west', 1, 'scythe')?.worn).toEqual(expect.arrayContaining(melee));
+    const claws = shot(20, 'west', 2, 'clawSpec');
+    expect(claws).toBeDefined();
+    expect(charged).toBeGreaterThan(claws!.tick);
+    // "Costs nothing": it is all back for the boss.
+    expect(energy).toBe(100);
+  });
+
   it('counts down to the tick the splits drop', () => {
     let known = new Set<string>();
     let due: number | null = null;
@@ -93,7 +136,8 @@ describe.skipIf(skipWithoutRealCache('pinned'))("the Nylocas Guide's auto mode o
 
   it('has the melee beside a dying big as its splits drop, and hitting one at once', () => {
     let met = 0;
-    for (const seed of SEEDS) {
+    // It comes about in one room of three.
+    for (let seed = 1; seed <= 20; seed++) {
       let known = new Set<string>();
       let wasReady = false;
       playGuideRoom(objTypeLoader, 'melee', seed, (state) => {

@@ -9,7 +9,7 @@ import type { ObjTypeLoader } from '../../../rs/config/objtype/ObjTypeLoader';
 import { loadCacheLoaders, REAL_CACHE_TEST_TIMEOUT_MS, skipWithoutRealCache } from '../../../test/helpers/real-cache';
 import { createEmptyCombatSupplies } from '../../../types/encounterLoadout';
 import { PrayerType } from '../../../types/simulation';
-import { NYLOCAS_BOT_GEAR, NYLOCAS_WEAPONS, type WeaponKey } from '../arsenal';
+import { killChance, NYLOCAS_BOT_GEAR, NYLOCAS_WEAPONS, type WeaponKey } from '../arsenal';
 import type { NylocasRole } from '../controls';
 import { NylocasEncounter } from '../NylocasEncounter';
 
@@ -19,6 +19,7 @@ const WEARER: Readonly<Record<WeaponKey, NylocasRole>> = {
   bulwark: 'melee',
   sulphur: 'melee',
   claws: 'melee',
+  clawSpec: 'melee',
   bow: 'range',
   pipe: 'range',
   chin: 'range',
@@ -26,6 +27,13 @@ const WEARER: Readonly<Record<WeaponKey, NylocasRole>> = {
   barrage: 'mage',
 };
 const PRAYER = { melee: PrayerType.Piety, range: PrayerType.Rigour, mage: PrayerType.Augury } as const;
+
+describe("the ranger's claw special", () => {
+  it('kills a big in all but a few of ten thousand, as any of its four attempts deals half the maximum', () => {
+    expect(killChance('clawSpec', 2, 16, 0)).toBeGreaterThan(0.999);
+    expect(killChance('claws', 2, 16, 0)).toBeLessThan(0.7);
+  });
+});
 
 describe.skipIf(skipWithoutRealCache('pinned'))("the bots' weapons on the pinned cache", () => {
   let objTypeLoader: ObjTypeLoader;

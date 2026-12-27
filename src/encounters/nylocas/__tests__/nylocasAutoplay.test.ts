@@ -6,6 +6,7 @@ import { NYLOCAS_WEAPONS, type WeaponKey } from '../arsenal';
 import { NYLOCAS_KIND } from '../constants';
 import { NYLOCAS_ROLES, type NylocasRole } from '../controls';
 import { nextNylocasInput, nylocasGuideCues, nylocasGuideInputs, SWITCH_ITEMS } from '../nylocasAutoplay';
+import type { NylocasNextCall } from '../snapshot';
 
 const SCYTHE = NYLOCAS_WEAPONS.scythe.itemId;
 const AYAK = NYLOCAS_WEAPONS.ayak.itemId;
@@ -21,7 +22,11 @@ function room(
     ticks = 0,
     wave = 10,
     role = 'melee',
-  }: { weapon?: WeaponKey; ticks?: number; wave?: number; role?: NylocasRole } = {},
+    ...call
+  }: { weapon?: WeaponKey; ticks?: number; wave?: number; role?: NylocasRole } & Pick<
+    NylocasNextCall,
+    'fullSwitch'
+  > = {},
   rest: Record<string, unknown> = {},
 ): SimulationState {
   return {
@@ -30,7 +35,7 @@ function room(
       state: {
         role,
         wave,
-        now: { weapon, ticks, stand: [34, 25] },
+        now: { weapon, ticks, stand: [34, 25], ...call },
         next: { weapon: 'sulphur', ticks: ticks + 5, stand: [34, 25] },
         marks: [
           { npcId: 'after', kind: 'next', ticks: ticks + 5, target: true },
@@ -141,6 +146,29 @@ describe('auto mode', () => {
       expect(run[6].items, other).toEqual([]);
       expect(run[6].worn, other).toEqual(run[2].worn);
     }
+  });
+
+  it("puts the ranger's whole melee set on for a full switch, by the tick of the swing, and all of it off again", () => {
+    const { equipment, inventory } = EQUIPMENT_PRESETS.nylocas.range;
+    const worn: Record<string, number | null> = { ...equipment };
+    const carried = [...inventory];
+    const act = (weapon: WeaponKey, ticks: number, fullSwitch?: true) => {
+      const call = { weapon, ticks, role: 'range', ...(fullSwitch && { fullSwitch }) } as const;
+      const rest = { playerPosition: [34, 25], playerEquipment: worn, inventory: carried };
+      const items = equips(room(call, rest));
+      for (const itemId of items) wear(worn, carried, itemId);
+      return items.length;
+    };
+    act('pipe', 0);
+    const before = { ...worn };
+    expect([3, 2, 1].map((ticks) => act('scythe', ticks, true))).toEqual([0, 3, 2]);
+    act('scythe', 0, true);
+    expect(Object.values(worn)).toEqual(expect.arrayContaining([SCYTHE, ...MELEE_SET]));
+    // The next hit may be a tick away: nothing of the set is left on for it.
+    act('pipe', 0);
+    expect(worn).toEqual(before);
+    act('scythe', 0);
+    expect(worn).toMatchObject({ weapon: SCYTHE, hands: FEROCIOUS, amulet: RANCOUR, head: 11664, body: 13072 });
   });
 
   it('stays in void around the prefires of waves 4 and 5', () => {

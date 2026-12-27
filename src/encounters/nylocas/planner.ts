@@ -56,7 +56,7 @@ export interface PlanAgent {
   readonly locked: ReadonlySet<string>;
   /** The one it was going for, kept unless something is clearly better, so that the plan does not flicker. */
   readonly keep: string | null;
-  /** What it has for Shield Bash; 0 without the bulwark. */
+  /** What it has for its special; 0 without the weapon for it. */
   readonly specialEnergy: number;
 }
 
@@ -408,7 +408,9 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     !isIgnored(nylo) &&
     nylo.age < EXPLOSION_REMOVAL_AGE[nylo.size] - LEFTOVER_TICKS;
   for (const call of NYLOCAS_CALLS[agent.role]) {
-    if (call.under !== undefined && up.length >= call.under) continue;
+    // Without a prefire's own wave, or the call would change on the tick that comes in.
+    const others = call.prefire ? up.filter(({ wave, split }) => split || wave !== call.wave) : up;
+    if (call.under !== undefined && others.length >= call.under) continue;
     const { special } = call;
     if (special && (agent.specialEnergy < special.energy || !special.when({ ...room, up }))) continue;
     // The special goes in place of the call it stands before, on both of a pair.
@@ -459,8 +461,13 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
   if (due !== null && due.inTicks <= agent.cooldown) return { first: due, next: later };
 
   // Both of a pair wait for the swing that has both.
-  const isCalled = ({ id }: PlannedNylo) =>
-    calls.some((one) => one.targetId === id || (pairSlack.has(one.targetId) && one.npcIds.includes(id)));
+  const isCalled = (nylo: PlannedNylo) =>
+    calls.some(
+      (one) =>
+        one.targetId === nylo.id ||
+        (pairSlack.has(one.targetId) && one.npcIds.includes(nylo.id)) ||
+        (one.call?.gate !== undefined && nylo.size === 1 && !agent.spent.get(nylo.id) && matches(one.call, nylo)),
+    );
   const open = alive.filter(
     (nylo) => !nylo.coming && nylo.age >= 0 && !isIgnored(nylo) && !called.has(nylo.id) && !isCalled(nylo),
   );

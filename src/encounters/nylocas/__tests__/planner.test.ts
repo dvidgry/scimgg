@@ -376,8 +376,115 @@ describe('the plan', () => {
     const big = nylo('big', ['mage'], { wave: 11, lane: 'west', size: 2, split: false, hp: 16, position: [27, 24] });
     const others = (count: number) =>
       Array.from({ length: count }, (_, at) => nylo(`s${at}`, ['range'], { position: [30, 20 + at] }));
-    expect(plan([big, ...others(7)], 'range').first?.targetId).toBe('big');
-    expect(plan([big, ...others(8)], 'range').first?.targetId).not.toBe('big');
+    expect(plan([big, ...others(3)], 'range').first?.targetId).toBe('big');
+    expect(plan([big, ...others(4)], 'range').first?.targetId).not.toBe('big');
+  });
+
+  describe("the ranger's own notes", () => {
+    /** Those of `wave`, `age` ticks after it spawned. */
+    const spawned = (wave: number, age: number): PlannedNylo[] =>
+      comingWave(wave, 0).map((one) => ({ ...one, age, position: positionIn(one, age) }));
+    const inLane = (nylos: readonly PlannedNylo[], lane: NylocasLane, size: 1 | 2) =>
+      nylos.filter((one) => one.lane === lane && one.size === size);
+
+    it('chins 9 W big the first tick from a tile off the gate, then blowpipes it, and goes to 8 E small if it died', () => {
+      const chin = plan(comingWave(9, 2), 'range', { wave: 8 }).first;
+      expect(chin).toMatchObject({ weapon: 'chin', inTicks: 3, call: { wave: 9, size: 2 } });
+      expect(chin?.tile[0]).toBe(27);
+      const [big] = inLane(spawned(9, 4), 'west', 2);
+      const eight = inLane(spawned(8, 8), 'east', 1);
+      const planWith = (hp: number) =>
+        plan([{ ...big, hp }, ...eight], 'range', { wave: 9, tile: [27, 24], spent: new Map([[big.id, 1]]) }).first;
+      expect(planWith(5)).toMatchObject({ targetId: big.id, weapon: 'pipe' });
+      expect(planWith(0)).toMatchObject({ targetId: eight[0].id, weapon: 'pipe' });
+    });
+
+    it('waits in the east for 15 E small in its lane, and has 14 E big after it', () => {
+      const [big] = inLane(spawned(14, 11), 'east', 2);
+      const { first, next } = plan([big, ...spawned(15, 3)], 'range', { wave: 15, tile: [34, 24] });
+      expect(first).toMatchObject({ weapon: 'pipe', call: { wave: 15, lane: 'east' } });
+      expect(first?.inTicks).toBeLessThanOrEqual(1);
+      expect(next).toMatchObject({ targetId: big.id, weapon: 'pipe' });
+    });
+
+    it('has the Ayak on 19 S big 2 ticks after it spawns, with the mage on 19 E first', () => {
+      const nineteens = spawned(19, 0);
+      expect(plan(nineteens, 'range', { wave: 19, tile: [31, 20] }).first).toMatchObject({
+        inTicks: 2,
+        weapon: 'ayak',
+        call: { lane: 'south' },
+      });
+      expect(plan(nineteens, 'mage', { wave: 19, tile: [32, 20] }).first?.call?.lane).toBe('east');
+    });
+
+    it('blowpipes the 18 bigs with the aggressive one last, near as it may be', () => {
+      const eighteens = spawned(18, 14);
+      const west = inLane(eighteens, 'west', 2)[0];
+      expect(west.aggressive).toBe(true);
+      const { first } = plan(eighteens, 'range', { wave: 19, tile: [30, 24] });
+      expect(first?.weapon).toBe('pipe');
+      expect(first?.targetId).not.toBe(west.id);
+      expect(plan([west], 'range', { wave: 19, tile: [30, 24] }).first?.inTicks).toBe(2);
+    });
+
+    it('has the claw special on 20 W big as it comes in, not the bow while it is ranged, and the Scythe without the energy', () => {
+      const hit = (specialEnergy: number) => plan(comingWave(20, 0), 'range', { wave: 19, specialEnergy }).first;
+      expect(hit(50)).toMatchObject({ weapon: 'clawSpec', inTicks: 7, call: { lane: 'west' } });
+      expect(hit(49)).toMatchObject({ weapon: 'scythe', inTicks: 7 });
+    });
+
+    it('blowpipes 22 W big ranged and scythes it once melee, in time for the bow on 23 S big', () => {
+      const at = (age: number, rest: Parameters<typeof plan>[2]) => {
+        const big = inLane(spawned(22, age), 'west', 2);
+        return plan([...big, ...comingWave(23, 12 - age)], 'range', { wave: 22, tile: [26, 24], ...rest }).first;
+      };
+      const spent = new Map([[inLane(spawned(22, 5), 'west', 2)[0].id, 1]]);
+      expect(at(3, {})).toMatchObject({ weapon: 'pipe', inTicks: 2 });
+      expect(at(6, { spent, cooldown: 1 })).toMatchObject({ weapon: 'scythe', inTicks: 1 });
+      // From here on any swing would have the bow late.
+      expect(at(10, { spent })).toMatchObject({ weapon: 'bow', inTicks: 3, call: { wave: 23, lane: 'south' } });
+    });
+
+    it('bows 25 S big the first tick with room for its splits, whether or not the 25s are in yet, else waits to blowpipe it', () => {
+      const weapon = (others: number, wave: readonly PlannedNylo[]) => {
+        // Out of reach and about to go: nothing to fill on.
+        const old = Array.from({ length: others }, (_, at) => nylo(`o${at}`, ['mage'], { age: 50 }));
+        const { first, next } = plan([...old, ...inLane(wave, 'south', 2)], 'range', { wave: 24, tile: [31, 20] });
+        return [first, next].find((hit) => hit?.call?.wave === 25)?.weapon;
+      };
+      for (const wave of [comingWave(25, 1), spawned(25, 0), spawned(25, 1)]) {
+        expect(weapon(17, wave)).toBe('bow');
+        expect(weapon(18, wave)).toBe('pipe');
+      }
+    });
+
+    it('leaves a prefire as it was when its own wave comes in', () => {
+      const old = Array.from({ length: 17 }, (_, at) => nylo(`o${at}`, ['mage'], { age: 50 }));
+      const planned = plan([...old, ...spawned(25, 1)], 'range', { wave: 25, tile: [31, 20] }).first;
+      expect(planned).toMatchObject({ weapon: 'bow', inTicks: 0 });
+    });
+
+    it('blowpipes 27 S big', () => {
+      expect(plan(inLane(spawned(27, 8), 'south', 2), 'range', { wave: 27 }).first?.weapon).toBe('pipe');
+    });
+
+    it('takes both 29 W flickers with a blowpipe from a tile off the gate, then chins 30 S, then has 30 W big', () => {
+      const nineAt = (age: number) => inLane(spawned(29, age), 'west', 1);
+      // The first is ranged at once, but a chinchompa on it from afar is not the call.
+      const first = plan(nineAt(2), 'range', { wave: 29 }).first;
+      expect(first).toMatchObject({ weapon: 'pipe', inTicks: 3, call: { wave: 29 } });
+      expect(first?.tile[0]).toBe(27);
+      const other = nineAt(7).filter(({ id }) => id !== first?.targetId);
+      expect(plan(other, 'range', { wave: 30, tile: [27, 24] }).first).toMatchObject({ weapon: 'pipe', inTicks: 0 });
+
+      const thirty = spawned(30, 4);
+      const { first: chin, next } = plan(thirty, 'range', { wave: 30, tile: [28, 24] });
+      const [east] = inLane(thirty, 'south', 1);
+      expect(east.position[0]).toBe(32);
+      expect(chin).toMatchObject({ weapon: 'chin', inTicks: 1, targetId: east.id });
+      expect(chin?.npcIds).toHaveLength(2);
+      expect(next).toMatchObject({ weapon: 'pipe', call: { wave: 30, lane: 'west', size: 2 } });
+    });
   });
 
   it('takes a likely kill in another style over a poor one in its own from wave 20, and a big before a small', () => {

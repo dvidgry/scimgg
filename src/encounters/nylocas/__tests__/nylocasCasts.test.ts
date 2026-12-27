@@ -178,7 +178,7 @@ describe('the cast the guide asks for', () => {
     hasThrall: true,
     nextHitTicks: 2,
     isEntering: false,
-    afterThirteenBig: false,
+    isChargeDue: false,
     mateNeedsVengeance: false,
     ...change,
   });
@@ -196,11 +196,11 @@ describe('the cast the guide asks for', () => {
     expect(planCast(situation({ hasThrall: false }, swapped))).toEqual({ spell: NYLOCAS_THRALL });
   });
 
-  it('is a swap for Death Charge only after the 13 east big', () => {
+  it('is a swap for Death Charge only once that is due', () => {
     expect(planCast(situation({ nextHitTicks: 4 }))).toEqual({ spell: 'Vengeance' });
-    expect(planCast(situation({ nextHitTicks: 4, afterThirteenBig: true }))).toEqual(swap);
+    expect(planCast(situation({ nextHitTicks: 4, isChargeDue: true }))).toEqual(swap);
     const swapped = lunar({ swapBook: 'arceuus', swapTicks: 9 });
-    expect(planCast(situation({ afterThirteenBig: true }, swapped))).toEqual({ spell: 'Death Charge' });
+    expect(planCast(situation({ isChargeDue: true }, swapped))).toEqual({ spell: 'Death Charge' });
   });
 
   it('leaves the thrall out once the prayer points are needed', () => {

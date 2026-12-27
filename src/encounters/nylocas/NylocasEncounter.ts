@@ -62,7 +62,7 @@ import { NYLOCAS_WEAPONS } from './arsenal';
 import { type BotActor, botDefinition, botId, createBot, LUNAR_ROLES, rollBotHits } from './bots';
 import { emitBotAttack, emitBotVengeance } from './botVisuals';
 import { NYLOCAS_CALLS, type NylocasCall } from './calls';
-import { type NylocasCast, planCast } from './casts';
+import { CHARGE_AFTER, type NylocasCast, planCast } from './casts';
 import { isRoomFloor, NYLOCAS_KIND, NYLOCAS_PLAYER_START, NYLOCAS_VICTORY_DELAY_TICKS } from './constants';
 import {
   buildNylocasControls,
@@ -135,7 +135,8 @@ function describeHit(planned: Plan['first'], nylos: readonly PlannedNylo[]): Nyl
     flicker: new Set(styles).size > 1,
     targets: planned.npcIds.length,
     called: planned.call !== null,
-    ...(planned.call?.special ? { why: planned.call.special.why } : {}),
+    ...(planned.call?.special?.why ? { why: planned.call.special.why } : {}),
+    ...(planned.call?.fullSwitch ? { fullSwitch: true } : {}),
     // Its age is that of the tick planned for, the next one.
     ...(planned.ready ? { dropsIn: 1 - target.age } : {}),
     stand: planned.tile,
@@ -696,13 +697,16 @@ export class NylocasEncounter implements Encounter {
 
   private castForPlayer(player: PlayerActor, ctx: EncounterContext): NylocasCast | null {
     if (!player.alive || this.outcome.phase !== 'active') return null;
-    const bigUp = this.nylos(ctx).some(({ alive, size, state }) => alive && size === 2 && state.wave === 13);
+    const { wave, lane } = CHARGE_AFTER[this.role];
+    const bigUp = this.nylos(ctx).some(
+      ({ alive, size, state }) => alive && size === 2 && state.wave === wave && state.lane === lane,
+    );
     return planCast({
       player,
       hasThrall: ctx.world.getOwnedNpcs().some((npc) => npc.alive && thrallDefinition.isActor(npc)),
       nextHitTicks: this.nowCall?.ticks ?? null,
       isEntering: this.clock.wave === 0,
-      afterThirteenBig: this.clock.wave >= 13 && !bigUp,
+      isChargeDue: this.clock.wave >= wave && !bigUp,
       mateNeedsVengeance: this.vengeanceTargets.length > 0,
     });
   }
@@ -711,8 +715,11 @@ export class NylocasEncounter implements Encounter {
   private planForPlayer(player: PlayerActor, nylos: readonly PlannedNylo[], ctx: EncounterContext): Plan {
     const next = ctx.tick + 1;
     const locked = this.nylos(ctx).filter((nylo) => nylo.state.playerLockTick !== null);
-    const bulwark = NYLOCAS_WEAPONS.bulwark.itemId;
-    const carriesBulwark = player.equipment.weapon === bulwark || player.inventory.some((item) => item?.id === bulwark);
+    const carries = (itemId: number) =>
+      player.equipment.weapon === itemId || player.inventory.some((item) => item?.id === itemId);
+    const hasSpecial = NYLOCAS_CALLS[this.role].some(
+      ({ special, weapon }) => special && carries(NYLOCAS_WEAPONS[weapon].itemId),
+    );
     return planHits(
       {
         role: this.role,
@@ -721,7 +728,7 @@ export class NylocasEncounter implements Encounter {
         spent: this.playerSpent,
         locked: new Set(locked.map(({ id }) => id)),
         keep: this.playerPlan.first?.targetId ?? null,
-        specialEnergy: carriesBulwark ? player.specialAttack.energy : 0,
+        specialEnergy: hasSpecial ? player.specialAttack.energy : 0,
       },
       {
         nylos,
