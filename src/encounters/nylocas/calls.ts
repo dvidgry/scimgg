@@ -20,9 +20,11 @@ export interface NylocasCall {
   readonly gate?: number;
   /** Hit until it is seen to die, whatever teammates have on its way: the player cannot know of that. */
   readonly untilDead?: true;
-  /** Dinh's special, for one of the rooms the guide has it for. */
+  /** A whole melee set goes on for it, not the quick switch: it is known long before. */
+  readonly fullSwitch?: true;
+  /** A special: Dinh's, for one of the rooms the guide has it for, or the ranger's claws. */
   readonly special?: SpecialRule;
-  /** Made only with fewer than this many alive: it adds two splits, and a fuller room has no space for them. */
+  /** Made only with fewer than this many alive, for a prefire without those of its own wave: it adds two splits, and a fuller room has no space for them. */
   readonly under?: number;
   /** The last age to hit it at. For doubles, the last at which they are side by side, so that one swing has both. */
   readonly until?: number;
@@ -50,10 +52,10 @@ export interface SpecialRoom {
   readonly stalls: readonly number[];
 }
 
-/** A room Menace's melee guide has Dinh's special for, and how it is placed. */
+/** A room that a special is for, and how it is placed. */
 export interface SpecialRule {
-  /** In a few words, for the player. */
-  readonly why: string;
+  /** In a few words, for the player. Absent for one that every room has. */
+  readonly why?: string;
   readonly when: (room: SpecialRoom) => boolean;
   /** How many melees it must hit, its target included. */
   readonly least: number;
@@ -130,6 +132,17 @@ const DINHS_CALLS: readonly NylocasCall[] = [
   },
 ];
 
+/** "Clawspec 20 west as it enters the room": the energy is back for the boss, with the Lightbearer on for the waves. */
+const CLAWS_CALL: NylocasCall = {
+  wave: 20,
+  lane: 'west',
+  size: 2,
+  weapon: 'clawSpec',
+  from: 0,
+  hits: 1,
+  special: { when: () => true, least: 1, energy: 50 },
+};
+
 function bash(wave: number, lane: NylocasLane, size: 1 | 2, from: number): NylocasCall {
   return { wave, lane, size, weapon: 'bulwark', from, hits: 1 };
 }
@@ -140,8 +153,8 @@ const LANES: Readonly<Record<string, NylocasLane>> = { E: 'east', S: 'south', W:
  * `wave lane size weapon` in the order the method gives them, the size being `split` for a big's splits. Then `@n` for a
  * least age, `-n` for the last age (of a pair, the last side by side), `xn` for a most number of attacks, `&` to go on
  * until it is seen to die, `<n` for a room with fewer than n alive, `?` for a pair that no line before can be made on, `/`
- * for a room with no melee Nylocas to fill on, `!` for a prefire and `gn` to stand n tiles in from the gate. Between two
- * that are ready at once, the earlier line wins.
+ * for a room with no melee Nylocas to fill on, `!` for a prefire, `+` for a full switch and `gn` to stand n tiles in from
+ * the gate. Between two that are ready at once, the earlier line wins.
  */
 function parseCalls(lines: string): readonly NylocasCall[] {
   return lines
@@ -167,6 +180,7 @@ function parseCalls(lines: string): readonly NylocasCall[] {
         ...(limits.includes('&') ? { untilDead: true as const } : {}),
         ...(limits.includes('?') ? { otherwise: true as const } : {}),
         ...(limits.includes('/') ? { withoutFill: true as const } : {}),
+        ...(limits.includes('+') ? { fullSwitch: true as const } : {}),
         ...(limits.includes('!') ? { prefire: true as const } : {}),
         ...(gate ? { gate: Number(gate.slice(1)) } : {}),
       };
@@ -201,32 +215,36 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     29 S big scythe !, 29 E small sulphur
     30 S small sulphur`),
   ],
-  range: parseCalls(`
+  range: [
+    CLAWS_CALL,
+    ...parseCalls(`
     1 W small bow
     2 E small bow
     3 S small bow
     4 W small pipe, 5 W big bow g0
-    6 S small chin, 7 S big bow
+    6 S small chin, 7 S big bow !
     8 W big ayak x1 g1
-    9 W big chin x1 g1, 9 W big bow, 8 E small pipe
+    9 W big chin x1 ! g1, 9 W big pipe, 8 E small pipe
     10 W small chin, 10 S small chin
-    11 W big ayak ! g1 <9
-    12 W small scythe -9
+    11 W big ayak ! g1 <4
+    12 W small scythe -9 +
     13 W small pipe, 13 S small pipe
-    14 S small pipe, 14 S small ayak, 14 E big pipe @15
-    15 W small pipe, 16 W small pipe
+    14 S small pipe, 14 S small ayak
+    15 E small pipe, 14 E big pipe @15
+    15 W small pipe @8, 16 W small pipe
     17 W big ayak
-    18 W big pipe @14, 18 S big bow @14, 18 E big bow @14, 19 S big ayak @2
-    20 W big bow
+    19 S big ayak @2, 18 S big pipe @14, 18 E big pipe @14, 18 W big pipe @16
+    20 W big scythe
     21 E small chin
-    22 W big bow
+    22 W big pipe x1, 22 W big scythe x2 g0 -8
     23 S big bow !, 23 W small pipe
     24 W big bow
-    25 S big bow !
-    27 S big bow
-    29 W small pipe
-    30 W big pipe, 30 S small chin
+    25 S big bow ! <18, 25 S big pipe
+    27 S big pipe
+    29 W small pipe x1 g1
+    30 S small chin x1, 30 W big pipe @7
     31 W small pipe, 31 S small chin`),
+  ],
   mage: parseCalls(`
     1 S small ayak
     3 E small ayak
@@ -242,7 +260,7 @@ export const NYLOCAS_CALLS: Readonly<Record<NylocasRole, readonly NylocasCall[]>
     15 E small ayak
     16 E small ayak
     17 E big ayak, 17 W big ayak
-    19 E big ayak @2, 19 S big ayak x2
+    19 E big ayak @2, 19 S big ayak x2 @7
     20 S big ayak x1, 20 S big bow, 20 S big claws, 19 W big ayak
     21 W small barrage
     22 E big ayak, 22 E big scythe

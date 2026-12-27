@@ -60,6 +60,13 @@ describe('the Nylocas loadouts', () => {
     for (const set of NYLOCAS_ROLES) expect(worn(set)).toMatchObject({ head: 11664, body: 13072, legs: 13073 });
   });
 
+  it('has the ranger in the Lightbearer from the start, with the melee set for the 12 west doubles', () => {
+    const { equipment, inventory } = presets.range;
+    expect(equipment.ring).toBe(25975);
+    const carried = inventory.map((item) => item?.id);
+    expect(carried).toEqual(expect.arrayContaining([22325, 28254, 30753, 30756, 21295, 29801, 22981]));
+  });
+
   it.each(SETS)('%s has one slot free, for a two-handed weapon over the worn off-hand', (role) => {
     expect(presets[role].equipment.shield).toBeDefined();
     expect(presets[role].inventory.filter((item) => item === null)).toHaveLength(1);

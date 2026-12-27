@@ -10,11 +10,13 @@ import './NylocasStatus.css';
 
 /** "SCYTHE 12 east big", with what is particular about it. */
 export function describeCall(call: NylocasNextCall): string {
-  const { weapon, wave, lane, size, split, flicker, targets, why, dropsIn } = call;
+  const { weapon, wave, lane, size, split, flicker, targets, why, fullSwitch, dropsIn } = call;
   if (dropsIn !== undefined) return `BE READY ${wave} splits`;
   const where = split ? `${wave} split` : `${wave} ${lane} ${size === 2 ? 'big' : 'small'}`;
   const kind = [flicker ? 'flicker' : '', targets > 1 ? (targets === 2 ? 'double' : `x${targets}`) : ''];
-  return [NYLOCAS_WEAPONS[weapon].label, where, ...kind, why ? `(${why})` : ''].filter(Boolean).join(' ');
+  return [NYLOCAS_WEAPONS[weapon].label, where, ...kind, why ? `(${why})` : '', fullSwitch ? '(full switch)' : '']
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** "CAST Spellbook Swap to Arceuus". */

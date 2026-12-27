@@ -105,32 +105,35 @@ Always ignore: the wave 3 and 4 melee and wave 1 and 2 mage on the north-east pi
 
 ## Ranger
 
+"Own note" marks what a ranger who watched auto mode play the role wants otherwise than Menace's guide or plainer (2026-12-27). Those
+come first. Camp the Lightbearer for all the waves (own note).
+
 | Wave | Call |
 | --- | --- |
 | 1-3 | Bow 1 W, 2 E, 3 S smalls |
 | 4-5 | Blowpipe 4 W small, bow 5 W big. Then ranged and mage splits of 4 S and 5 W; claws if none |
-| 6-7 | Chin into bow: 6 S small, 7 S big |
+| 6-7 | Chin into bow: 6 S small, 7 S big first tick (own note) |
 | 8 | Ayak W mage big with the mage |
-| 9 | Chin W ranged big (bow it if the mage big is still up), then 8 E small, then splits going west |
+| 9 | Chin W ranged big first tick from 1 tile off the gate, blowpipe it if it lived (own note; Menace has the bow if the mage big is still up). Then path east and blowpipe 8 E small, then splits going west |
 | 10 | Chin the W and S doubles, blowpipe any left |
 | 11 | Ayak W mage big first tick if the room is clean |
-| 12 | Splits, then **scythe the W doubles** |
+| 12 | Splits, then **scythe the W doubles** in the whole melee set, seven items: you know it is coming (own note) |
 | 13 | Blowpipe W small, then S small and ranged splits |
-| 14 | Mage behind: ayak S mage small, blowpipe S ranged small. Then E ranged big |
-| 15-16 | Blowpipe 15 W small or chin a 16 before it changes |
+| 14 | Mage behind: ayak S mage small, blowpipe S ranged small. Then go east |
+| 15-16 | Blowpipe 15 E small in its lane, then 14 E ranged big (own note; Menace has 14 E big first and then 15 W small). Then 15 W small, or a 16 before it changes |
 | 17 | W mage big before it changes, then its splits |
-| 18 | Blowpipe W big so that it dies after wave 20 spawns, then the other two |
-| 19 | Room not clean: ayak S mage big 2 ticks after it spawns, before the other 18s |
-| 20 | Bow W big when it turns ranged |
+| 18 | Blowpipe all three bigs so that they die after wave 20 spawns, the aggressive one (W) last: Vengeance on top would kill it too soon (own note; Menace has W first) |
+| 19 | Ayak S mage big 2 ticks after it spawns, then the 18s (own note; Menace only if the room is not clean) |
+| 20 | **Claw special on W big** as it enters, Death Charge after (own note; Menace has the bow when it turns ranged) |
 | 21 | 6-8 ticks of fill, then chin the E doubles |
-| 22 | Bow W big when it turns ranged, go south |
-| 23 | One blowpipe, bow S ranged big on spawn. Then W smalls as they turn ranged: north, south |
+| 22 | Blowpipe W big in the lane when it turns ranged, scythe it as it turns melee if it lived. The Scythe is up again just in time for 23 S: go south (own note; Menace has the bow) |
+| 23 | **Bow S ranged big first tick**: late, there is no time for both W flickers. Then back west, a blowpipe on each as it turns ranged: north, south |
 | 24 | Bow W big |
-| 25 | One blowpipe, then S ranged big |
-| 26-27 | Ranged splits, not ones about to expire. 27 S big when it turns ranged |
-| 28 | New ranged and mage splits, east to west |
-| 29 | Blowpipe the W flickers |
-| 30 | Blowpipe W ranged big from 2 tiles off the lane, step back 2, chin the S doubles when they turn ranged, aiming at the east one |
+| 25 | Bow S ranged big first tick if the room is safe from a stall, else blowpipe smalls until it is in the blowpipe's range (own note) |
+| 26-27 | Ranged splits, not ones about to expire. 27 S big, aggressive, with the blowpipe when it turns ranged: a miss costs less than the bow's (own note) |
+| 28 | New ranged and mage splits, east to west. The flickers do not matter for a 2:55.2 (own note) |
+| 29 | **Blowpipe both W flickers, one hit each, from 1 tile off the gate** (own note) |
+| 30 | Step back to the middle and chin the S doubles when they turn ranged, aiming at the east one. One throw, then blowpipe W ranged big if it is still up (own note; Menace has the big first) |
 | 31 | Blowpipe the W flickers, chin the S doubles |
 | Cleanup | Wave 29-31 ranged first, then mage, then melee, south to north. Not wave 28: they expire |
 
@@ -234,7 +237,9 @@ spawns, 20 E big at once, 26 S big only once it is in the room, and the wave 28s
 | Melee, mage | 4 S big, Ayak | On the tile touching the south gate (mage guide: "hugging the south barrier") | The first tick, 17 |
 | Melee | 5 W big, twisted bow, full void | On the tile touching the west gate | The first tick, 21. "If you are late, you are doing something wrong" |
 | Ranger | 5 W big | The same tile | After the blowpipe on 4 W small in front of it |
-| Ranger | 8-11 W bigs | 1 tile in from the west gate | 11 on the first tick |
+| Ranger | 8-11 W bigs | 1 tile in from the west gate | 9 and 11 on the first tick |
+| Ranger | 7, 23 and 25 S bigs, bow | In range and in line with the gate | The first tick |
+| Ranger | 29 W flickers | 1 tile in from the west gate | As each turns ranged |
 | Melee | 6, 20, 24 E and 29 S bigs, scythe | Where they enter | The first tick |
 | Melee | 23 E big, Ayak | In range and in line with the gate | After the E splits |
 
@@ -247,7 +252,7 @@ was tried: it took 2:55.2 from 65% of rooms to 51%.
 Damage dealers are on Lunar, the mage on Ancient. Vengeance on cooldown, then Vengeance Other for a teammate without it.
 Spellbook Swap to Arceuus for the thrall on entering, and again after the 13 E scythe for Death Charge. The guide swaps as
 you scythe 6 E big; here the swap waits until it delays no attack. Death Charge after 13 E is what the guide has you cast
-if you used Dinh's before it. A thrall is not renewed under 45 prayer points: the loadouts carry no restores.
+if you used Dinh's before it. The ranger's Death Charge waits for the claw special on 20 W big. A thrall is not renewed under 45 prayer points: the loadouts carry no restores.
 
 ## Switches
 
@@ -258,12 +263,13 @@ another style is a quick switch of three items at most, the weapon included, and
 | Role | Whole set | Quick switch, with the weapon |
 | --- | --- | --- |
 | Melee | Torva helm, Oathplate, Ferocious gloves, Amulet of rancour, Infernal cape | Mage: void gloves and robe. Range: quiver and Necklace of rupture |
-| Ranger | Full void, quiver, Necklace of rupture | Melee: Ferocious gloves and rancour. Mage: none |
+| Ranger | Full void, quiver, Necklace of rupture, Lightbearer | Melee: Ferocious gloves and rancour. Mage: none. For the 12 W doubles, the whole melee set |
 | Mage | Void helm, top and robe, Confliction gauntlets, Occult necklace, ward | Melee: Ferocious gloves. Range: void gloves |
 
 The melee is in full void for the prefires of waves 4 and 5, and puts the melee set on from wave 5. By the simulator's
 damage functions no two slots do better for the melee's quick switches (its mage pair ties with void top and gloves).
-Auto mode changes at most three items a tick, and 87-96% of its switching ticks are one item.
+Auto mode changes at most three items a tick, and 87-96% of its switching ticks are one item. The ranger's set for 12 W is over the three
+ticks to the swing, or at once if they are not there.
 
 ## What the planner plays
 
@@ -285,12 +291,17 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 - The mage's "15 S big" Ayak is left out: killing it stalls rooms.
 - Dinh's special goes by the table under "Melee", in place of the scythe on the same big, on the first tick that enough are in reach.
 - The melee hits 11 W big until it sees it die. A teammate's shot in the air does not count, as a player cannot know of it; its own does,
-  by the XP drop. The ranger leaves it with 9 or more up ("prioritize cleaning up the room").
+  by the XP drop. The ranger leaves it with 4 or more up beside the 11s ("prioritize cleaning up the room").
 - The 19 bigs are out of their mage style at ages 5 and 6. The melee blowpipes 18 S or 18 E big then, at age 13 or 14, and is back on
   19 W as it turns mage. Sooner would have the 18's splits up at the wave 20 check.
 - In cleanup the melee weighs its hits by style, melees first, and from south to north. A big step out of the way still loses to a hit
   that is near.
-- The ranger chins 9 W big once and then bows it, whether or not the 8 is dead.
+- The ranger chins 9 W big once and then blowpipes it, whether or not the 8 is dead.
+- The ranger's claw special takes the place of the Scythe on 20 W big, which is for less than 50% energy. Of 200 rooms, all had the energy, and
+  all were back to 100% by their last hit.
+- "Safe from a stall" for the bow on 25 S big is fewer than 18 up beside the 25s: they and its two splits stay under the cap of 24. The limit
+  itself made no difference (12, 16, 20 and none came out level).
+- The mage leaves 19 S big to the ranger until it is back in its mage style: 19 E first, as in the mage's guide.
 - From wave 20 a spare hit is chosen for a likely kill with a quick weapon, bigs first, rather than by style.
 - The plan sees the splits a dying big is about to leave, as a player sees the big die. Dinh's special counts them if they will be out
   when it lands, one melee for each big, and a melee with nothing to hit waits beside the big. The panel then says "BE READY"
@@ -300,16 +311,15 @@ never to a big before wave 20. The bots and the player's marks use the same plan
 ## How often it makes 2:55.2
 
 2:55.2 is the least to settle for and 2:52.8 the target; the victory screen gives the boss spawn against both. Auto mode with the
-default loadouts, their own supplies and the switches above, bots in the other two roles, 6000 seeded rooms for the melee and 2400
-for each of the others:
+default loadouts, their own supplies and the switches above, bots in the other two roles, 2400 seeded rooms a role:
 
 | Role | Boss at 2:52.8 or better | 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |
 | --- | --- | --- | --- | --- |
-| Melee (void) | 11.5% | 88.3% | 97% | 5.3% |
-| Ranger | 15.2% | 89.5% | 97.5% | 5.8% |
-| Mage | 11.5% | 87.6% | 97% | 5.0% |
+| Melee (void) | 16.0% | 88.9% | 97% | 6.7% |
+| Ranger | 19.0% | 92.2% | 97.6% | 5.4% |
+| Mage | 15.2% | 88.7% | 97% | 6.2% |
 
-The melee died in 3 of its 6000 rooms, the others in none. In 150 of the melee's rooms, Dinh's special went on 26 S big in 142, 29 S
+None of them died. Before the ranger's notes the melee died in 3 of 6000 rooms. In 150 of the melee's rooms, Dinh's special went on 26 S big in 142, 29 S
 in 99, 12 S in 8, 13 E in 1. Melee in Torva made 2:55.2 in 86% of 360 rooms, before Dinh's conditions were written.
 
 What the melee's own notes (waves 11, 19, 23, 25 and cleanup) changed, on the same rooms:
@@ -320,7 +330,15 @@ What the melee's own notes (waves 11, 19, 23, 25 and cleanup) changed, on the sa
 | Ranger | 11.4% | 15.2% | 91.5% | 89.5% |
 | Mage | 7.9% | 11.5% | 89.2% | 87.6% |
 
-The cleanup makes the difference in 2:52.8. Beside a melee bot that cleans up so, it also costs about 1 point of 2:55.2. The calls of
+What the ranger's own notes changed after that, on the same rooms (the mage's order on wave 19 included):
+
+| Player's role | 2:52.8 before | With them | 2:55.2 before | With them |
+| --- | --- | --- | --- | --- |
+| Melee | 12.7% | 16.0% | 88.7% | 88.9% |
+| Ranger | 15.2% | 19.0% | 89.5% | 92.2% |
+| Mage | 11.5% | 15.2% | 87.6% | 88.7% |
+
+Of the melee's, the cleanup makes the difference in 2:52.8. Beside a melee bot that cleans up so, it also costs about 1 point of 2:55.2. The calls of
 the waves are within luck (1 to 2 points).
 
 What Dinh's special gives, in rooms with bots in all three roles (1620 a line, so about 2 points either way is luck), measured while

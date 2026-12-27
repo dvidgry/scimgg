@@ -4,7 +4,7 @@ import { createNpcDefinition, type DefinedNpcActor } from '../../core/npcs';
 import { NYLOCAS_SUPPORT_NPC_ID } from '../../npcs/nylocas/constants';
 import { createDefaultSpecialAttack, type SpecialAttackState } from '../../types/playerState';
 import type { Coordinate } from '../../types/simulation';
-import { hitShares, NYLOCAS_WEAPONS, type WeaponKey, weaponHitDelay } from './arsenal';
+import { hitShares, landChance, NYLOCAS_WEAPONS, type WeaponKey, weaponHitDelay } from './arsenal';
 import type { NylocasRole } from './controls';
 
 export interface BotState {
@@ -101,14 +101,15 @@ export function rollBotHits(
   targets: readonly { readonly id: string; readonly size: 1 | 2; readonly distance: number }[],
   random: () => number,
 ): NpcAttackRequest[] {
-  const { style, maxHit, accuracy } = NYLOCAS_WEAPONS[weapon];
+  const { style, maxHit, leastShare = 0 } = NYLOCAS_WEAPONS[weapon];
   const impactDelayTicks = weaponHitDelay(weapon, targets[0].distance);
   return targets.flatMap(({ id, size }, place) =>
     hitShares(weapon, size, place).map((share): NpcAttackRequest => {
-      const accurate = random() < accuracy[size - 1];
+      const accurate = random() < landChance(weapon, size);
       const max = Math.floor(maxHit[size - 1] * share);
+      const least = Math.floor(max * leastShare);
       // An accurate hit deals at least 1.
-      const rolledDamage = Math.max(1, Math.floor(random() * (max + 1)));
+      const rolledDamage = Math.max(1, least + Math.floor(random() * (max - least + 1)));
       return {
         attackerId: bot.id,
         targetId: id,

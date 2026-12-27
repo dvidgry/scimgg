@@ -46,6 +46,11 @@ describe("the Nylocas' call panel", () => {
     expect(screen.getByText("DINH'S SPEC 12 south big x4 (behind, 4 melees) NOW")).toBeTruthy();
   });
 
+  it('says when a whole set goes on for a call', () => {
+    show({ ...room, now: { ...call, lane: 'west', fullSwitch: true } });
+    expect(screen.getByText('SCYTHE 12 west small double (full switch) NOW')).toBeTruthy();
+  });
+
   it('says the room, the hit now and the one after it', () => {
     show(room);
     expect(screen.getByText('Wave 12 · 12/12 up · next in 3 · 1 stall').className).toContain('--full');

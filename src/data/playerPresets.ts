@@ -3010,6 +3010,8 @@ EQUIPMENT_PRESETS.doom = {
 // - The Ranger's Ascension crossbows and bolts are the blowpipe and Tonalztics, the swap the channel allows, because the
 //   calls name the blowpipe.
 // - The melee and Ranger columns' Sunfire runes are Lava runes: no other rune pictured is the Earth rune of their Vengeance.
+// - The Ranger loads in wearing the Lightbearer and carries the Ultor ring, the other way round from the picture: a ranger's own note
+//   for this room (docs/encounters/nylocas-trio-method.md).
 // - One slot of each is free (the Salve amulet (e), of no use here, or the mage's Guthix rest), or no two-handed weapon
 //   could go on over the worn weapon and off-hand.
 const NYLOCAS_SUPPLIES = {
@@ -3087,7 +3089,7 @@ EQUIPMENT_PRESETS.nylocas = {
       shield: 25818, // Book of the Dead
       hands: 8842, // Void knight gloves
       boots: 31097, // Avernic treads (max)
-      ring: 28307, // Ultor ring
+      ring: 25975, // Lightbearer (pictured: Ultor ring)
     },
     inventory: parseInventoryFromSetup([
       { id: 22325 }, // Scythe of Vitur
@@ -3112,7 +3114,7 @@ EQUIPMENT_PRESETS.nylocas = {
       { id: 23685 }, // Divine super combat potion(4)
       { id: 4417 }, // Guthix rest(4)
       { id: 13441 }, // Anglerfish
-      { id: 25975 }, // Lightbearer
+      { id: 28307 }, // Ultor ring (pictured: Lightbearer)
       { id: 12695 }, // Super combat potion(4)
       { id: 27281 }, // Divine rune pouch
       { id: RUNE.blood },

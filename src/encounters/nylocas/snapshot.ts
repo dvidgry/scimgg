@@ -37,6 +37,8 @@ export interface NylocasNextCall {
   readonly called: boolean;
   /** What in the room calls for the special. */
   readonly why?: string;
+  /** A whole set goes on for it, not a quick switch. */
+  readonly fullSwitch?: true;
   /** Ticks until a big's splits drop, of a style not known yet: somewhere to be, not something to hit. */
   readonly dropsIn?: number;
   /** Where to be for it. */

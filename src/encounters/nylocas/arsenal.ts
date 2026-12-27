@@ -8,7 +8,17 @@ import type { NylocasRole } from './controls';
  * The weapons the calls name. The numbers are the engine's own in `NYLOCAS_BOT_GEAR`, boosted and praying
  * (`arsenal.cache.test.ts` compares them).
  */
-export type WeaponKey = 'scythe' | 'bulwark' | 'sulphur' | 'claws' | 'bow' | 'pipe' | 'chin' | 'ayak' | 'barrage';
+export type WeaponKey =
+  | 'scythe'
+  | 'bulwark'
+  | 'sulphur'
+  | 'claws'
+  | 'clawSpec'
+  | 'bow'
+  | 'pipe'
+  | 'chin'
+  | 'ayak'
+  | 'barrage';
 
 export interface NylocasWeapon {
   readonly itemId: number;
@@ -24,6 +34,10 @@ export interface NylocasWeapon {
   readonly accuracy: readonly [number, number];
   /** Used for its special alone, which costs this much energy. */
   readonly specialEnergy?: number;
+  /** Rolls for accuracy until one lands. */
+  readonly attempts?: number;
+  /** The least share of the maximum that a hit deals. */
+  readonly leastShare?: number;
 }
 
 export const NYLOCAS_WEAPONS: Readonly<Record<WeaponKey, NylocasWeapon>> = {
@@ -64,6 +78,20 @@ export const NYLOCAS_WEAPONS: Readonly<Record<WeaponKey, NylocasWeapon>> = {
     range: 1,
     maxHit: [45, 45],
     accuracy: [0.99, 0.97],
+  },
+  // Slice and Dice: the first of its four attempts to land deals half the maximum or more. What the later ones deal is left
+  // out, as it is for a big, which that much kills.
+  clawSpec: {
+    itemId: 13652,
+    label: 'CLAW SPEC',
+    style: 'melee',
+    speed: 4,
+    range: 1,
+    maxHit: [45, 45],
+    accuracy: [0.99, 0.97],
+    specialEnergy: 50,
+    attempts: 4,
+    leastShare: 0.5,
   },
   bow: {
     itemId: 20997,
@@ -134,7 +162,7 @@ export const NYLOCAS_BOT_GEAR: Readonly<Record<NylocasRole, PlayerEquipment>> = 
     legs: 13073, // Elite void robe
     hands: 8842, // Void knight gloves
     boots: 31097, // Avernic treads (max)
-    ring: 28307, // Ultor ring
+    ring: 25975, // Lightbearer
   },
   mage: {
     head: 11664, // Void ranger helm
@@ -167,6 +195,12 @@ export function hitShares(weapon: WeaponKey, size: 1 | 2, place: number): readon
   return [1];
 }
 
+/** How likely one hit is to land. */
+export function landChance(weapon: WeaponKey, size: 1 | 2): number {
+  const { accuracy, attempts = 1 } = NYLOCAS_WEAPONS[weapon];
+  return 1 - (1 - accuracy[size - 1]) ** attempts;
+}
+
 const killChances = new Map<string, number>();
 
 /** How likely one attack is to take `hp` or more off a target. `place` is its place in the area. */
@@ -174,7 +208,8 @@ export function killChance(weapon: WeaponKey, size: 1 | 2, hp: number, place: nu
   const key = `${weapon} ${size} ${hp} ${place}`;
   const known = killChances.get(key);
   if (known !== undefined) return known;
-  const accuracy = NYLOCAS_WEAPONS[weapon].accuracy[size - 1];
+  const accuracy = landChance(weapon, size);
+  const { leastShare = 0 } = NYLOCAS_WEAPONS[weapon];
   // The chance of each amount of damage so far, from 0 to `hp` and over.
   let chances = [1, ...Array<number>(hp).fill(0)];
   for (const share of hitShares(weapon, size, place)) {
@@ -182,8 +217,9 @@ export function killChance(weapon: WeaponKey, size: 1 | 2, hp: number, place: nu
     const after = Array<number>(hp + 1).fill(0);
     for (const [dealt, chance] of chances.entries()) {
       after[dealt] += chance * (1 - accuracy);
-      for (let roll = 0; roll <= max; roll++) {
-        after[Math.min(hp, dealt + Math.max(1, roll))] += (chance * accuracy) / (max + 1);
+      const least = Math.floor(max * leastShare);
+      for (let roll = least; roll <= max; roll++) {
+        after[Math.min(hp, dealt + Math.max(1, roll))] += (chance * accuracy) / (max - least + 1);
       }
     }
     chances = after;

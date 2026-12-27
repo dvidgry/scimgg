@@ -2,11 +2,11 @@ import type { EquipmentSlot } from '../../core/actors/types';
 import { NYLOCAS_STYLES, type NylocasStyle, nylocasNpcId } from '../../npcs/nylocas/constants';
 import { PrayerType, type SimulationState } from '../../types/simulation';
 import { type GuideTarget, isRunningTo, nextGuideTarget } from '../guideClicks';
-import { NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
+import { NYLOCAS_WEAPONS } from './arsenal';
 import type { NylocasCast } from './casts';
 import { NYLOCAS_KIND } from './constants';
 import type { NylocasRole } from './controls';
-import type { NylocasPublicState } from './snapshot';
+import type { NylocasNextCall, NylocasPublicState } from './snapshot';
 
 /** One input of the guide's auto mode, as the player would make it. */
 export type NylocasGuideInput =
@@ -37,7 +37,7 @@ const PROTECTION: Readonly<Record<NylocasStyle, PrayerType>> = {
   mage: PrayerType.ProtectMagic,
 };
 type Outfit = Partial<Record<EquipmentSlot, readonly number[]>>;
-/** The most items put on in one tick, the weapon included. */
+/** The most items put on in one tick, the weapon included. The ranger's one longer switch goes past it. */
 export const SWITCH_ITEMS = 3;
 /** A quick switch is spread over this many ticks before its attack, where the weapon's cooldown leaves them. */
 const SWITCH_AHEAD_TICKS = 2;
@@ -47,6 +47,24 @@ const REST_TICKS = 5;
 const MELEE_SET_FROM_WAVE = 5;
 /** The style each role hits most in, and so stays dressed for. */
 const MAIN_STYLE: Readonly<Record<NylocasRole, NylocasStyle>> = { melee: 'melee', range: 'range', mage: 'mage' };
+/** The ranger's melee set, for a call with time to put it all on: seven items with the weapon. */
+const RANGER_MELEE_SET: Outfit = {
+  hands: [22981], // Ferocious gloves
+  amulet: [29801], // Amulet of rancour
+  legs: [30756], // Oathplate legs
+  cape: [21295], // Infernal cape
+  body: [30753], // Oathplate chest
+  head: [28254], // Sanguine torva full helm
+};
+/** Two of these come back after a quick switch, all six after that set. */
+const RANGER_VOID: Outfit = {
+  hands: [8842], // Void knight gloves
+  amulet: [33639], // Necklace of rupture
+  head: [11664], // Void ranger helm
+  body: [13072], // Elite void top
+  legs: [13073], // Elite void robe
+  cape: [28955], // Blessed Dizana's quiver
+};
 /**
  * What goes on with the weapon. In the role's main style that is the whole set, the two that a quick switch changes first;
  * for a hit or two in another style it is two slots, then the same back. Menace's melee document: "3 way switches for mage
@@ -69,8 +87,8 @@ const KITS: Readonly<Record<NylocasRole, Readonly<Record<NylocasStyle, Outfit>>>
   },
   range: {
     melee: { hands: [22981], amulet: [29801] },
-    range: { hands: [8842], amulet: [33639] },
-    mage: { hands: [8842], amulet: [33639] },
+    range: RANGER_VOID,
+    mage: RANGER_VOID,
   },
   mage: {
     // Gloves alone: after a two-handed weapon the ward is the third item back.
@@ -98,9 +116,13 @@ function aggressiveStyle({ npcs }: SimulationState): NylocasStyle | null {
 }
 
 /** Every item still to go on for a call's weapon. */
-function switchFor(state: SimulationState, { role, wave }: NylocasPublicState, weapon: WeaponKey): NylocasGuideInput[] {
+function switchFor(
+  state: SimulationState,
+  { role, wave }: NylocasPublicState,
+  { weapon, fullSwitch }: Pick<NylocasNextCall, 'weapon' | 'fullSwitch'>,
+): NylocasGuideInput[] {
   const { itemId, style } = NYLOCAS_WEAPONS[weapon];
-  const kit = KITS[role][style];
+  const kit = fullSwitch ? RANGER_MELEE_SET : KITS[role][style];
   const { hands, legs } = kit;
   const isOpening = role === 'melee' && style === 'melee' && wave < MELEE_SET_FROM_WAVE;
   // The weapon first: an off-hand put on beside a two-handed one would take it off again.
@@ -150,6 +172,7 @@ export function nylocasGuideInputs(
   const due = nylocasGuideCues(state)?.find(({ ticks }) => ticks === 0)?.target;
   if (encounter.kind !== NYLOCAS_KIND) return [];
   const { now } = encounter.state;
+  const most = encounter.state.role === 'range' ? Number.POSITIVE_INFINITY : SWITCH_ITEMS;
   const inputs: NylocasGuideInput[] = [];
   if (state.playerHP <= EAT_AT_HP) {
     const food = FOOD.map((id) => inventory.findIndex((item) => item?.id === id)).find((slot) => slot !== -1);
@@ -171,14 +194,14 @@ export function nylocasGuideInputs(
   const isMain = NYLOCAS_WEAPONS[now.weapon].style === MAIN_STYLE[encounter.state.role];
   if (due?.kind !== 'npc' && (isMain || now.ticks <= SWITCH_AHEAD_TICKS)) {
     // An even share each tick, so mostly an item a tick. It calls off no attack: the last one is made.
-    const switches = switchFor(state, encounter.state, now.weapon);
-    inputs.push(...switches.slice(0, Math.min(SWITCH_ITEMS, Math.ceil(switches.length / (now.ticks + 1)))));
+    const switches = switchFor(state, encounter.state, now);
+    inputs.push(...switches.slice(0, Math.min(most, Math.ceil(switches.length / (now.ticks + 1)))));
   }
 
   if (due?.kind === 'npc') {
     const prayer = NYLOCAS_PRAYERS[NYLOCAS_WEAPONS[now.weapon].style];
     if (hasPrayer && !state.boostPrayers.includes(prayer)) inputs.push({ type: 'boost', prayer });
-    inputs.push(...switchFor(state, encounter.state, now.weapon).slice(0, SWITCH_ITEMS));
+    inputs.push(...switchFor(state, encounter.state, now).slice(0, most));
     // A weapon put on turns the special off, so it is pressed after, and only for the attack it is for.
     const { itemId, specialEnergy } = NYLOCAS_WEAPONS[now.weapon];
     const isOn = state.isSpecialAttackActive && state.playerEquipment.weapon === itemId;
@@ -210,7 +233,7 @@ export function nextNylocasInput(
   const coming = now && now.ticks > 0 ? now : next;
   if (coming && coming.ticks <= SWITCH_AHEAD_TICKS + 1) {
     const putOn = inputs.flatMap((input) => (input.type === 'equip' ? [input.itemId] : []));
-    const item = switchFor(state, encounter.state, coming.weapon).find(
+    const item = switchFor(state, encounter.state, coming).find(
       (one) => one.type === 'equip' && !putOn.includes(one.itemId),
     );
     if (item) return item;
