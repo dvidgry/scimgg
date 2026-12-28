@@ -1735,6 +1735,20 @@ describe('App Yama plugins', () => {
     expect(playing?.inputsFor).toBe(nylocasGuideInputs);
   }, 30000);
 
+  it('plays the room for the goal picked in the Nylocas Guide, from the tick it is picked', async () => {
+    await enter('/nylocas');
+    const goal = () => guideAutoplay.mock.lastCall?.[0].simulationState.mechanicsConfig.nylocasGoal;
+    expect(goal()).toBe('255');
+    fireEvent.click(screen.getByTitle('Open Plugins'));
+    const row = within(
+      document.querySelector<HTMLElement>('[data-search-id="plugins.nylocasGuide"]') ?? expect.fail('Missing row'),
+    );
+    fireEvent.click(row.getByRole('button', { name: /Nylocas Guide/ }));
+    fireEvent.click(row.getByRole('radio', { name: '252' }));
+    expect(goal()).toBe('252');
+    expect(row.getByRole('radio', { name: '252' })).toHaveAttribute('aria-checked', 'true');
+  }, 30000);
+
   it.each([
     ['/nylocas', true, true],
     ['/nylocas', false, false],

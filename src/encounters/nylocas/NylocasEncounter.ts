@@ -71,9 +71,11 @@ import {
   NYLOCAS_ROLES,
   NYLOCAS_START_WAVE_KEY,
   type NylocasRole,
+  readNylocasGoal,
   readNylocasRole,
   readNylocasStartWave,
 } from './controls';
+import { DEFAULT_NYLOCAS_GOAL, type NylocasGoal } from './goals';
 import { pillarFor } from './pillarPaths';
 import {
   areaTargets,
@@ -82,6 +84,7 @@ import {
   footprintDistance,
   type Plan,
   type PlannedNylo,
+  type PlanRoom,
   planHits,
   positionIn,
   runToward,
@@ -155,6 +158,7 @@ export class NylocasEncounter implements Encounter {
   private splitRandom!: () => number;
   private role: NylocasRole = 'melee';
   private startWave = 1;
+  private goal: NylocasGoal = DEFAULT_NYLOCAS_GOAL;
   private botRoles: readonly NylocasRole[] = [];
   private clock: WaveClock = openWaveClock(1);
   private nextId = 0;
@@ -187,6 +191,7 @@ export class NylocasEncounter implements Encounter {
   configureRunStart(mechanics: Readonly<Partial<MechanicsConfig>>): void {
     this.role = readNylocasRole(mechanics);
     this.startWave = readNylocasStartWave(mechanics);
+    this.goal = readNylocasGoal(mechanics);
     this.botRoles = this.options.botsPlayEveryRole
       ? NYLOCAS_ROLES
       : mechanics[NYLOCAS_BOTS_KEY] === false
@@ -246,7 +251,8 @@ export class NylocasEncounter implements Encounter {
     return this.npcDefinitions.tick(actor, this.toDefinitionContext(ctx));
   }
 
-  completeNpcBand(ctx: EncounterContext): EnvironmentalDamage[] {
+  completeNpcBand(ctx: EncounterContext, mechanics: Readonly<Partial<MechanicsConfig>>): EnvironmentalDamage[] {
+    this.goal = readNylocasGoal(mechanics);
     const damages = this.resolveFallenPillars(ctx);
     const nylos = this.nylos(ctx);
     this.alive = nylos.length;
@@ -327,6 +333,7 @@ export class NylocasEncounter implements Encounter {
     const results = [...this.callResults.values()];
     const state: NylocasPublicState = {
       role: this.role,
+      goal: this.goal,
       wave: this.clock.wave,
       alive: this.alive,
       cap: capBeforeWave(this.clock.wave + 1),
@@ -496,6 +503,11 @@ export class NylocasEncounter implements Encounter {
     return byPlayer && nylo.state.playerLockTick !== null && launchTick > nylo.state.playerLockTick;
   }
 
+  /** How far the waves are on `tick`, and what they are played for. */
+  private pace(tick: number): Pick<PlanRoom, 'wave' | 'stalls' | 'tick' | 'goal'> {
+    return { wave: this.clock.wave, stalls: this.clock.stalls.map(({ wave }) => wave), tick, goal: this.goal };
+  }
+
   /** The room as the planner reads it on `tick`, for `attackerId`. */
   private plannedNylos(
     ctx: Pick<EncounterContext, 'world' | 'tick'>,
@@ -576,7 +588,7 @@ export class NylocasEncounter implements Encounter {
           keep: state.goal?.targetId ?? null,
           specialEnergy: state.specialAttack.energy,
         },
-        { nylos, taken, wave: this.clock.wave, stalls: this.clock.stalls.map(({ wave }) => wave) },
+        { nylos, taken, ...this.pace(ctx.tick) },
       );
       state.specialAttack = tickSpecialAttack(state.specialAttack);
       state.goal = first;
@@ -733,8 +745,7 @@ export class NylocasEncounter implements Encounter {
       {
         nylos,
         taken: new Set(this.bots(ctx).flatMap((bot) => bot.state.goal?.npcIds ?? [])),
-        wave: this.clock.wave,
-        stalls: this.clock.stalls.map(({ wave }) => wave),
+        ...this.pace(next),
       },
     );
   }
@@ -763,7 +774,7 @@ export class NylocasEncounter implements Encounter {
       if (!nylo.alive || marks.has(nylo.id)) continue;
       const expires = willExpire(
         { age: nyloAge(nylo, ctx.tick), size: nylo.size as 1 | 2, wave: nylo.state.wave, split: nylo.state.split },
-        this.clock.wave,
+        this.pace(ctx.tick),
       );
       marks.set(nylo.id, {
         npcId: nylo.id,

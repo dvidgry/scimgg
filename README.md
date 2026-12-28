@@ -60,6 +60,9 @@ Auto mode plays your role for you, so you can watch how it is done.
 4. Tick **Auto mode**. Your character starts playing at once.
 5. Press **Ctrl+R** to restart and watch from the start.
 
+The **Goal** just above it sets the boss spawn to play for: **255** (the surest), **252** or **Max** (the
+quickest the room allows). Your bot teammates play for it too, and you can change it mid-fight.
+
 To play it yourself, untick **Auto mode**. The guide still marks what to hit: green is now, yellow is
 next, and grey is one to leave.
 

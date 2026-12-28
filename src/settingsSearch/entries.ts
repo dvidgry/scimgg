@@ -929,6 +929,12 @@ const PLUGIN_ENTRIES: SearchEntry[] = [
     whenUnavailable: { reason: 'Available at the Nylocas.' },
     keywords: ['nylo', 'nylos', 'tob', 'theatre of blood', 'menace', 'mdps', 'trio', 'waves', 'what to hit'],
   }),
+  pluginOption('nylocasGuide', 'Nylocas Guide', 'Goal', {
+    availability: 'At the Nylocas',
+    whenUnavailable: { reason: 'Available at the Nylocas.' },
+    description: 'The boss spawn the room is played for: 255, 252 or the quickest there is.',
+    keywords: ['255', '252', '250', 'max', 'boss spawn', 'pace', 'target', 'room time'],
+  }),
   pluginOption('nylocasGuide', 'Nylocas Guide', 'Auto mode', {
     availability: 'At the Nylocas',
     whenUnavailable: { reason: 'Available at the Nylocas.' },

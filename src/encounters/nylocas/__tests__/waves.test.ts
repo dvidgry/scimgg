@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { goalBossTick, type NylocasGoal } from '../goals';
 import {
   advanceWaveClock,
   bossSpawnResult,
@@ -64,13 +65,17 @@ describe('the Nylocas wave clock', () => {
     ]);
   });
 
-  it('sets a boss spawn against the 2:52.8 target and the 2:55.2 goal', () => {
-    expect([284, 288, 292, 296, 300].map(bossSpawnResult).map(({ value, note }) => [value, note])).toEqual([
-      ['2:50.4', '2:52.8 target made'],
-      ['2:52.8', '2:52.8 target made'],
-      ['2:55.2', 'Goal made, 2.4s off the 2:52.8 target'],
-      ['2:57.6', '2:55.2 goal missed by 2.4s'],
-      ['3:00.0', '2:55.2 goal missed by 4.8s'],
+  it('sets a boss spawn against the goal the room was played for', () => {
+    const notes = (goal: NylocasGoal) =>
+      [284, 288, 292, 296].map((tick) => bossSpawnResult(tick, goalBossTick(goal)).note);
+    expect(bossSpawnResult(288, 292).value).toBe('2:52.8');
+    expect(notes('255')).toEqual([
+      '2:55.2 goal made, 4.8s to spare',
+      '2:55.2 goal made, 2.4s to spare',
+      '2:55.2 goal made',
+      '2:55.2 goal missed by 2.4s',
     ]);
+    expect(notes('252').slice(1, 3)).toEqual(['2:52.8 goal made', '2:52.8 goal missed by 2.4s']);
+    expect(notes('max').slice(0, 2)).toEqual(['2:50.4 goal made', '2:50.4 goal missed by 2.4s']);
   });
 });

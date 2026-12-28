@@ -6,6 +6,7 @@ import { nylocasArena } from '../arena';
 import { NYLOCAS_WEAPONS } from '../arsenal';
 import { NYLOCAS_CALLS } from '../calls';
 import { NYLOCAS_ROLES, type NylocasRole } from '../controls';
+import type { NylocasGoal } from '../goals';
 import {
   areaTargets,
   comingSplit,
@@ -49,6 +50,8 @@ const plan = (
     spent?: ReadonlyMap<string, number>;
     specialEnergy?: number;
     stalls?: readonly number[];
+    tick?: number;
+    goal?: NylocasGoal;
   } = {},
 ) =>
   planHits(
@@ -61,7 +64,14 @@ const plan = (
       keep: null,
       specialEnergy: rest.specialEnergy ?? 0,
     },
-    { nylos, taken: new Set(rest.taken), wave: rest.wave ?? 10, stalls: rest.stalls ?? [] },
+    {
+      nylos,
+      taken: new Set(rest.taken),
+      wave: rest.wave ?? 10,
+      stalls: rest.stalls ?? [],
+      tick: rest.tick ?? 0,
+      goal: rest.goal ?? '255',
+    },
   );
 
 describe("the method's calls", () => {
@@ -176,9 +186,37 @@ describe('the plan', () => {
 
   it('leaves the wave 28s and older to go on their own from wave 28', () => {
     const small = { age: 5, size: 1, split: false } as const;
-    expect(willExpire({ ...small, wave: 28 }, 28)).toBe(true);
-    expect(willExpire({ ...small, wave: 29 }, 29)).toBe(false);
-    expect(willExpire({ ...small, wave: 26 }, 27)).toBe(false);
+    const at = (wave: number) => ({ wave, tick: 229, goal: '255', stalls: [] }) as const;
+    expect(willExpire({ ...small, wave: 28 }, at(28))).toBe(true);
+    expect(willExpire({ ...small, wave: 29 }, at(29))).toBe(false);
+    expect(willExpire({ ...small, wave: 26 }, at(27))).toBe(false);
+  });
+
+  describe('the goal', () => {
+    /** Wave 28 spawns on 224 with no stall, so its smalls go on 276. */
+    const goneOn = (removal: number, goal: NylocasGoal, stalls: readonly number[] = []) =>
+      willExpire({ age: 52 - (removal - 250), size: 1, split: false, wave: 28 }, { wave: 29, tick: 250, goal, stalls });
+
+    it('leaves only what is gone in time for it: the wave 28s are for a 255, and not for a 252', () => {
+      expect([goneOn(276, '255'), goneOn(276, '252'), goneOn(276, 'max')]).toEqual([true, false, false]);
+      expect([goneOn(272, '252'), goneOn(272, 'max')]).toEqual([true, false]);
+      expect(goneOn(268, 'max')).toBe(true);
+    });
+
+    it('drops to the next once the room has stalled too often for it', () => {
+      expect([goneOn(272, 'max', [29]), goneOn(272, 'max', [29, 30])]).toEqual([false, true]);
+      expect([goneOn(276, '252', [29, 30]), goneOn(276, '252', [29, 30, 30])]).toEqual([false, true]);
+      expect(goneOn(276, 'max', [29, 30, 30])).toBe(true);
+    });
+
+    it('takes a wave 28 on a 252 only after what would stay longer', () => {
+      const old = nylo('28', ['melee'], { wave: 28, split: false, age: 26, position: [33, 25] });
+      const newer = nylo('30', ['melee'], { wave: 30, age: 10, position: [36, 25] });
+      const on = (nylos: readonly PlannedNylo[], goal: NylocasGoal) =>
+        plan(nylos, 'melee', { wave: 30, tick: 250, goal }).first?.targetId;
+      expect(on([old, newer], '252')).toBe('30');
+      expect(on([old], '252')).toBe('28');
+    });
   });
 
   it('has the mage scythe 12 S big only with room for its splits', () => {
@@ -369,6 +407,9 @@ describe('the plan', () => {
       const nylos = [bigOf(29, 'south', [31, 22]), ...some(3, 'melee', { wave: 29 })];
       expect(hitIn(nylos, 29, { stalls: [30, 30] })).toMatchObject({ targetId: '29', weapon: 'bulwark' });
       expect(hitIn(nylos, 29, { stalls: [29] })).toMatchObject({ targetId: '29', weapon: 'scythe' });
+      // Played for a 252, one stall leaves it on.
+      expect(hitIn(nylos, 29, { stalls: [29], goal: '252' })).toMatchObject({ targetId: '29', weapon: 'bulwark' });
+      expect(hitIn(nylos, 29, { stalls: [29, 29, 29], goal: '252' })).toMatchObject({ weapon: 'scythe' });
     });
   });
 

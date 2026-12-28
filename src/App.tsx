@@ -102,6 +102,7 @@ import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
 import { encounterControlsForKind } from './encounters/modules';
+import { NYLOCAS_GOAL_KEY, readNylocasGoal } from './encounters/nylocas/controls';
 import { type NylocasGuideInput, nextNylocasInput, nylocasGuideInputs } from './encounters/nylocas/nylocasAutoplay';
 import { EncounterRunPrompt, encounterModifierPresentation } from './encounters/practiceChrome';
 import { encounterRegistry } from './encounters/registry';
@@ -3936,6 +3937,16 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                         zukSetTimer: activeMechanicsConfig.zukSetTimer !== true,
                       });
                     },
+                  }
+                : undefined
+            }
+            nylocasGoal={
+              isEncounterPluginShown('nylocasGuide', settledEncounterKind)
+                ? {
+                    value: readNylocasGoal(replay.replayMode ? simulationState.mechanicsConfig : activeMechanicsConfig),
+                    onChange: (goal) =>
+                      handleMechanicsConfigChange({ ...activeMechanicsConfig, [NYLOCAS_GOAL_KEY]: goal }),
+                    disabled: replay.replayMode,
                   }
                 : undefined
             }

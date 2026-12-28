@@ -60,7 +60,7 @@ with the call.
 | 21 or 22 S small | "1 tick after they enter the room", after a bad transition, "VERY RARE" | More than 8 from before wave 20 are up, or a 19 big is, and it hits 4 |
 | 25 W big | "to fix bad room if bigs didn't die" | Never (own note): the 21s are about to expire by then, and the energy is better kept for 26 S |
 | 26 S big | "force 1-2 stall 29 for better cleanup", "even if it will only kill 3 splits" | It hits the big and 3 more, once the big is 10 ticks old |
-| 29 S big | "252 dim only" | No wave up to 29 has stalled, and it hits 4 |
+| 29 S big | "252 dim only" | No wave up to 29 has stalled, or the goal is a 252 or max and still on, and it hits 4 |
 
 - **Never pop the 12 and 13 bigs together:** it "can cause wave 14-16 stalls". Stand on the far side of 12 S big from 13 E.
 - Before the cap it costs nothing: the energy is back for the boss. That is why it waits for full energy there, so there is one only.
@@ -308,9 +308,44 @@ never to a big before wave 20. The bots and the player's marks use the same plan
   and names no weapon: their styles are not known until they drop.
 - Splits carry the number of the next wave to spawn when they appear, as in the guides and the players' overlay.
 
+## The goal: 255, 252 or max
+
+The Nylocas Guide's goal says which boss spawn the room is played for. The bots, the marks and auto mode all follow it, from the tick
+it is changed. The boss spawns 16 ticks after the cycle the room is clear in, so each goal has a last tick to be clear by:
+
+| Goal | Boss | Clear by tick | Played while the room has stalled |
+| --- | --- | --- | --- |
+| 255 | 2:55.2 | 276 | Always |
+| 252 | 2:52.8 | 272 | Twice at most, then for a 255 |
+| Max | 2:50.4 | 268 | Once at most, then for a 252, then a 255 |
+
+What changes with it:
+
+- **The wave 28 smalls.** Without a stall they go on their own on tick 276. That is in time for a 255, so they are left. It is too late for the
+  other two, so there they are hit, but only once nothing newer is worth a hit.
+- **Dinh's special on 29 S big** is used as long as a 252 or better is still on.
+
+Auto mode with the default loadouts, the same rooms for each goal (420 for the melee, 280 for the others, so 3 to 5 points is luck):
+
+| Role | Goal | 2:50.4 or better | 2:52.8 or better | 2:55.2 or better |
+| --- | --- | --- | --- | --- |
+| Melee (void) | 255 | 3% | 19% | 88% |
+| Melee (void) | 252 | 6% | 43% | 85% |
+| Melee (void) | Max | 8% | 40% | 85% |
+| Ranger | 255 | 4% | 23% | 93% |
+| Ranger | 252 | 6% | 49% | 89% |
+| Ranger | Max | 11% | 46% | 91% |
+| Mage | 255 | 5% | 18% | 90% |
+| Mage | 252 | 6% | 42% | 84% |
+| Mage | Max | 9% | 41% | 84% |
+
+So a 252 is made about twice as often when it is played for, at 3 to 6 points of 2:55.2. Max differs little from it: a few more
+2:50.4s. The stall limits and the order of the wave 28s are the simulator's, chosen on other rooms than these. Never using the
+special on 29 S was tried for the 255 and made it no more often.
+
 ## How often it makes 2:55.2
 
-2:55.2 is the least to settle for and 2:52.8 the target; the victory screen gives the boss spawn against both. Auto mode with the
+2:55.2 is the least to settle for and 2:52.8 the target. The victory screen gives the boss spawn against the goal. On the 255 goal, auto mode with the
 default loadouts, their own supplies and the switches above, bots in the other two roles, 2400 seeded rooms a role:
 
 | Role | Boss at 2:52.8 or better | 2:55.2 or better | 2:57.6 or better | Stalled by wave 20 |

@@ -64,6 +64,7 @@ import { LeviathanEncounter } from './leviathan/LeviathanEncounter';
 import { LOBBY_ARRIVAL_TILE, LobbyEncounter } from './lobby/LobbyEncounter';
 import { NYLOCAS_KIND, NYLOCAS_MAP_SQUARE, NYLOCAS_PLAYER_START } from './nylocas/constants';
 import { buildNylocasControls } from './nylocas/controls';
+import { DEFAULT_NYLOCAS_GOAL, goalBossTick } from './nylocas/goals';
 import { NylocasEncounter } from './nylocas/NylocasEncounter';
 import { bossSpawnResult } from './nylocas/waves';
 import { LEGACY_SLUG_TO_KIND } from './slugs';
@@ -600,7 +601,7 @@ export const ENCOUNTER_CORE_MODULES: readonly EncounterCoreModule[] = [
         accent: 'gold',
         highlight: (encounter) =>
           encounter.kind === NYLOCAS_KIND && encounter.state.bossTick !== null
-            ? bossSpawnResult(encounter.state.bossTick)
+            ? bossSpawnResult(encounter.state.bossTick, goalBossTick(encounter.state.goal ?? DEFAULT_NYLOCAS_GOAL))
             : null,
       },
     },
