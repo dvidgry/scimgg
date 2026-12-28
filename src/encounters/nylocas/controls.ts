@@ -1,5 +1,6 @@
 import type { EncounterControls } from '../../core/encounters/types';
 import type { MechanicsConfig } from '../../types/simulation';
+import { DEFAULT_NYLOCAS_GOAL, NYLOCAS_GOALS, type NylocasGoal } from './goals';
 import { LAST_WAVE } from './waves';
 
 export type NylocasRole = 'melee' | 'range' | 'mage';
@@ -11,6 +12,8 @@ export const NYLOCAS_ROLE_KEY = 'nylocasRole';
 export const NYLOCAS_START_WAVE_KEY = 'nylocasStartWave';
 /** Mechanics key: the teammates. Off, the player has the room alone. */
 export const NYLOCAS_BOTS_KEY = 'nylocasBots';
+/** Mechanics key: the boss spawn to play for. Chosen in the Nylocas Guide, and read every tick. */
+export const NYLOCAS_GOAL_KEY = 'nylocasGoal';
 
 const START_WAVES = [1, 6, 11, 16, 20, 24, 28] as const;
 
@@ -23,6 +26,10 @@ export function readNylocasStartWave(mechanics: Readonly<Partial<MechanicsConfig
   return Number.isInteger(wave) && wave >= 1 && wave <= LAST_WAVE ? wave : 1;
 }
 
+export function readNylocasGoal(mechanics: Readonly<Partial<MechanicsConfig>>): NylocasGoal {
+  return NYLOCAS_GOALS.find((goal) => goal === mechanics[NYLOCAS_GOAL_KEY]) ?? DEFAULT_NYLOCAS_GOAL;
+}
+
 export function buildNylocasControls(): EncounterControls {
   return {
     defaultMechanicsConfig: {
@@ -30,6 +37,7 @@ export function buildNylocasControls(): EncounterControls {
       [NYLOCAS_ROLE_KEY]: 'melee',
       [NYLOCAS_START_WAVE_KEY]: '1',
       [NYLOCAS_BOTS_KEY]: true,
+      [NYLOCAS_GOAL_KEY]: DEFAULT_NYLOCAS_GOAL,
     },
     mechanicsToggles: [
       {

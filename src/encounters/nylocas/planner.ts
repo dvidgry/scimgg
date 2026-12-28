@@ -16,6 +16,7 @@ import { killChance, NYLOCAS_WEAPONS, type WeaponKey } from './arsenal';
 import { isIgnored, NYLOCAS_CALLS, type NylocasCall } from './calls';
 import { isRoomFloor, NYLOCAS_ROOM } from './constants';
 import type { NylocasRole } from './controls';
+import { goalStillOn, isGoneInTime, type NylocasGoal } from './goals';
 import { pillarFor } from './pillarPaths';
 import { LAST_WAVE, NYLOCAS_WAVES, unstalledWaveTick, waveSpawnTile } from './waves';
 
@@ -107,6 +108,11 @@ const FILL_WORTH = {
  * what is quickest to kill alone, 2:52.8 is made in 8% of rooms rather than 12%.
  */
 const CLEANUP_COST = { otherStyle: 2.5, north: 0.1 } as const;
+/**
+ * What hitting one that would be gone in time for a 2:55.2 is worth less, on a quicker goal. Taken in turn with the rest,
+ * the wave 28s cost 6 points of 2:55.2 and gain nothing.
+ */
+const EXPIRING_COST = 3;
 const RUN_TILES = 2;
 /** The age at which one has left its lane: standing at the gate is over. */
 const IN_ROOM_AGE = 8;
@@ -329,13 +335,22 @@ export interface PlanRoom {
   readonly wave: number;
   /** The waves held up so far, once for each stall. */
   readonly stalls: readonly number[];
+  /** The tick the ages are for. */
+  readonly tick: number;
+  readonly goal: NylocasGoal;
 }
 
 /** Whether it goes on its own soon enough that hitting it is wasted. */
-export function willExpire(nylo: Pick<PlannedNylo, 'age' | 'size' | 'wave' | 'split'>, wave: number): boolean {
+export function willExpire(
+  nylo: Pick<PlannedNylo, 'age' | 'size' | 'wave' | 'split'>,
+  { wave, tick, goal, stalls }: Pick<PlanRoom, 'wave' | 'tick' | 'goal' | 'stalls'>,
+): boolean {
   const ticksLeft = EXPLOSION_REMOVAL_AGE[nylo.size] - nylo.age;
-  // The wave 28s are gone on tick 276, in time for a boss on 292, so they are not worth a hit once they are up.
-  if (wave >= 28) return nylo.wave <= 28;
+  if (wave >= 28) {
+    const on = goalStillOn(goal, stalls.length);
+    // The wave 28s are gone on tick 276: in time for a 2:55.2, so not worth a hit, but too late for anything quicker.
+    return on === '255' ? nylo.wave <= 28 : isGoneInTime(tick + ticksLeft, on);
+  }
   // From wave 22 on only the wave 29 check is close: what is gone by then holds nothing up.
   if (wave >= 22) return ticksLeft <= unstalledWaveTick(29) - unstalledWaveTick(wave);
   return ticksLeft <= EXPIRY_TICKS;
@@ -478,6 +493,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     if (agent.role !== 'melee') return 0;
     return preference * CLEANUP_COST.otherStyle + (nylo.position[1] - NYLOCAS_ROOM.minY) * CLEANUP_COST.north;
   };
+  const isQuick = room.wave >= 28 && goalStillOn(room.goal, room.stalls.length) !== '255';
   /** Every hit worth making from `tile` once `cooldown` is up, the best first. */
   const fillHits = (from: readonly PlannedNylo[], tile: Coordinate, cooldown: number) => {
     const hits: { planned: PlannedHit; score: number }[] = [];
@@ -503,7 +519,8 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
             (reach.inTicks - cooldown) * worth.wait -
             NYLOCAS_WEAPONS[weapon].speed * worth.speed -
             orderCost(nylo, preference) -
-            nylo.age * 0.05 +
+            nylo.age * 0.05 -
+            (isQuick && nylo.wave <= 28 ? EXPIRING_COST : 0) +
             (nylo.size === 2 ? worth.big : 0) +
             (nylo.id === agent.keep ? worth.keep : 0);
           hits.push({ planned, score });
@@ -512,7 +529,7 @@ function planBoth(agent: PlanAgent, room: PlanRoom): Plan {
     }
     return hits.sort((a, b) => b.score - a.score);
   };
-  const wanted = open.filter((nylo) => !willExpire(nylo, room.wave));
+  const wanted = open.filter((nylo) => !willExpire(nylo, room));
   const fill =
     pick(wanted.filter((nylo) => !room.taken.has(nylo.id))) ??
     // With room for 24, a teammate's target is better hit twice than nothing, and then what would expire.

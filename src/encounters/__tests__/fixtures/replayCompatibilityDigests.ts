@@ -939,6 +939,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=39,nylocas=5': '424e72d9',
     // Version 6: the ranger's calls from wave 7 on, which come to the same in this opening.
     'engine=39,nylocas=6': '424e72d9',
+    // Version 7: the goal is recorded. Without that field the run is version 6's, digest and all.
+    'engine=39,nylocas=7': 'ddf2eab8',
   },
   'wardens/enrage-first-row': {
     'engine=35,wardens=1': '0375c696',

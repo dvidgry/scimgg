@@ -5,6 +5,7 @@ import { loadCacheLoaders, REAL_CACHE_TEST_TIMEOUT_MS, skipWithoutRealCache } fr
 import { NYLOCAS_WEAPONS } from '../arsenal';
 import { NYLOCAS_THRALL } from '../casts';
 import { isRoomFloor, NYLOCAS_KIND } from '../constants';
+import { goalBossTick, type NylocasGoal } from '../goals';
 import { nylocasOf, playGuideRoom } from './guideRoom';
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -155,6 +156,18 @@ describe.skipIf(skipWithoutRealCache('pinned'))("the Nylocas Guide's auto mode o
     }
     expect(met).toBeGreaterThan(0);
   });
+
+  it(
+    'makes a 2:52.8 more often when it is the goal',
+    () => {
+      const made = (goal: NylocasGoal) =>
+        Array.from({ length: 24 }, (_, seed) => playGuideRoom(objTypeLoader, 'melee', seed, undefined, 'melee', goal))
+          .map(({ room }) => room.bossTick)
+          .filter((tick) => tick !== null && tick <= goalBossTick('252')).length;
+      expect(made('252')).toBeGreaterThan(made('255'));
+    },
+    ROOMS_TIMEOUT_MS,
+  );
 
   it.each([
     ['melee', 'melee'],

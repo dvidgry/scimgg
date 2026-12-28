@@ -1847,6 +1847,24 @@ describe('PluginsPanel groups', () => {
     expect(toggles.onNylocasGuideAutoToggle).toHaveBeenCalledOnce();
   });
 
+  it("offers the Nylocas Guide's goal, and not to change in a replay", () => {
+    const onChange = vi.fn();
+    const goal = { value: '255', onChange, disabled: false } as const;
+    const view = render(<PluginsPanel {...baseProps} encounterKind="nylocas" nylocasGoal={goal} />);
+    fireEvent.click(screen.getByRole('button', { name: /Nylocas Guide/ }));
+    const picker = within(screen.getByRole('radiogroup', { name: 'Nylocas goal' }));
+    expect(picker.getAllByRole('radio').map((one) => [one.textContent, one.getAttribute('aria-checked')])).toEqual([
+      ['255', 'true'],
+      ['252', 'false'],
+      ['Max', 'false'],
+    ]);
+    fireEvent.click(picker.getByRole('radio', { name: '252' }));
+    fireEvent.click(picker.getByRole('radio', { name: 'Max' }));
+    expect(onChange.mock.calls).toEqual([['252'], ['max']]);
+    view.rerender(<PluginsPanel {...baseProps} encounterKind="nylocas" nylocasGoal={{ ...goal, disabled: true }} />);
+    expect(picker.getByRole('radio', { name: '252' })).toBeDisabled();
+  });
+
   it('shows the Nylocas Stall Tracker at the Nylocas, on by default', () => {
     const onNylocasStallTrackerToggle = vi.fn();
     render(
@@ -2278,7 +2296,8 @@ describe('PluginsPanel settings-search anchors', () => {
     collect(render(<PluginsPanel {...baseProps} encounterKind="verzik" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="yama_p3" />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="great_olm" />).container);
-    collect(render(<PluginsPanel {...baseProps} encounterKind="nylocas" />).container);
+    const nylocasGoal = { value: '255', onChange: noop, disabled: false } as const;
+    collect(render(<PluginsPanel {...baseProps} encounterKind="nylocas" nylocasGoal={nylocasGoal} />).container);
     collect(render(<PluginsPanel {...baseProps} encounterKind="xarpus" />).container);
     return anchors;
   }

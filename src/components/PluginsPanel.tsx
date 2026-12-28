@@ -5,6 +5,7 @@ import { PLUGIN_DESCRIPTIONS, type PluginKey } from '../data/pluginDescriptions'
 import { PLUGIN_HUB_SOURCES, pluginHubUrl } from '../data/pluginHubSources';
 import { PLUGIN_KEYBINDS } from '../data/pluginKeybinds';
 import { REPLAY_PLUGIN_POLICY } from '../data/replayPluginPolicy';
+import { DEFAULT_NYLOCAS_GOAL, NYLOCAS_GOALS, type NylocasGoal } from '../encounters/nylocas/goals';
 import { ANTI_DRAG_DEFAULTS } from '../hooks/useAntiDrag';
 import { BOSS_HEALTH_BAR_DEFAULTS } from '../hooks/useBossHealthBarSettings';
 import { formatKeyName } from '../hooks/useGamePanelShortcuts';
@@ -153,6 +154,12 @@ export function applyPluginSettingsEvent(
   return prev[pluginKey] === expanded ? prev : { ...prev, [pluginKey]: expanded };
 }
 
+const NYLOCAS_GOAL_HINTS: Readonly<Record<NylocasGoal, string>> = {
+  '255': 'Boss at 2:55.2, the surest: the wave 28s are left to go on their own.',
+  '252': 'Boss at 2:52.8: the wave 28s have to die too. From the third stall on, it plays for a 255.',
+  max: 'Boss at 2:50.4: every kill counts. From the second stall on, it plays for a 252, then a 255.',
+};
+
 interface PluginsPanelProps {
   visible: boolean;
   onClose: () => void;
@@ -162,6 +169,13 @@ interface PluginsPanelProps {
   setTimer?: {
     readonly enabled: boolean;
     readonly onToggle: () => void;
+  };
+  /** The Nylocas Guide's goal: a mechanics choice, so App owns it. Shown in its encounter only. */
+  nylocasGoal?: {
+    readonly value: NylocasGoal;
+    readonly onChange: (goal: NylocasGoal) => void;
+    /** A replay's room has been played. */
+    readonly disabled: boolean;
   };
   showTickCounter: boolean;
   onShowTickCounterToggle: () => void;
@@ -1135,6 +1149,7 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
   onClose,
   encounterKind,
   setTimer,
+  nylocasGoal,
   showTickCounter,
   onShowTickCounterToggle,
   showTickCounterOverhead,
@@ -1890,6 +1905,35 @@ const PluginsPanelContent: React.FC<PluginsPanelProps> = ({
                   Green is now, with the weapon to use. Yellow counts down to the next. Grey will expire: leave it. The
                   number is its wave, and 13s is a split that counts with wave 13.
                 </p>
+                {nylocasGoal && (
+                  <SettingRow
+                    isModified={nylocasGoal.value !== DEFAULT_NYLOCAS_GOAL}
+                    onReset={() => nylocasGoal.onChange(DEFAULT_NYLOCAS_GOAL)}
+                    hideReset={nylocasGoal.disabled}
+                    searchId={pluginSearchId('nylocasGuide', 'Goal')}
+                    hint={`${NYLOCAS_GOAL_HINTS[nylocasGoal.value]} Your teammates and auto mode play for it too.`}
+                  >
+                    <div className="compact-orbs-field">
+                      <div className="compact-orbs-field-label">Goal</div>
+                      <div className="compact-orbs-segmented" role="radiogroup" aria-label="Nylocas goal">
+                        {NYLOCAS_GOALS.map((goal) => (
+                          /* biome-ignore lint/a11y/useSemanticElements: matches the Compact Orbs picker below; a native radio cannot carry the segmented styling. */
+                          <button
+                            key={goal}
+                            type="button"
+                            role="radio"
+                            aria-checked={nylocasGoal.value === goal}
+                            className={`compact-orbs-segment${nylocasGoal.value === goal ? ' is-active' : ''}`}
+                            disabled={nylocasGoal.disabled}
+                            onClick={() => nylocasGoal.onChange(goal)}
+                          >
+                            <span className="compact-orbs-segment__label">{goal === 'max' ? 'Max' : goal}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </SettingRow>
+                )}
                 <SettingRow
                   isModified={nylocasGuideAuto}
                   onReset={onNylocasGuideAutoToggle}

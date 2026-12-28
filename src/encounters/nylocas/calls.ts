@@ -1,6 +1,7 @@
 import type { NylocasLane, NylocasStyle } from '../../npcs/nylocas/constants';
 import type { WeaponKey } from './arsenal';
 import type { NylocasRole } from './controls';
+import { goalStillOn, type NylocasGoal } from './goals';
 
 /** One line of docs/encounters/nylocas-trio-method.md: this role's hit on a wave Nylocas, or on a big's splits. */
 export interface NylocasCall {
@@ -50,6 +51,7 @@ export interface SpecialRoom {
   readonly wave: number;
   /** The waves held up so far, once for each stall. */
   readonly stalls: readonly number[];
+  readonly goal: NylocasGoal;
 }
 
 /** A room that a special is for, and how it is placed. */
@@ -128,7 +130,12 @@ const DINHS_CALLS: readonly NylocasCall[] = [
     // "Wave 29 Dinhs (252 dim only)"
     ...bash(29, 'south', 2, 0),
     // A 252 is on while nothing up to 29 has stalled. The check for 30 mostly has by the time the big is in.
-    special: { why: '252 pace', when: ({ stalls }) => stalls.every((wave) => wave > 29), least: 4, energy: 50 },
+    special: {
+      why: '252 pace',
+      when: ({ stalls, goal }) => goalStillOn(goal, stalls.length) !== '255' || stalls.every((wave) => wave > 29),
+      least: 4,
+      energy: 50,
+    },
   },
 ];
 

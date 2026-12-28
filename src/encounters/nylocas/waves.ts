@@ -169,20 +169,12 @@ export function bossSpawnTick(clearTick: number): number {
   return Math.ceil(clearTick / WAVE_CYCLE_TICKS) * WAVE_CYCLE_TICKS + 4 * WAVE_CYCLE_TICKS;
 }
 
-/** 2:52.8, the pace to aim for, and 2:55.2, the least to settle for (docs/encounters/nylocas-trio-method.md). */
-const TARGET_BOSS_TICK = 288;
-const FLOOR_BOSS_TICK = 292;
-
-/** The boss spawn for the victory screen, against the two paces. */
-export function bossSpawnResult(bossTick: number): { label: string; value: string; note: string } {
-  const [target, floor] = [roomTime(TARGET_BOSS_TICK), roomTime(FLOOR_BOSS_TICK)];
-  const off = (from: number) => `${(((bossTick - from) * 6) / 10).toFixed(1)}s`;
+/** The boss spawn for the victory screen, against the tick of the one the room was played for. */
+export function bossSpawnResult(bossTick: number, goalTick: number): { label: string; value: string; note: string } {
+  const off = `${((Math.abs(bossTick - goalTick) * 6) / 10).toFixed(1)}s`;
+  const goal = `${roomTime(goalTick)} goal`;
   const note =
-    bossTick <= TARGET_BOSS_TICK
-      ? `${target} target made`
-      : bossTick <= FLOOR_BOSS_TICK
-        ? `Goal made, ${off(TARGET_BOSS_TICK)} off the ${target} target`
-        : `${floor} goal missed by ${off(FLOOR_BOSS_TICK)}`;
+    bossTick > goalTick ? `${goal} missed by ${off}` : `${goal} made${bossTick < goalTick ? `, ${off} to spare` : ''}`;
   return { label: 'Boss spawn', value: roomTime(bossTick), note };
 }
 

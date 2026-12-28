@@ -3,6 +3,7 @@ import type { Coordinate } from '../../types/simulation';
 import type { WeaponKey } from './arsenal';
 import type { NylocasCast } from './casts';
 import type { NylocasRole } from './controls';
+import type { NylocasGoal } from './goals';
 
 /** What the player should do about one Nylocas. */
 export interface NylocasMark {
@@ -64,6 +65,8 @@ export interface NylocasBotState {
 
 export interface NylocasPublicState {
   readonly role: NylocasRole;
+  /** The boss spawn the room is played for. Absent in a recording made before there was a choice. */
+  readonly goal?: NylocasGoal;
   /** The last wave spawned; 0 before the first. */
   readonly wave: number;
   readonly alive: number;

@@ -7,7 +7,8 @@ import { createEmptyCombatSupplies } from '../../../types/encounterLoadout';
 import type { Coordinate, SimulationState } from '../../../types/simulation';
 import type { GuideTarget } from '../../guideClicks';
 import { NYLOCAS_KIND } from '../constants';
-import { NYLOCAS_ROLE_KEY, type NylocasRole } from '../controls';
+import { NYLOCAS_GOAL_KEY, NYLOCAS_ROLE_KEY, type NylocasRole } from '../controls';
+import { DEFAULT_NYLOCAS_GOAL, type NylocasGoal } from '../goals';
 import { NylocasEncounter } from '../NylocasEncounter';
 import { type NylocasGuideInput, nylocasGuideInputs } from '../nylocasAutoplay';
 import type { NylocasPublicState } from '../snapshot';
@@ -33,9 +34,10 @@ export function playGuideRoom(
   seed: number,
   onTick?: (state: SimulationState, inputs: readonly NylocasGuideInput[]) => void,
   loadout: keyof typeof EQUIPMENT_PRESETS.nylocas = role,
+  goal: NylocasGoal = DEFAULT_NYLOCAS_GOAL,
 ): GuideRoom {
   const preset = EQUIPMENT_PRESETS.nylocas[loadout];
-  const mechanics = { [NYLOCAS_ROLE_KEY]: role };
+  const mechanics = { [NYLOCAS_ROLE_KEY]: role, [NYLOCAS_GOAL_KEY]: goal };
   const encounter = new NylocasEncounter({}, seed);
   encounter.configureRunStart(mechanics);
   const engine = new SimulationEngine({ encounter, startPos: [32, 25], objTypeLoader, combatSeed: seed, mechanics });
