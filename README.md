@@ -7,6 +7,73 @@ Scim.GG runs locally in your browser. No account or backend is required.
 
 [Discord](https://discord.gg/ScjNrusYeD) · [Report a bug or mechanic](https://github.com/scimgg/scimgg/issues/new/choose) · [Contributing](./CONTRIBUTING.md) · [License](#license)
 
+## Practice the Nylocas room
+
+The Theatre of Blood Nylocas waves (1–31) as a trio. You play one role and bots play the other two.
+
+The room is not in the encounter list or the lobby. **Open it by its address, `/nylocas`.**
+
+### 1. Start the app
+
+You need [Node.js 24](https://nodejs.org/), npm and a browser with WebGL 2. In a terminal, from the
+folder that contains this README:
+
+```bash
+npm ci            # first time only
+npm run setup     # first time only: downloads the game assets
+npm run dev       # every time; leave it running
+```
+
+### 2. Open the room
+
+Go to **<http://127.0.0.1:5173/nylocas>**. If the terminal prints a different Local URL, use that one
+with `/nylocas` on the end.
+
+The fight starts as soon as the room loads. Set it up as below, then restart it.
+
+### 3. Set your role and loadout
+
+Click **Loadout** at the top left. Both settings are in this window.
+
+1. On the right, under **Your role**, pick **Melee**, **Range** or **Mage**.
+2. On the left, next to the loadout's name, click **Change** and pick the preset for that role:
+
+   | Your role | Loadout preset |
+   |---|---|
+   | Melee | **Menace Melee Void** (or **Menace Melee Torva**) |
+   | Range | **Menace Range** |
+   | Mage | **Menace Mage** |
+
+3. Optional: pick a **Start wave** (1, 6, 11, 16, 20, 24 or 28). Leave **Bot teammates** ticked to
+   play as a trio.
+4. Click **Restart fight**.
+
+**Changing your role does not change your loadout.** Change both each time.
+
+### 4. Turn on auto mode
+
+Auto mode plays your role for you, so you can watch how it is done.
+
+1. Click **Plugins** at the top right.
+2. Under **The Nylocas**, check that the **Nylocas Guide** switch is on.
+3. Click the name **Nylocas Guide** to open its options.
+4. Tick **Auto mode**. Your character starts playing at once.
+5. Press **Ctrl+R** to restart and watch from the start.
+
+To play it yourself, untick **Auto mode**. The guide still marks what to hit: green is now, yellow is
+next, and grey is one to leave.
+
+### If something is wrong
+
+| Problem | Fix |
+|---|---|
+| The Nylocas are not in the encounter list | They are not listed. Go to `/nylocas`. |
+| Auto mode does nothing | Check that **Nylocas Guide** is on, and that **Menu → Settings → Simulation → Auto-Advance** is ticked. Auto mode does not run in replays or lessons. |
+| Auto mode plays badly or uses the wrong weapons | Your loadout does not match your role. See step 3. |
+| The app reports missing or outdated assets | Run `npm run setup` again. |
+
+The calls behind the guide are in the [trio method](./docs/encounters/nylocas-trio-method.md).
+
 ## Encounters
 
 | Encounter | What you can practice |
